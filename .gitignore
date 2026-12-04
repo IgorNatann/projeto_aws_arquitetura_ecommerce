@@ -38,3 +38,6 @@ build/
 .claude/
 .DS_Store
 Thumbs.db
+
+# uv
+.venv/

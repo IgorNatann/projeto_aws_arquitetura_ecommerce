@@ -34,16 +34,18 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 
 - **Cloud:** AWS (Lambda, S3, RDS, Step Functions, Athena, Glue Data Catalog, IAM, CloudWatch, SNS)
 - **Infraestrutura como código:** Terraform 🚧
-- **Linguagem:** Python 3.12 🚧
+- **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
 - **Formato de dados:** Parquet 🚧
-- **Qualidade e CI:** pytest, ruff, pre-commit, GitHub Actions 🚧
+- **Qualidade e CI:** pre-commit (ruff, sqlfluff, gitleaks, Conventional Commits) e GitHub Actions; pytest 🚧
 
 ## Estrutura do repositório
 
 ```
 .
 ├── README.md
+├── CONTRIBUTING.md # setup (uv, pre-commit), fluxo git e convenções
 ├── img/            # diagramas de arquitetura
+├── sql/oltp/       # scripts de criação e carga do banco de origem (RDS PostgreSQL)
 ├── docs/           # ADRs e documentação  🚧
 ├── infra/          # Terraform (bootstrap, módulos, ambientes)  🚧
 ├── src/            # código das Lambdas (extractor, silver, gold)  🚧

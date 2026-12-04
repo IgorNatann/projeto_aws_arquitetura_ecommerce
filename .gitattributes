@@ -1,0 +1,6 @@
+# Normaliza finais de linha para LF no repositorio (evita ruido de CRLF no Windows).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.zip binary
