@@ -12,7 +12,11 @@ uv run pre-commit install --install-hooks  # instala os hooks de pre-commit e co
 uv run pre-commit run --all-files        # valida o repositório inteiro
 uv run pytest                            # testes
 uv add --dev <pacote>                    # nova dependência de desenvolvimento
+docker compose up -d --build --wait      # OLTP local (Postgres com carga)
+docker compose down -v                   # destrói o OLTP local
 ```
+
+Ambientes: `.env.local` (Docker, descartável) e `.env` (AWS, real). Ambos são ignorados pelo git; os modelos são `.env.local.example` e `.env.example`.
 
 ## Fluxo de trabalho (trunk-based)
 

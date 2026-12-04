@@ -1,8 +1,9 @@
 """Aplica os scripts de sql/oltp/ no PostgreSQL (RDS) configurado no .env.
 
 Uso:
-    uv run python scripts/apply_oltp.py --dry-run   # so lista os scripts
-    uv run python scripts/apply_oltp.py             # aplica todos, em ordem
+    uv run python scripts/apply_oltp.py --dry-run                   # so lista os scripts
+    uv run python scripts/apply_oltp.py                             # AWS (.env)
+    uv run python scripts/apply_oltp.py --env-file .env.local       # Docker local
 
 Seguranca: as cargas (03 a 06) nao sao idempotentes. Se o banco ja tiver clientes,
 o runner aborta antes de executar qualquer script.
@@ -11,7 +12,6 @@ o runner aborta antes de executar qualquer script.
 from __future__ import annotations
 
 import argparse
-import os
 import re
 import sys
 from collections.abc import Mapping
@@ -54,6 +54,20 @@ def build_conninfo(env: Mapping[str, str]) -> dict[str, str | int]:
     }
 
 
+def load_conninfo(env_file: Path) -> dict[str, str | int]:
+    """Le o arquivo de ambiente escolhido e monta a conexao.
+
+    O arquivo e a unica fonte de verdade: variaveis PG* ja definidas no shell sao
+    ignoradas, para nao desviar a execucao para outro banco sem que voce perceba.
+    """
+    from dotenv import dotenv_values
+
+    if not env_file.is_file():
+        raise ValueError(f"Arquivo de ambiente nao encontrado: {env_file}")
+    values = {k: v for k, v in dotenv_values(env_file).items() if v is not None}
+    return build_conninfo(values)
+
+
 def database_already_seeded(conn) -> bool:
     """True se a tabela de clientes existir e tiver registros."""
     exists = conn.execute("SELECT to_regclass(%s)", (f"{SCHEMA}.erp_hp_clie",)).fetchone()[0]
@@ -88,6 +102,12 @@ def run(scripts: list[Path], conninfo: dict[str, str | int]) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="lista os scripts sem conectar")
+    parser.add_argument(
+        "--env-file",
+        type=Path,
+        default=REPO_ROOT / ".env",
+        help="ambiente de destino: .env (AWS, padrao) ou .env.local (Docker)",
+    )
     args = parser.parse_args(argv)
 
     scripts = discover_scripts(SQL_DIR)
@@ -97,14 +117,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{path.name}  [{kind}]")
         return 0
 
-    from dotenv import load_dotenv
-
-    load_dotenv(REPO_ROOT / ".env")
     try:
-        conninfo = build_conninfo(os.environ)
+        conninfo = load_conninfo(args.env_file)
     except ValueError as exc:
         print(f"Erro: {exc}", file=sys.stderr)
         return 2
+    print(
+        f"Destino: {conninfo['host']}:{conninfo['port']}/{conninfo['dbname']} "
+        f"(env-file: {args.env_file.name})"
+    )
     run(scripts, conninfo)
     return 0
 

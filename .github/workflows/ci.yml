@@ -23,3 +23,24 @@ jobs:
         run: uv run pre-commit run --all-files --show-diff-on-failure
       - name: Testes
         run: uv run pytest
+
+  oltp-docker:
+    name: oltp-docker (smoke test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Subir o OLTP (build da imagem e carga)
+        run: docker compose up -d --build --wait
+      - name: Verificar a carga
+        run: |
+          q() { docker compose exec -T oltp psql -U postgres -d ecommerce -tA -c "$1"; }
+          test "$(q 'SELECT count(*) FROM rds_erp_ecommerce.erp_hp_clie')" = 49
+          test "$(q 'SELECT count(*) FROM rds_erp_ecommerce.erp_it_prod')" = 30
+          test "$(q 'SELECT count(*) FROM rds_erp_ecommerce.erp_ov_cabe')" = 500
+          test "$(q 'SELECT count(*) FROM rds_erp_ecommerce.erp_ov_item WHERE cod_prod IS NULL')" = 5
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs oltp
+      - name: Derrubar
+        if: always()
+        run: docker compose down -v
