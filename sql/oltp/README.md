@@ -20,8 +20,22 @@ Os scripts `01` e `02` são idempotentes. As cargas `03` a `06` **não** são: r
 
 ## Como aplicar
 
+**Local (Docker):** os scripts já vão dentro da imagem e rodam na primeira subida.
+
 ```powershell
-$env:PGPASSWORD = "<senha>"   # nunca versionar credenciais
+docker compose up -d --build --wait
+```
+
+**AWS (RDS) ou qualquer Postgres:** use o runner, que lê o `.env` (ou `--env-file .env.local`).
+
+```powershell
+uv run python scripts/apply_oltp.py
+```
+
+Alternativa manual com `psql` (nunca versionar credenciais):
+
+```powershell
+$env:PGPASSWORD = "<senha>"
 Get-ChildItem sql/oltp/*.sql | Sort-Object Name | ForEach-Object {
     psql -h <host> -U <usuario> -d <banco> -v ON_ERROR_STOP=1 -f $_.FullName
 }

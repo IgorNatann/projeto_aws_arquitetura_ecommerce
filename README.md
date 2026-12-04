@@ -35,6 +35,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 - **Cloud:** AWS (Lambda, S3, RDS, Step Functions, Athena, Glue Data Catalog, IAM, CloudWatch, SNS)
 - **Infraestrutura como código:** Terraform 🚧
 - **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
+- **Ambiente local:** Docker e Docker Compose (OLTP simulado)
 - **Formato de dados:** Parquet 🚧
 - **Qualidade e CI:** pre-commit (ruff, sqlfluff, gitleaks, Conventional Commits) e GitHub Actions; pytest
 
@@ -46,6 +47,8 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 ├── CONTRIBUTING.md # setup (uv, pre-commit), fluxo git e convenções
 ├── img/            # diagramas de arquitetura
 ├── sql/oltp/       # scripts de criação e carga do banco de origem (RDS PostgreSQL)
+├── docker/oltp/    # imagem do OLTP local (Postgres + schema e carga embutidos)
+├── compose.yaml    # sobe o OLTP local com um comando
 ├── docs/           # ADRs e documentação  🚧
 ├── infra/          # Terraform (bootstrap, módulos, ambientes)  🚧
 ├── src/            # código das Lambdas (extractor, silver, gold)  🚧
@@ -55,7 +58,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 
 ## Roadmap
 
-**Andamento atual:** Fase 0 (tooling concluído, falta o bootstrap do Terraform) e Fase 1 (OLTP: scripts e runner concluídos; faltam o ambiente Docker e o RDS na AWS).
+**Andamento atual:** Fase 0 (tooling concluído, falta o bootstrap do Terraform) e Fase 1 (OLTP: scripts, runner e ambiente Docker concluídos; falta o RDS na AWS via Terraform).
 
 Legenda: ✅ concluído · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
@@ -65,7 +68,7 @@ Legenda: ✅ concluído · 🔄 em andamento · ⬜ pendente. O detalhe de cada 
 | 0 – Fundação | Bootstrap do Terraform (state remoto em S3) | ⬜ | [#5](../../issues/5) |
 | 1 – Fonte | Scripts SQL do OLTP (`sql/oltp/`) | ✅ | [#2](../../issues/2) |
 | 1 – Fonte | Runner de carga com conexão via `.env` | ✅ | [#3](../../issues/3) |
-| 1 – Fonte | Ambiente local do OLTP com Docker | ⬜ | [#4](../../issues/4) |
+| 1 – Fonte | Ambiente local do OLTP com Docker | ✅ | [#4](../../issues/4) |
 | 1 – Fonte | VPC e RDS PostgreSQL via Terraform | ⬜ | [#6](../../issues/6) |
 | 2 – Data lake | Buckets S3, IAM de menor privilégio, Glue Data Catalog | ⬜ | [#7](../../issues/7) |
 | 3 – Extractor | Lambda RDS → Bronze (extração incremental) | ⬜ | [#8](../../issues/8) |
@@ -92,14 +95,39 @@ O projeto roda em conta AWS com Free Tier e créditos. A meta é manter o custo 
 
 ## Como executar
 
-Pré-requisitos: [uv](https://docs.astral.sh/uv/) e acesso a um PostgreSQL (o RDS na AWS).
+Pré-requisitos: [uv](https://docs.astral.sh/uv/) e Docker (para o ambiente local).
+
+### Ambientes
+
+O projeto separa explicitamente o ambiente **local** (Docker) do ambiente **AWS** (RDS). Cada um tem seu arquivo de configuração, e o runner só fala com o banco do arquivo que você escolher.
+
+| | Local (Docker) | AWS (RDS) |
+|---|---|---|
+| Para que serve | Desenvolver e testar sem custo | Pipeline real da plataforma |
+| Banco | PostgreSQL 16 em container, `localhost:5433` | RDS PostgreSQL em `us-east-2` |
+| Carga | Automática na 1ª subida (`docker-entrypoint-initdb.d`) | `apply_oltp.py` com o `.env` |
+| Configuração | `.env.local` (de `.env.local.example`) | `.env` (de `.env.example`) |
+| Credenciais | Descartáveis, só do container | Reais, nunca versionadas |
+
+### OLTP local com Docker
 
 ```powershell
-uv sync                                          # ambiente e dependências
-Copy-Item .env.example .env                      # preencher PGHOST, PGUSER, PGPASSWORD...
-uv run python scripts/apply_oltp.py --dry-run    # lista os scripts, sem conectar
-uv run python scripts/apply_oltp.py              # aplica sql/oltp/ no banco do .env
-uv run pytest                                    # testes
+docker compose up -d --build --wait    # sobe o Postgres já com schema e carga (49 clientes, 30 produtos, 500 pedidos)
+docker compose exec oltp psql -U postgres -d ecommerce
+docker compose down -v                 # destrói o container e zera os dados
+```
+
+O container só fica `healthy` depois que a carga termina. Para mudar usuário, senha ou porta: `Copy-Item .env.local.example .env.local` e `docker compose --env-file .env.local up -d --build --wait`. O `compose.yaml` usa apenas variáveis `OLTP_*` para nunca absorver as credenciais do `.env` da AWS.
+
+### OLTP na AWS e testes
+
+```powershell
+uv sync                                                     # ambiente e dependências
+Copy-Item .env.example .env                                 # preencher PGHOST, PGUSER, PGPASSWORD...
+uv run python scripts/apply_oltp.py --dry-run               # lista os scripts, sem conectar
+uv run python scripts/apply_oltp.py                         # aplica sql/oltp/ no RDS (.env)
+uv run python scripts/apply_oltp.py --env-file .env.local   # mesmo runner, apontando para o Docker
+uv run pytest                                               # testes
 ```
 
 O runner executa tudo numa única transação e aborta se o banco já tiver sido carregado. Detalhes do modelo e das inconsistências propositais em [`sql/oltp/README.md`](sql/oltp/README.md). Deploy e destroy da infraestrutura serão documentados nas Fases 0 e 1 (Terraform). 🚧

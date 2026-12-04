@@ -1,0 +1,38 @@
+# OLTP LOCAL: simula o RDS de origem em Docker, ja com schema e carga.
+#
+#   docker compose up -d --build --wait     # sobe e carrega (primeira vez)
+#   docker compose down -v                  # destroi e zera os dados
+#
+# Este compose usa so variaveis OLTP_* (com defaults), de proposito: o .env na raiz
+# e o do AWS e o compose o le automaticamente; assim nenhuma credencial do RDS
+# vaza para o container local. Para personalizar: --env-file .env.local
+name: ecommerce-oltp
+
+services:
+  oltp:
+    build:
+      context: .
+      dockerfile: docker/oltp/Dockerfile
+      args:
+        PG_VERSION: "16"
+    image: ecommerce-oltp:local
+    environment:
+      POSTGRES_DB: ${OLTP_DB:-ecommerce}
+      POSTGRES_USER: ${OLTP_USER:-postgres}
+      POSTGRES_PASSWORD: ${OLTP_PASSWORD:-postgres}
+    ports:
+      # Exposto apenas em localhost; 5433 evita conflito com um Postgres local.
+      - "127.0.0.1:${OLTP_PORT:-5433}:5432"
+    volumes:
+      - oltp-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h 127.0.0.1 (TCP) e essencial: durante a carga inicial o servidor temporario
+      # so escuta em socket unix, entao o container so fica healthy apos a carga.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  oltp-data:
