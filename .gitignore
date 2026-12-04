@@ -1,0 +1,40 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+.terraform.lock.hcl.bak
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Segredos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Artefatos de build das Lambdas
+*.zip
+.build/
+
+# IDE / ferramentas / SO
+.vscode/
+.idea/
+.qodo/
+.claude/
+.DS_Store
+Thumbs.db
