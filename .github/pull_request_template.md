@@ -11,5 +11,6 @@
 - [ ] `pre-commit run --all-files` passa
 - [ ] Testes adicionados ou atualizados (quando aplicável)
 - [ ] Sem credenciais ou segredos no diff
-- [ ] README ou docs atualizados (quando aplicável)
+- [ ] Tabela de andamento do README atualizada (roadmap e "Andamento atual")
+- [ ] Docs atualizados (quando aplicável)
 - [ ] Impacto de custo AWS considerado (quando aplicável)

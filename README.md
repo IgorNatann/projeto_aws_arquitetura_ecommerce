@@ -36,7 +36,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 - **Infraestrutura como código:** Terraform 🚧
 - **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
 - **Formato de dados:** Parquet 🚧
-- **Qualidade e CI:** pre-commit (ruff, sqlfluff, gitleaks, Conventional Commits) e GitHub Actions; pytest 🚧
+- **Qualidade e CI:** pre-commit (ruff, sqlfluff, gitleaks, Conventional Commits) e GitHub Actions; pytest
 
 ## Estrutura do repositório
 
@@ -49,22 +49,34 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 ├── docs/           # ADRs e documentação  🚧
 ├── infra/          # Terraform (bootstrap, módulos, ambientes)  🚧
 ├── src/            # código das Lambdas (extractor, silver, gold)  🚧
-├── tests/          # testes automatizados  🚧
-└── scripts/        # utilitários (seed, deploy, destroy)  🚧
+├── tests/          # testes automatizados (pytest)
+└── scripts/        # utilitários: apply_oltp.py (carga do OLTP); deploy/destroy 🚧
 ```
 
 ## Roadmap
 
-- [ ] **Fase 0 – Fundação:** repositório, convenções, pre-commit, state remoto do Terraform
-- [ ] **Fase 1 – Fonte:** VPC, RDS PostgreSQL, schema e carga de dados
-- [ ] **Fase 2 – Data lake:** buckets S3, IAM de menor privilégio, Glue Data Catalog
-- [ ] **Fase 3 – Extractor:** Lambda RDS → Bronze (extração incremental)
-- [ ] **Fase 4 – Silver:** limpeza e Data Quality
-- [ ] **Fase 5 – Gold:** modelo dimensional (OLAP)
-- [ ] **Fase 6 – Orquestração:** Step Functions e agendamento
-- [ ] **Fase 7 – Consumo:** workgroup Athena, tabelas, views e consultas de exemplo
-- [ ] **Fase 8 – Observabilidade e custo:** alarmes, SNS e AWS Budget
-- [ ] **Fase 9 – CI/CD e polimento:** GitHub Actions e documentação final
+**Andamento atual:** Fase 0 (tooling concluído, falta o bootstrap do Terraform) e Fase 1 (OLTP: scripts e runner concluídos; faltam o ambiente Docker e o RDS na AWS).
+
+Legenda: ✅ concluído · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
+
+| Fase | Item | Status | Issue |
+|---|---|---|---|
+| 0 – Fundação | Tooling: uv, pre-commit, CI, convenções | ✅ | [#1](../../issues/1) |
+| 0 – Fundação | Bootstrap do Terraform (state remoto em S3) | ⬜ | [#5](../../issues/5) |
+| 1 – Fonte | Scripts SQL do OLTP (`sql/oltp/`) | ✅ | [#2](../../issues/2) |
+| 1 – Fonte | Runner de carga com conexão via `.env` | ✅ | [#3](../../issues/3) |
+| 1 – Fonte | Ambiente local do OLTP com Docker | ⬜ | [#4](../../issues/4) |
+| 1 – Fonte | VPC e RDS PostgreSQL via Terraform | ⬜ | [#6](../../issues/6) |
+| 2 – Data lake | Buckets S3, IAM de menor privilégio, Glue Data Catalog | ⬜ | [#7](../../issues/7) |
+| 3 – Extractor | Lambda RDS → Bronze (extração incremental) | ⬜ | [#8](../../issues/8) |
+| 4 – Silver | Limpeza e Data Quality | ⬜ | [#9](../../issues/9) |
+| 5 – Gold | Modelo dimensional (OLAP) | ⬜ | [#10](../../issues/10) |
+| 6 – Orquestração | Step Functions e agendamento | ⬜ | [#11](../../issues/11) |
+| 7 – Consumo | Workgroup Athena, tabelas, views e consultas de exemplo | ⬜ | [#12](../../issues/12) |
+| 8 – Observabilidade | Alarmes, SNS e AWS Budget | ⬜ | [#13](../../issues/13) |
+| 9 – CI/CD | Deploy com OIDC, `terraform plan` e documentação final | ⬜ | [#14](../../issues/14) |
+
+> Regra do projeto: todo PR atualiza esta tabela e a seção "Andamento atual".
 
 ## Princípios de desenvolvimento
 
@@ -80,7 +92,17 @@ O projeto roda em conta AWS com Free Tier e créditos. A meta é manter o custo 
 
 ## Como executar
 
-🚧 Será documentado ao final da Fase 0 (pré-requisitos, bootstrap, deploy e destroy).
+Pré-requisitos: [uv](https://docs.astral.sh/uv/) e acesso a um PostgreSQL (o RDS na AWS).
+
+```powershell
+uv sync                                          # ambiente e dependências
+Copy-Item .env.example .env                      # preencher PGHOST, PGUSER, PGPASSWORD...
+uv run python scripts/apply_oltp.py --dry-run    # lista os scripts, sem conectar
+uv run python scripts/apply_oltp.py              # aplica sql/oltp/ no banco do .env
+uv run pytest                                    # testes
+```
+
+O runner executa tudo numa única transação e aborta se o banco já tiver sido carregado. Detalhes do modelo e das inconsistências propositais em [`sql/oltp/README.md`](sql/oltp/README.md). Deploy e destroy da infraestrutura serão documentados nas Fases 0 e 1 (Terraform). 🚧
 
 ## Licença
 

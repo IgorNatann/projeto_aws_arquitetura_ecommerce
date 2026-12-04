@@ -20,6 +20,7 @@ uv add --dev <pacote>                    # nova dependência de desenvolvimento
 - Uma branch curta por entrega: `feat/<escopo>`, `fix/<escopo>`, `docs/<escopo>`, `chore/<escopo>`.
 - Integração por Pull Request, com CI verde (`pre-commit` rodando em `--all-files`).
 - Cada fase do roadmap fecha com uma tag `v0.<fase>.0`.
+- Todo PR atualiza a tabela de andamento do README e fecha a issue correspondente (`Closes #n`).
 
 ## Commits
 
