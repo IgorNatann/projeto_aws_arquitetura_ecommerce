@@ -65,6 +65,7 @@ Legenda: ✅ concluído · 🔄 em andamento · ⬜ pendente. O detalhe de cada 
 | Fase | Item | Status | Issue |
 |---|---|---|---|
 | 0 – Fundação | Tooling: uv, pre-commit, CI, convenções | ✅ | [#1](../../issues/1) |
+| 0 – Fundação | ADRs: Terraform, arquitetura medalhão, ambientes ([`docs/adr/`](docs/adr/README.md)) | ✅ | [#20](../../issues/20) |
 | 0 – Fundação | Bootstrap do Terraform (state remoto em S3) | ⬜ | [#5](../../issues/5) |
 | 1 – Fonte | Scripts SQL do OLTP (`sql/oltp/`) | ✅ | [#2](../../issues/2) |
 | 1 – Fonte | Runner de carga com conexão via `.env` | ✅ | [#3](../../issues/3) |
