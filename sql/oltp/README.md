@@ -41,6 +41,8 @@ Get-ChildItem sql/oltp/*.sql | Sort-Object Name | ForEach-Object {
 }
 ```
 
+Volumetria por tabela: [`docs/oltp-volumetria.md`](../../docs/oltp-volumetria.md).
+
 ## Tabelas
 
 | Tabela | Legado | Descrição |

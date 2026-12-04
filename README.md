@@ -1,4 +1,4 @@
-﻿# Plataforma de Dados E-commerce na AWS
+# Plataforma de Dados E-commerce na AWS
 
 Projeto de portfólio de engenharia de dados: uma plataforma de dados serverless na AWS que extrai dados transacionais de um e-commerce (RDS PostgreSQL), processa em camadas (Bronze, Silver e Gold) e disponibiliza um modelo analítico consultável via Athena.
 
@@ -49,7 +49,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 ├── sql/oltp/       # scripts de criação e carga do banco de origem (RDS PostgreSQL)
 ├── docker/oltp/    # imagem do OLTP local (Postgres + schema e carga embutidos)
 ├── compose.yaml    # sobe o OLTP local com um comando
-├── docs/           # ADRs e documentação  🚧
+├── docs/           # volumetria do OLTP e ADRs (decisões de arquitetura)
 ├── infra/          # Terraform (bootstrap, módulos, ambientes)  🚧
 ├── src/            # código das Lambdas (extractor, silver, gold)  🚧
 ├── tests/          # testes automatizados (pytest)
@@ -58,7 +58,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 
 ## Roadmap
 
-**Andamento atual:** Fase 0 (tooling concluído, falta o bootstrap do Terraform) e Fase 1 (OLTP: scripts, runner e ambiente Docker concluídos; falta o RDS na AWS via Terraform).
+**Andamento atual:** Fase 0 (tooling concluído, falta o bootstrap do Terraform) e Fase 1 (OLTP: scripts, runner, ambiente Docker e volumetria documentados; falta o RDS na AWS via Terraform).
 
 Legenda: ✅ concluído · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
