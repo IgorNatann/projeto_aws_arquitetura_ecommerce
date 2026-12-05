@@ -52,3 +52,8 @@ output "alerts_topic_arn" {
   description = "Topico SNS de alertas."
   value       = aws_sns_topic.alerts.arn
 }
+
+output "athena_workgroup" {
+  description = "Workgroup do Athena (use em scripts/athena_views.py)."
+  value       = aws_athena_workgroup.this.name
+}

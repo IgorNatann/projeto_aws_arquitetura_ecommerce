@@ -63,3 +63,14 @@ variable "pipeline_schedule_enabled" {
   type        = bool
   default     = false
 }
+
+variable "athena_bytes_scanned_cutoff" {
+  description = "Limite de bytes lidos por consulta no workgroup (minimo 10 MB). Protege contra consultas caras."
+  type        = number
+  default     = 104857600
+
+  validation {
+    condition     = var.athena_bytes_scanned_cutoff >= 10485760
+    error_message = "O Athena exige no minimo 10 MB (10485760 bytes)."
+  }
+}
