@@ -37,3 +37,8 @@ output "silver_function" {
   description = "Lambda Silver (Bronze -> Silver)."
   value       = module.silver.function_name
 }
+
+output "gold_function" {
+  description = "Lambda Gold (Silver -> Gold)."
+  value       = module.gold.function_name
+}
