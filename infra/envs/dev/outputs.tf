@@ -27,3 +27,8 @@ output "glue_databases" {
   description = "Databases do Glue por camada."
   value       = module.data_lake.glue_database_names
 }
+
+output "extractor_function" {
+  description = "Lambda Extractor (RDS -> Bronze)."
+  value       = module.extractor.function_name
+}
