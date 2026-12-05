@@ -36,7 +36,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 - **Infraestrutura como código:** Terraform (state remoto em S3 com lockfile nativo; validate e tflint no pre-commit)
 - **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
 - **Ambiente local:** Docker e Docker Compose (OLTP simulado)
-- **Formato de dados:** Parquet 🚧
+- **Formato de dados:** Parquet (pyarrow; pandas, pyarrow e pg8000 vêm da layer gerenciada AWS SDK for pandas)
 - **Qualidade e CI:** pre-commit (ruff, sqlfluff, gitleaks, Conventional Commits) e GitHub Actions; pytest
 
 ## Estrutura do repositório
@@ -59,7 +59,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 
 ## Roadmap
 
-**Andamento atual:** Fases 0 a 2 com código pronto e validado localmente: bootstrap do state, VPC privada, RDS, Lambda de carga do OLTP ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)) e data lake (buckets por camada e Glue). Falta o primeiro `apply` na conta AWS.
+**Andamento atual:** Fases 0 a 3 com código pronto e validado localmente: bootstrap do state, VPC privada, RDS, Lambda de carga do OLTP ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)), data lake e Extractor incremental (testado com moto e contra o OLTP do Docker). Falta o primeiro `apply` na conta AWS.
 
 Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta aplicar na AWS · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
@@ -73,7 +73,7 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 1 – Fonte | Ambiente local do OLTP com Docker | ✅ | [#4](../../issues/4) |
 | 1 – Fonte | VPC e RDS PostgreSQL via Terraform, carga pela Lambda `oltp-loader` | ☁️ | [#6](../../issues/6) |
 | 2 – Data lake | Buckets S3, IAM de menor privilégio, Glue Data Catalog | ☁️ | [#7](../../issues/7) |
-| 3 – Extractor | Lambda RDS → Bronze (extração incremental) | ⬜ | [#8](../../issues/8) |
+| 3 – Extractor | Lambda RDS → Bronze (extração incremental, [ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)) | ☁️ | [#8](../../issues/8) |
 | 4 – Silver | Limpeza e Data Quality | ⬜ | [#9](../../issues/9) |
 | 5 – Gold | Modelo dimensional (OLAP) | ⬜ | [#10](../../issues/10) |
 | 6 – Orquestração | Step Functions e agendamento | ⬜ | [#11](../../issues/11) |
@@ -121,18 +121,17 @@ docker compose down -v                 # destrói o container e zera os dados
 
 O container só fica `healthy` depois que a carga termina. Para mudar usuário, senha ou porta: `Copy-Item .env.local.example .env.local` e `docker compose --env-file .env.local up -d --build --wait`. O `compose.yaml` usa apenas variáveis `OLTP_*` para nunca absorver as credenciais do `.env` da AWS.
 
-### OLTP na AWS e testes
+### Runner e testes
 
 ```powershell
 uv sync                                                     # ambiente e dependências
-Copy-Item .env.example .env                                 # preencher PGHOST, PGUSER, PGPASSWORD...
 uv run python scripts/apply_oltp.py --dry-run               # lista os scripts, sem conectar
-uv run python scripts/apply_oltp.py                         # aplica sql/oltp/ no RDS (.env)
-uv run python scripts/apply_oltp.py --env-file .env.local   # mesmo runner, apontando para o Docker
-uv run pytest                                               # testes
+uv run python scripts/apply_oltp.py --env-file .env.local   # aplica sql/oltp/ num Postgres alcançável (Docker)
+uv run pytest                                               # testes unitários (moto) e de integração
+uv run pytest -m "not integration"                          # só os que não precisam do Docker
 ```
 
-O runner executa tudo numa única transação e aborta se o banco já tiver sido carregado. Detalhes do modelo e das inconsistências propositais em [`sql/oltp/README.md`](sql/oltp/README.md). Bootstrap do state e deploy da infraestrutura: [`infra/README.md`](infra/README.md).
+O runner executa tudo numa única transação e aborta se o banco já tiver sido carregado. Ele também serve para qualquer Postgres alcançável pelo `.env`; o RDS da plataforma é privado e recebe a carga pela Lambda `oltp-loader`. Os testes marcados `integration` rodam o pipeline contra o OLTP do Docker e são pulados se ele não estiver no ar. Detalhes do modelo e das inconsistências propositais em [`sql/oltp/README.md`](sql/oltp/README.md). Bootstrap do state e deploy da infraestrutura: [`infra/README.md`](infra/README.md).
 
 ## Licença
 
