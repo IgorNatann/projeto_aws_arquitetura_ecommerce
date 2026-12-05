@@ -7,3 +7,13 @@ output "name_prefix" {
   description = "Prefixo usado nos nomes dos recursos."
   value       = local.name_prefix
 }
+
+output "rds_address" {
+  description = "Hostname do RDS (privado)."
+  value       = module.rds.address
+}
+
+output "oltp_loader_function" {
+  description = "Lambda que carrega o OLTP: aws lambda invoke --function-name <valor> out.json"
+  value       = module.oltp_loader.function_name
+}

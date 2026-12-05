@@ -9,9 +9,16 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    "moto[s3,secretsmanager]>=5.0",
     "pre-commit>=3.5",
     "pytest>=8.0",
     "ruff>=0.8",
+]
+lambda = [
+    "boto3>=1.35",
+    "pandas>=2.2",
+    "pg8000>=1.31",
+    "pyarrow>=18",
 ]
 oltp = [
     "psycopg[binary]>=3.2",
@@ -20,7 +27,7 @@ oltp = [
 
 [tool.uv]
 package = false  # projeto de aplicacao/infra, nao e uma biblioteca instalavel
-default-groups = ["dev", "oltp"]
+default-groups = ["dev", "oltp", "lambda"]
 
 [tool.ruff]
 line-length = 100
@@ -47,3 +54,6 @@ select = [
 testpaths = ["tests"]
 pythonpath = ["src", "scripts"]
 addopts = "-ra"
+markers = [
+    "integration: usa o OLTP local do Docker (pulado se indisponivel)",
+]
