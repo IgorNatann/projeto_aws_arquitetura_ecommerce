@@ -15,3 +15,9 @@ variable "noncurrent_version_retention_days" {
   type        = number
   default     = 90
 }
+
+variable "github_repository" {
+  description = "Repositorio (dono/nome) autorizado a assumir as roles de CI por OIDC."
+  type        = string
+  default     = "IgorNatann/projeto_aws_arquitetura_ecommerce"
+}

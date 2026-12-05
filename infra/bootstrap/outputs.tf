@@ -13,3 +13,13 @@ output "backend_hcl" {
     use_lockfile = true
   EOT
 }
+
+output "github_plan_role_arn" {
+  description = "Role do terraform plan no CI (variavel AWS_PLAN_ROLE_ARN do repositorio)."
+  value       = aws_iam_role.github_plan.arn
+}
+
+output "github_deploy_role_arn" {
+  description = "Role do deploy no CI (variavel AWS_DEPLOY_ROLE_ARN do environment dev)."
+  value       = aws_iam_role.github_deploy.arn
+}
