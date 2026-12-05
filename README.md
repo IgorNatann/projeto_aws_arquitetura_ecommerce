@@ -59,7 +59,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 
 ## Roadmap
 
-**Andamento atual:** Fases 0 a 5 com código pronto e validado localmente: bootstrap do state, VPC privada, RDS, Lambda de carga do OLTP ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)), data lake, Extractor incremental, Silver com Data Quality e Gold em star schema (pipeline testado de ponta a ponta com moto e o OLTP do Docker). Falta o primeiro `apply` na conta AWS.
+**Andamento atual:** Fases 0 a 6 com código pronto e validado localmente: bootstrap do state, VPC privada, RDS, Lambda de carga do OLTP ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)), data lake, Extractor incremental, Silver com Data Quality, Gold em star schema (pipeline testado de ponta a ponta com moto e o OLTP do Docker) e orquestração com Step Functions. Falta o primeiro `apply` na conta AWS.
 
 Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta aplicar na AWS · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
@@ -76,7 +76,7 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 3 – Extractor | Lambda RDS → Bronze (extração incremental, [ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)) | ☁️ | [#8](../../issues/8) |
 | 4 – Silver | Limpeza e Data Quality ([regras](docs/data-quality.md)) | ☁️ | [#9](../../issues/9) |
 | 5 – Gold | Modelo dimensional (OLAP, [star schema](docs/modelo-dimensional.md)) | ☁️ | [#10](../../issues/10) |
-| 6 – Orquestração | Step Functions e agendamento | ⬜ | [#11](../../issues/11) |
+| 6 – Orquestração | Step Functions e agendamento | ☁️ | [#11](../../issues/11) |
 | 7 – Consumo | Workgroup Athena, tabelas, views e consultas de exemplo | ⬜ | [#12](../../issues/12) |
 | 8 – Observabilidade | Alarmes, SNS e AWS Budget | ⬜ | [#13](../../issues/13) |
 | 9 – CI/CD | Deploy com OIDC, `terraform plan` e documentação final | ⬜ | [#14](../../issues/14) |
