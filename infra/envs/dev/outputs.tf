@@ -17,3 +17,13 @@ output "oltp_loader_function" {
   description = "Lambda que carrega o OLTP: aws lambda invoke --function-name <valor> out.json"
   value       = module.oltp_loader.function_name
 }
+
+output "data_lake_buckets" {
+  description = "Buckets do data lake por camada."
+  value       = module.data_lake.bucket_names
+}
+
+output "glue_databases" {
+  description = "Databases do Glue por camada."
+  value       = module.data_lake.glue_database_names
+}
