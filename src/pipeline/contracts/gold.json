@@ -1,0 +1,108 @@
+{
+  "layer": "gold",
+  "description": "Modelo dimensional (star schema) para consumo no Athena. Fonte unica de verdade para o codigo e para as tabelas do Glue.",
+  "tables": {
+    "dim_cliente": {
+      "primary_key": "id_cliente",
+      "description": "Dimensao de clientes (SCD tipo 1: estado atual)",
+      "columns": [
+        {"name": "id_cliente", "type": "int", "comment": "chave da dimensao (codigo do ERP)"},
+        {"name": "nome", "type": "string", "comment": "nome ou razao social"},
+        {"name": "tipo_pessoa", "type": "string", "comment": "PF ou PJ"},
+        {"name": "uf", "type": "string", "comment": "estado"},
+        {"name": "cidade", "type": "string", "comment": "cidade"},
+        {"name": "data_cadastro", "type": "date", "comment": "data de cadastro"},
+        {"name": "ativo", "type": "boolean", "comment": "cliente ativo"},
+        {"name": "possui_email", "type": "boolean", "comment": "tem e-mail valido"},
+        {"name": "possui_documento", "type": "boolean", "comment": "tem CPF/CNPJ"}
+      ]
+    },
+    "dim_produto": {
+      "primary_key": "id_produto",
+      "description": "Dimensao de produtos (SCD tipo 1: estado atual)",
+      "columns": [
+        {"name": "id_produto", "type": "int", "comment": "chave da dimensao (codigo do ERP)"},
+        {"name": "descricao", "type": "string", "comment": "descricao do produto"},
+        {"name": "codigo_categoria", "type": "string", "comment": "codigo da categoria"},
+        {"name": "categoria", "type": "string", "comment": "nome padronizado da categoria"},
+        {"name": "sku", "type": "string", "comment": "SKU"},
+        {"name": "preco_atual", "type": "decimal(12,2)", "comment": "preco de tabela atual"},
+        {"name": "custo_atual", "type": "decimal(12,2)", "comment": "custo unitario atual"},
+        {"name": "ativo", "type": "boolean", "comment": "produto ativo"}
+      ]
+    },
+    "dim_tempo": {
+      "primary_key": "data_key",
+      "description": "Dimensao de calendario (um dia por linha), cobrindo as datas dos fatos",
+      "columns": [
+        {"name": "data_key", "type": "int", "comment": "AAAAMMDD"},
+        {"name": "data", "type": "date", "comment": "data"},
+        {"name": "ano", "type": "int", "comment": "ano"},
+        {"name": "trimestre", "type": "int", "comment": "1 a 4"},
+        {"name": "mes", "type": "int", "comment": "1 a 12"},
+        {"name": "nome_mes", "type": "string", "comment": "janeiro a dezembro"},
+        {"name": "ano_mes", "type": "string", "comment": "AAAA-MM"},
+        {"name": "dia", "type": "int", "comment": "dia do mes"},
+        {"name": "dia_semana", "type": "int", "comment": "1 = segunda ... 7 = domingo (ISO)"},
+        {"name": "nome_dia_semana", "type": "string", "comment": "segunda-feira a domingo"},
+        {"name": "fim_de_semana", "type": "boolean", "comment": "sabado ou domingo"}
+      ]
+    },
+    "fato_pedidos": {
+      "primary_key": "id_pedido",
+      "description": "Fato de pedidos (grao: um pedido)",
+      "columns": [
+        {"name": "id_pedido", "type": "int", "comment": "numero do pedido"},
+        {"name": "id_cliente", "type": "int", "comment": "FK dim_cliente"},
+        {"name": "data_key", "type": "int", "comment": "FK dim_tempo (data do pedido)"},
+        {"name": "data_pedido", "type": "date", "comment": "data do pedido"},
+        {"name": "status", "type": "string", "comment": "PAGO, CANCELADO, PENDENTE ou DEVOLVIDO"},
+        {"name": "canal", "type": "string", "comment": "WEBSITE ou APP_MOBILE"},
+        {"name": "forma_pagamento", "type": "string", "comment": "forma de pagamento do pedido"},
+        {"name": "parcelas", "type": "int", "comment": "numero de parcelas"},
+        {"name": "qtd_itens", "type": "int", "comment": "itens validos no pedido"},
+        {"name": "qtd_unidades", "type": "int", "comment": "soma das quantidades dos itens"},
+        {"name": "valor_itens", "type": "decimal(12,2)", "comment": "soma do valor dos itens"},
+        {"name": "valor_desconto", "type": "decimal(12,2)", "comment": "desconto do pedido"},
+        {"name": "valor_frete", "type": "decimal(12,2)", "comment": "frete"},
+        {"name": "valor_total", "type": "decimal(12,2)", "comment": "total do pedido no ERP"},
+        {"name": "valor_pago", "type": "decimal(12,2)", "comment": "soma dos pagamentos aprovados"},
+        {"name": "possui_pagamento", "type": "boolean", "comment": "tem ao menos um registro de pagamento"},
+        {"name": "data_ambigua", "type": "boolean", "comment": "data do pedido veio em formato ambiguo"}
+      ]
+    },
+    "fato_itens_pedido": {
+      "primary_key": "id_item",
+      "description": "Fato de itens vendidos (grao: um item de pedido)",
+      "columns": [
+        {"name": "id_item", "type": "int", "comment": "id do item"},
+        {"name": "id_pedido", "type": "int", "comment": "pedido (dimensao degenerada)"},
+        {"name": "id_produto", "type": "int", "comment": "FK dim_produto"},
+        {"name": "id_cliente", "type": "int", "comment": "FK dim_cliente"},
+        {"name": "data_key", "type": "int", "comment": "FK dim_tempo (data do pedido)"},
+        {"name": "status_pedido", "type": "string", "comment": "status do pedido"},
+        {"name": "canal", "type": "string", "comment": "canal do pedido"},
+        {"name": "quantidade", "type": "int", "comment": "unidades"},
+        {"name": "valor_unitario", "type": "decimal(12,2)", "comment": "preco praticado"},
+        {"name": "valor_total", "type": "decimal(12,2)", "comment": "receita bruta do item"},
+        {"name": "valor_desconto", "type": "decimal(12,2)", "comment": "desconto do item"},
+        {"name": "custo_total", "type": "decimal(12,2)", "comment": "quantidade x custo atual do produto (aproximacao: o ERP nao guarda custo historico)"},
+        {"name": "margem_bruta", "type": "decimal(12,2)", "comment": "valor_total - valor_desconto - custo_total"}
+      ]
+    },
+    "fato_pagamentos": {
+      "primary_key": "id_pagamento",
+      "description": "Fato de pagamentos (grao: uma parcela)",
+      "columns": [
+        {"name": "id_pagamento", "type": "int", "comment": "id do pagamento"},
+        {"name": "id_pedido", "type": "int", "comment": "pedido (dimensao degenerada)"},
+        {"name": "id_cliente", "type": "int", "comment": "FK dim_cliente"},
+        {"name": "data_key", "type": "int", "comment": "FK dim_tempo (data do pagamento; nula se nao houver)"},
+        {"name": "forma_pagamento", "type": "string", "comment": "forma de pagamento"},
+        {"name": "status", "type": "string", "comment": "APROVADO, RECUSADO, PENDENTE ou ESTORNADO"},
+        {"name": "parcela", "type": "int", "comment": "numero da parcela"},
+        {"name": "valor", "type": "decimal(12,2)", "comment": "valor da parcela"}
+      ]
+    }
+  }
+}
