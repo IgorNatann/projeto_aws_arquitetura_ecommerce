@@ -39,3 +39,9 @@ variable "rds_deletion_protection" {
   type        = bool
   default     = false
 }
+
+variable "force_destroy_buckets" {
+  description = "Permite destruir os buckets do data lake com dados (ambiente de estudo)."
+  type        = bool
+  default     = true
+}

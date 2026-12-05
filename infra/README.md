@@ -42,6 +42,29 @@ terraform -chdir=infra/envs/dev apply
 |---|---|---|
 | `source.tf` | VPC privada (2 AZs, sem IGW/NAT), S3 Gateway Endpoint, Interface Endpoint do Secrets Manager, RDS PostgreSQL 16 `db.t4g.micro`, Lambda `oltp-loader` | RDS e endpoint cobram por hora |
 | `package.tf` | Zip único com `src/pipeline`, `sql/oltp`, `sql/aws` e a CA do RDS (`.build/`, ignorado) | — |
+| `data_lake.tf` | Buckets `bronze`, `silver`, `gold` e `athena-results` (privados, SSE-S3, só HTTPS, lifecycle) e databases `silver`/`gold` no Glue | Por uso (centavos) |
+
+### Data lake
+
+| Bucket | Versionamento | Lifecycle |
+|---|---|---|
+| `ecom-dp-dev-bronze-<conta>` | Sim (versões antigas expiram em 30 dias) | Multipart incompleto: 7 dias |
+| `ecom-dp-dev-silver-<conta>` | Sim (7 dias) | `_quarantine/` expira em 90 dias |
+| `ecom-dp-dev-gold-<conta>` | Sim (7 dias) | — |
+| `ecom-dp-dev-athena-results-<conta>` | Não | Objetos expiram em 7 dias |
+
+Não há transição para S3 Standard-IA: os arquivos têm poucos kB, abaixo do mínimo cobrado por objeto no IA (128 kB).
+
+### Menor privilégio
+
+Cada Lambda tem a sua própria role (módulo `lambda_function`), com escrita só no seu log group e apenas o acesso abaixo:
+
+| Função | Fonte | Escreve em | Outros |
+|---|---|---|---|
+| `oltp-loader` | RDS como usuário mestre | — | `secretsmanager:GetSecretValue` só no segredo mestre do RDS |
+| `extractor` | RDS como `etl_reader` (`rds-db:connect`) | Bronze (`rds_erp_ecommerce/` e `_control/`) | — |
+| `silver` | Bronze (leitura) | Silver | — |
+| `gold` | Silver (leitura) | Gold | — |
 
 Rede e credenciais: [ADR 0004](../docs/adr/0004-rede-e-credenciais-do-rds.md).
 
