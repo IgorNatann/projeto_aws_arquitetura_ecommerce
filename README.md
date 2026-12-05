@@ -59,7 +59,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 
 ## Roadmap
 
-**Andamento atual:** Fases 0 a 8 com código pronto e validado localmente: bootstrap do state, VPC privada, RDS, Lambda de carga do OLTP ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)), data lake, Extractor incremental, Silver com Data Quality, Gold em star schema (pipeline testado de ponta a ponta com moto e o OLTP do Docker), orquestração com Step Functions, consumo no Athena (views e consultas validadas no DuckDB) e observabilidade (alarmes, SNS, dashboard e budget). Falta o primeiro `apply` na conta AWS.
+**Andamento atual:** Fases 0 a 8 com código pronto e validado localmente: bootstrap do state, VPC privada, RDS, Lambda de carga do OLTP ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)), data lake, Extractor incremental, Silver com Data Quality, Gold em star schema (pipeline testado de ponta a ponta com moto e o OLTP do Docker), orquestração com Step Functions, consumo no Athena (views e consultas validadas no DuckDB) e observabilidade (alarmes, SNS, dashboard e budget). Fase 9 com o CI de Terraform por OIDC pronto. Falta o primeiro `apply` na conta AWS, que destrava a medição de custos e o fechamento da documentação.
 
 Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta aplicar na AWS · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
@@ -79,7 +79,7 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 6 – Orquestração | Step Functions e agendamento | ☁️ | [#11](../../issues/11) |
 | 7 – Consumo | Workgroup Athena, tabelas, views e [consultas de exemplo](docs/queries/README.md) | ☁️ | [#12](../../issues/12) |
 | 8 – Observabilidade | Alarmes, SNS, dashboard e AWS Budget ([detalhes](docs/observabilidade.md)) | ☁️ | [#13](../../issues/13) |
-| 9 – CI/CD | Deploy com OIDC, `terraform plan` e documentação final | ⬜ | [#14](../../issues/14) |
+| 9 – CI/CD | Deploy com OIDC e `terraform plan` em PR ([workflow](.github/workflows/terraform.yml)); faltam custos medidos e documentação final | 🔄 | [#14](../../issues/14) |
 
 > Regra do projeto: todo PR atualiza esta tabela e a seção "Andamento atual".
 
@@ -93,7 +93,17 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 
 ## Custos
 
-O projeto roda em conta AWS com Free Tier e créditos. A meta é manter o custo baixo, usando serviços que escalam a zero e destruindo os recursos que cobram por hora (como o RDS) fora das sessões de desenvolvimento. 🚧 Os custos medidos serão documentados aqui.
+O projeto roda em conta AWS com Free Tier e créditos. A meta é manter o custo baixo, usando serviços que escalam a zero e destruindo os recursos que cobram por hora (como o RDS) fora das sessões de desenvolvimento.
+
+| Recurso | Como cobra | Controle |
+|---|---|---|
+| RDS `db.t4g.micro` | Por hora ligada | `terraform destroy` ao fim da sessão |
+| Interface Endpoint do Secrets Manager | Por hora (~USD 0,01) | Só necessário para a carga do OLTP; `enable_secretsmanager_endpoint=false` |
+| Segredo do RDS | ~USD 0,40/mês | Some com o RDS |
+| Lambda, Step Functions, S3, Glue, Athena, CloudWatch | Por uso | Volume de kB; workgroup corta consultas acima de 100 MB |
+| NAT Gateway | Não existe | Evitado por desenho ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)) |
+
+O budget mensal (`monthly_budget_usd`) avisa em 80% do gasto real e 100% do previsto. 🚧 Os custos medidos após o primeiro deploy serão documentados aqui.
 
 ## Como executar
 

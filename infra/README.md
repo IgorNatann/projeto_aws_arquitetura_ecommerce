@@ -108,6 +108,30 @@ O RDS cobra por hora. Para destruir tudo (o bucket do state fica, pois está em 
 terraform -chdir=infra/envs/dev destroy
 ```
 
+## CI/CD com OIDC
+
+O `infra/bootstrap` também cria o provedor OIDC do GitHub e duas roles, sem nenhuma chave de acesso guardada no GitHub:
+
+| Role | Quem assume | Permissões |
+|---|---|---|
+| `ecom-dp-github-plan` | Pull requests e a `main` deste repositório | `ReadOnlyAccess` + leitura e escrita do state (lockfile) |
+| `ecom-dp-github-deploy` | Só jobs no environment `dev` do GitHub | `AdministratorAccess`, contido pela trust policy, pela aprovação manual do environment e pela sessão de 1 hora |
+
+O workflow [`terraform.yml`](../.github/workflows/terraform.yml) roda `plan` em todo PR que toca `infra/`, `src/` ou `sql/` (resultado no resumo do job) e, sob demanda (*Run workflow*), `plan`, `apply` ou `destroy`. O `apply` também cria as views do Athena.
+
+Configuração no GitHub, com os valores dos outputs do bootstrap:
+
+```powershell
+terraform -chdir=infra/bootstrap output
+gh variable set AWS_PLAN_ROLE_ARN --body "<github_plan_role_arn>"
+gh variable set TF_STATE_BUCKET --body "<state_bucket>"
+# Environment "dev" (Settings > Environments), com "Required reviewers":
+gh variable set AWS_DEPLOY_ROLE_ARN --env dev --body "<github_deploy_role_arn>"
+gh secret set ALERT_EMAIL --env dev        # opcional: e-mail dos alarmes
+```
+
+Enquanto `AWS_PLAN_ROLE_ARN` não existir, o job de plan é pulado e o CI continua verde.
+
 ## Validação local (sem AWS)
 
 O pre-commit roda `terraform fmt`, `terraform validate` (com `init -backend=false`) e `tflint` em todos os diretórios com `.tf`. Antes do primeiro uso, baixe o plugin AWS do TFLint:
