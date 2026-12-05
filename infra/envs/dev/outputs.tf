@@ -32,3 +32,8 @@ output "extractor_function" {
   description = "Lambda Extractor (RDS -> Bronze)."
   value       = module.extractor.function_name
 }
+
+output "silver_function" {
+  description = "Lambda Silver (Bronze -> Silver)."
+  value       = module.silver.function_name
+}

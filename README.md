@@ -59,7 +59,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 
 ## Roadmap
 
-**Andamento atual:** Fases 0 a 3 com código pronto e validado localmente: bootstrap do state, VPC privada, RDS, Lambda de carga do OLTP ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)), data lake e Extractor incremental (testado com moto e contra o OLTP do Docker). Falta o primeiro `apply` na conta AWS.
+**Andamento atual:** Fases 0 a 4 com código pronto e validado localmente: bootstrap do state, VPC privada, RDS, Lambda de carga do OLTP ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)), data lake, Extractor incremental e Silver com Data Quality (testados com moto e contra o OLTP do Docker). Falta o primeiro `apply` na conta AWS.
 
 Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta aplicar na AWS · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
@@ -74,7 +74,7 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 1 – Fonte | VPC e RDS PostgreSQL via Terraform, carga pela Lambda `oltp-loader` | ☁️ | [#6](../../issues/6) |
 | 2 – Data lake | Buckets S3, IAM de menor privilégio, Glue Data Catalog | ☁️ | [#7](../../issues/7) |
 | 3 – Extractor | Lambda RDS → Bronze (extração incremental, [ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)) | ☁️ | [#8](../../issues/8) |
-| 4 – Silver | Limpeza e Data Quality | ⬜ | [#9](../../issues/9) |
+| 4 – Silver | Limpeza e Data Quality ([regras](docs/data-quality.md)) | ☁️ | [#9](../../issues/9) |
 | 5 – Gold | Modelo dimensional (OLAP) | ⬜ | [#10](../../issues/10) |
 | 6 – Orquestração | Step Functions e agendamento | ⬜ | [#11](../../issues/11) |
 | 7 – Consumo | Workgroup Athena, tabelas, views e consultas de exemplo | ⬜ | [#12](../../issues/12) |
