@@ -57,3 +57,8 @@ output "athena_workgroup" {
   description = "Workgroup do Athena (use em scripts/athena_views.py)."
   value       = aws_athena_workgroup.this.name
 }
+
+output "dashboard_url" {
+  description = "Dashboard do pipeline no CloudWatch."
+  value       = "https://${var.region}.console.aws.amazon.com/cloudwatch/home?region=${var.region}#dashboards/dashboard/${aws_cloudwatch_dashboard.pipeline.dashboard_name}"
+}

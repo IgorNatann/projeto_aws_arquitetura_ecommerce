@@ -45,6 +45,7 @@ terraform -chdir=infra/envs/dev apply
 | `data_lake.tf` | Buckets `bronze`, `silver`, `gold` e `athena-results` (privados, SSE-S3, só HTTPS, lifecycle) e databases `silver`/`gold` no Glue | Por uso (centavos) |
 | `extractor.tf`, `silver.tf`, `gold.tf` | Lambdas do pipeline (arm64, layer AWS SDK for pandas), cada uma com a sua role | Por invocação (Free Tier) |
 | `orchestration.tf` | Step Functions `ecom-dp-dev-pipeline`, EventBridge Scheduler (desligado por padrão) e tópico SNS de alertas | Por transição (Free Tier) |
+| `observability.tf` | Alarmes (erros das Lambdas, falhas do Step Functions, Data Quality), assinatura de e-mail no SNS, dashboard e budget mensal ([detalhes](../docs/observabilidade.md)) | Alarmes e dashboard no Free Tier |
 | `athena.tf` | Workgroup com limite de 100 MB por consulta, tabelas Silver e Gold no Glue (geradas dos contratos JSON) e consultas salvas de `docs/queries/` | Por TB lido (mínimo 10 MB/consulta) |
 
 ### Pipeline

@@ -1,0 +1,8 @@
+# Copie para terraform.tfvars (ignorado pelo git) e ajuste.
+alert_email        = "voce@example.com"
+monthly_budget_usd = 10
+
+# Depois da primeira carga do OLTP, o endpoint do Secrets Manager pode ser desligado:
+# enable_secretsmanager_endpoint = false
+
+# pipeline_schedule_enabled = true

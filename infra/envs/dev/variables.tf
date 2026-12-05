@@ -74,3 +74,15 @@ variable "athena_bytes_scanned_cutoff" {
     error_message = "O Athena exige no minimo 10 MB (10485760 bytes)."
   }
 }
+
+variable "alert_email" {
+  description = "E-mail que recebe alarmes, falhas do pipeline e alertas de custo (definir em terraform.tfvars)."
+  type        = string
+  default     = null
+}
+
+variable "monthly_budget_usd" {
+  description = "Orcamento mensal da conta em USD (alerta em 80% do real e 100% da previsao)."
+  type        = number
+  default     = 10
+}
