@@ -45,3 +45,9 @@ variable "force_destroy_buckets" {
   type        = bool
   default     = true
 }
+
+variable "dq_max_quarantine_ratio" {
+  description = "Fracao maxima de linhas em quarentena por entidade antes de o pipeline falhar (Data Quality)."
+  type        = number
+  default     = 0.05
+}
