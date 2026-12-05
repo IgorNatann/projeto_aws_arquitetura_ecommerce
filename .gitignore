@@ -44,3 +44,5 @@ Thumbs.db
 
 # uv
 .venv/
+# Lock de provider so nos ambientes/bootstrap; modulos herdam do chamador
+infra/modules/**/.terraform.lock.hcl

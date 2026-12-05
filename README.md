@@ -51,14 +51,15 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 ├── compose.yaml    # sobe o OLTP local com um comando
 ├── docs/           # volumetria do OLTP e ADRs (decisões de arquitetura)
 ├── infra/          # Terraform: bootstrap do state, módulos e ambientes (ver infra/README.md)
-├── src/            # código das Lambdas (extractor, silver, gold)  🚧
+├── sql/aws/        # SQL só do RDS (usuário do Extractor com autenticação IAM)
+├── src/pipeline/   # código das Lambdas (um pacote, um handler por função)
 ├── tests/          # testes automatizados (pytest)
 └── scripts/        # utilitários: apply_oltp.py (carga do OLTP); deploy/destroy 🚧
 ```
 
 ## Roadmap
 
-**Andamento atual:** Fase 0 com o código do bootstrap do Terraform pronto e validado localmente (`validate` e `tflint` no pre-commit e no CI); falta o primeiro `apply` na conta AWS. Fase 1: OLTP com scripts, runner, ambiente Docker e volumetria documentados; falta o RDS na AWS via Terraform.
+**Andamento atual:** Fases 0 e 1 com código pronto e validado localmente: bootstrap do state, VPC privada, RDS e Lambda de carga do OLTP ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)). Falta o primeiro `apply` na conta AWS.
 
 Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta aplicar na AWS · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
@@ -70,7 +71,7 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 1 – Fonte | Scripts SQL do OLTP (`sql/oltp/`) | ✅ | [#2](../../issues/2) |
 | 1 – Fonte | Runner de carga com conexão via `.env` | ✅ | [#3](../../issues/3) |
 | 1 – Fonte | Ambiente local do OLTP com Docker | ✅ | [#4](../../issues/4) |
-| 1 – Fonte | VPC e RDS PostgreSQL via Terraform | ⬜ | [#6](../../issues/6) |
+| 1 – Fonte | VPC e RDS PostgreSQL via Terraform, carga pela Lambda `oltp-loader` | ☁️ | [#6](../../issues/6) |
 | 2 – Data lake | Buckets S3, IAM de menor privilégio, Glue Data Catalog | ⬜ | [#7](../../issues/7) |
 | 3 – Extractor | Lambda RDS → Bronze (extração incremental) | ⬜ | [#8](../../issues/8) |
 | 4 – Silver | Limpeza e Data Quality | ⬜ | [#9](../../issues/9) |
@@ -106,7 +107,7 @@ O projeto separa explicitamente o ambiente **local** (Docker) do ambiente **AWS*
 |---|---|---|
 | Para que serve | Desenvolver e testar sem custo | Pipeline real da plataforma |
 | Banco | PostgreSQL 16 em container, `localhost:5433` | RDS PostgreSQL em `us-east-2` |
-| Carga | Automática na 1ª subida (`docker-entrypoint-initdb.d`) | `apply_oltp.py` com o `.env` |
+| Carga | Automática na 1ª subida (`docker-entrypoint-initdb.d`) | Lambda `oltp-loader` na VPC, pois o RDS é privado ([`infra/README.md`](infra/README.md)) |
 | Configuração | `.env.local` (de `.env.local.example`) | `.env` (de `.env.example`) |
 | Credenciais | Descartáveis, só do container | Reais, nunca versionadas |
 

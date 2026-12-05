@@ -36,6 +36,33 @@ terraform -chdir=infra/envs/dev plan
 terraform -chdir=infra/envs/dev apply
 ```
 
+## Recursos do ambiente dev
+
+| Arquivo | Recursos | Custo |
+|---|---|---|
+| `source.tf` | VPC privada (2 AZs, sem IGW/NAT), S3 Gateway Endpoint, Interface Endpoint do Secrets Manager, RDS PostgreSQL 16 `db.t4g.micro`, Lambda `oltp-loader` | RDS e endpoint cobram por hora |
+| `package.tf` | Zip único com `src/pipeline`, `sql/oltp`, `sql/aws` e a CA do RDS (`.build/`, ignorado) | — |
+
+Rede e credenciais: [ADR 0004](../docs/adr/0004-rede-e-credenciais-do-rds.md).
+
+### Carga do OLTP no RDS
+
+O RDS é privado; a carga roda numa Lambda dentro da VPC, com os mesmos scripts do Docker:
+
+```powershell
+aws lambda invoke --function-name ecom-dp-dev-oltp-loader out.json; Get-Content out.json
+```
+
+A primeira invocação aplica `sql/oltp/` e `sql/aws/` (usuário `etl_reader` do Extractor); as seguintes só reaplicam `sql/aws/`. Depois da carga, o Interface Endpoint do Secrets Manager pode ser desligado com `-var enable_secretsmanager_endpoint=false`.
+
+### Fim da sessão
+
+O RDS cobra por hora. Para destruir tudo (o bucket do state fica, pois está em `infra/bootstrap`):
+
+```powershell
+terraform -chdir=infra/envs/dev destroy
+```
+
 ## Validação local (sem AWS)
 
 O pre-commit roda `terraform fmt`, `terraform validate` (com `init -backend=false`) e `tflint` em todos os diretórios com `.tf`. Antes do primeiro uso, baixe o plugin AWS do TFLint:

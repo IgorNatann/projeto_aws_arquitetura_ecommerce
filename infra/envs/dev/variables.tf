@@ -15,3 +15,27 @@ variable "environment" {
   type        = string
   default     = "dev"
 }
+
+variable "lambda_layer_arn" {
+  description = "Layer AWS SDK for pandas (pandas, pyarrow, pg8000) para Python 3.12 arm64. Conferir a versao em https://aws-sdk-pandas.readthedocs.io/en/stable/layers.html"
+  type        = string
+  default     = "arn:aws:lambda:us-east-2:336392948345:layer:AWSSDKPandas-Python312-Arm64:32"
+}
+
+variable "log_retention_days" {
+  description = "Retencao dos logs no CloudWatch."
+  type        = number
+  default     = 14
+}
+
+variable "enable_secretsmanager_endpoint" {
+  description = "Interface Endpoint do Secrets Manager (~USD 0,01/h), usado so pela Lambda oltp-loader. Desligue depois da carga."
+  type        = bool
+  default     = true
+}
+
+variable "rds_deletion_protection" {
+  description = "Protecao contra destroy do RDS (desligada: o RDS e destruido fora das sessoes)."
+  type        = bool
+  default     = false
+}

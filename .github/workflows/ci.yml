@@ -45,6 +45,13 @@ jobs:
           test "$(q 'SELECT count(*) FROM rds_erp_ecommerce.erp_it_prod')" = 30
           test "$(q 'SELECT count(*) FROM rds_erp_ecommerce.erp_ov_cabe')" = 500
           test "$(q 'SELECT count(*) FROM rds_erp_ecommerce.erp_ov_item WHERE cod_prod IS NULL')" = 5
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Testes de integracao (pipeline contra o OLTP do Docker)
+        run: |
+          uv sync --locked
+          uv run pytest -m integration
       - name: Logs em caso de falha
         if: failure()
         run: docker compose logs oltp
