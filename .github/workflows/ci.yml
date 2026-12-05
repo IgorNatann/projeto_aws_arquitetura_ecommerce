@@ -17,6 +17,13 @@ jobs:
         with:
           enable-cache: true
       - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@v4
+      - name: Plugins do TFLint
+        run: tflint --init
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Instalar dependencias
         run: uv sync --locked
       - name: Pre-commit (todos os arquivos)

@@ -33,7 +33,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 ## Stack
 
 - **Cloud:** AWS (Lambda, S3, RDS, Step Functions, Athena, Glue Data Catalog, IAM, CloudWatch, SNS)
-- **Infraestrutura como código:** Terraform 🚧
+- **Infraestrutura como código:** Terraform (state remoto em S3 com lockfile nativo; validate e tflint no pre-commit)
 - **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
 - **Ambiente local:** Docker e Docker Compose (OLTP simulado)
 - **Formato de dados:** Parquet 🚧
@@ -50,7 +50,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 ├── docker/oltp/    # imagem do OLTP local (Postgres + schema e carga embutidos)
 ├── compose.yaml    # sobe o OLTP local com um comando
 ├── docs/           # volumetria do OLTP e ADRs (decisões de arquitetura)
-├── infra/          # Terraform (bootstrap, módulos, ambientes)  🚧
+├── infra/          # Terraform: bootstrap do state, módulos e ambientes (ver infra/README.md)
 ├── src/            # código das Lambdas (extractor, silver, gold)  🚧
 ├── tests/          # testes automatizados (pytest)
 └── scripts/        # utilitários: apply_oltp.py (carga do OLTP); deploy/destroy 🚧
@@ -58,15 +58,15 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 
 ## Roadmap
 
-**Andamento atual:** Fase 0 (tooling concluído, falta o bootstrap do Terraform) e Fase 1 (OLTP: scripts, runner, ambiente Docker e volumetria documentados; falta o RDS na AWS via Terraform).
+**Andamento atual:** Fase 0 com o código do bootstrap do Terraform pronto e validado localmente (`validate` e `tflint` no pre-commit e no CI); falta o primeiro `apply` na conta AWS. Fase 1: OLTP com scripts, runner, ambiente Docker e volumetria documentados; falta o RDS na AWS via Terraform.
 
-Legenda: ✅ concluído · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
+Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta aplicar na AWS · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
 | Fase | Item | Status | Issue |
 |---|---|---|---|
 | 0 – Fundação | Tooling: uv, pre-commit, CI, convenções | ✅ | [#1](../../issues/1) |
 | 0 – Fundação | ADRs: Terraform, arquitetura medalhão, ambientes ([`docs/adr/`](docs/adr/README.md)) | ✅ | [#20](../../issues/20) |
-| 0 – Fundação | Bootstrap do Terraform (state remoto em S3) | ⬜ | [#5](../../issues/5) |
+| 0 – Fundação | Bootstrap do Terraform (state remoto em S3, [`infra/`](infra/README.md)) | ☁️ | [#5](../../issues/5) |
 | 1 – Fonte | Scripts SQL do OLTP (`sql/oltp/`) | ✅ | [#2](../../issues/2) |
 | 1 – Fonte | Runner de carga com conexão via `.env` | ✅ | [#3](../../issues/3) |
 | 1 – Fonte | Ambiente local do OLTP com Docker | ✅ | [#4](../../issues/4) |
@@ -131,7 +131,7 @@ uv run python scripts/apply_oltp.py --env-file .env.local   # mesmo runner, apon
 uv run pytest                                               # testes
 ```
 
-O runner executa tudo numa única transação e aborta se o banco já tiver sido carregado. Detalhes do modelo e das inconsistências propositais em [`sql/oltp/README.md`](sql/oltp/README.md). Deploy e destroy da infraestrutura serão documentados nas Fases 0 e 1 (Terraform). 🚧
+O runner executa tudo numa única transação e aborta se o banco já tiver sido carregado. Detalhes do modelo e das inconsistências propositais em [`sql/oltp/README.md`](sql/oltp/README.md). Bootstrap do state e deploy da infraestrutura: [`infra/README.md`](infra/README.md).
 
 ## Licença
 

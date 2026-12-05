@@ -5,6 +5,8 @@
 *.tfvars
 !*.tfvars.example
 crash.log
+# Configuracao do backend (contem o ID da conta); o modelo e backend.hcl.example
+backend.hcl
 .terraform.lock.hcl.bak
 
 # Python

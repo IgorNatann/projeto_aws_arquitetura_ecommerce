@@ -44,9 +44,14 @@ repos:
     rev: v1.109.6
     hooks:
       - id: terraform_fmt
-      # Habilitar quando houver modulos em infra/ (exigem terraform e tflint instalados):
-      # - id: terraform_validate
-      # - id: terraform_tflint
+      # Exigem terraform e tflint no PATH (ver CONTRIBUTING.md). O validate roda
+      # `terraform init -backend=false` sozinho quando precisa (sem tocar na AWS).
+      - id: terraform_validate
+        args:
+          - --hook-config=--retry-once-with-cleanup=true
+      - id: terraform_tflint
+        args:
+          - --args=--config=__GIT_WORKING_DIR__/.tflint.hcl
 
   - repo: https://github.com/compilerla/conventional-pre-commit
     rev: v4.5.0

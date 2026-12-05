@@ -16,6 +16,13 @@ docker compose up -d --build --wait      # OLTP local (Postgres com carga)
 docker compose down -v                   # destrói o OLTP local
 ```
 
+Os hooks de Terraform (`terraform_validate` e `terraform_tflint`) exigem Terraform >= 1.10 e TFLint no PATH:
+
+```powershell
+winget install Hashicorp.Terraform TerraformLinters.tflint
+tflint --init                            # baixa o plugin AWS do TFLint (.tflint.hcl)
+```
+
 Ambientes: `.env.local` (Docker, descartável) e `.env` (AWS, real). Ambos são ignorados pelo git; os modelos são `.env.local.example` e `.env.example`.
 
 ## Fluxo de trabalho (trunk-based)
