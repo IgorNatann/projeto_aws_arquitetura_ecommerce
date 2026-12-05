@@ -43,6 +43,26 @@ terraform -chdir=infra/envs/dev apply
 | `source.tf` | VPC privada (2 AZs, sem IGW/NAT), S3 Gateway Endpoint, Interface Endpoint do Secrets Manager, RDS PostgreSQL 16 `db.t4g.micro`, Lambda `oltp-loader` | RDS e endpoint cobram por hora |
 | `package.tf` | Zip único com `src/pipeline`, `sql/oltp`, `sql/aws` e a CA do RDS (`.build/`, ignorado) | — |
 | `data_lake.tf` | Buckets `bronze`, `silver`, `gold` e `athena-results` (privados, SSE-S3, só HTTPS, lifecycle) e databases `silver`/`gold` no Glue | Por uso (centavos) |
+| `extractor.tf`, `silver.tf`, `gold.tf` | Lambdas do pipeline (arm64, layer AWS SDK for pandas), cada uma com a sua role | Por invocação (Free Tier) |
+| `orchestration.tf` | Step Functions `ecom-dp-dev-pipeline`, EventBridge Scheduler (desligado por padrão) e tópico SNS de alertas | Por transição (Free Tier) |
+
+### Pipeline
+
+```
+Extrair ──► Silver ──► AvaliarDataQuality ──► Gold ──► Sucesso
+   │           │              │ FAIL            │
+   └───────────┴──► NotificarFalha (SNS) ──► Falha
+                              └──► NotificarFalhaDQ (SNS) ──► FalhaDataQuality
+```
+
+Cada tarefa tem retry para erros transitórios do Lambda (3 tentativas, backoff exponencial) e mais uma tentativa para qualquer erro. O `run_id` de todas as camadas é o nome da execução.
+
+```powershell
+$sm = terraform -chdir=infra/envs/dev output -raw state_machine_arn
+aws stepfunctions start-execution --state-machine-arn $sm
+```
+
+O agendamento diário (`cron(0 6 * * ? *)`, horário de Brasília) começa desligado porque o RDS só existe durante as sessões. Para ligar: `-var pipeline_schedule_enabled=true`.
 
 ### Data lake
 

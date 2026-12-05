@@ -51,3 +51,15 @@ variable "dq_max_quarantine_ratio" {
   type        = number
   default     = 0.05
 }
+
+variable "pipeline_schedule" {
+  description = "Expressao do EventBridge Scheduler (fuso America/Sao_Paulo)."
+  type        = string
+  default     = "cron(0 6 * * ? *)"
+}
+
+variable "pipeline_schedule_enabled" {
+  description = "Liga o agendamento diario. Desligado por padrao: o RDS e destruido fora das sessoes."
+  type        = bool
+  default     = false
+}

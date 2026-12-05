@@ -42,3 +42,13 @@ output "gold_function" {
   description = "Lambda Gold (Silver -> Gold)."
   value       = module.gold.function_name
 }
+
+output "state_machine_arn" {
+  description = "Step Functions do pipeline: aws stepfunctions start-execution --state-machine-arn <valor>"
+  value       = aws_sfn_state_machine.pipeline.arn
+}
+
+output "alerts_topic_arn" {
+  description = "Topico SNS de alertas."
+  value       = aws_sns_topic.alerts.arn
+}
