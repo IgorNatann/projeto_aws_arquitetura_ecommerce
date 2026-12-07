@@ -11,10 +11,14 @@ def test_generated_password_is_long_and_shell_safe():
         assert set(password) <= set(rds_admin.PASSWORD_ALPHABET)
 
 
-@pytest.mark.parametrize("role", ["Engenheiro", "x;drop", "", "a" * 64, "1abc"])
+@pytest.mark.parametrize("role", ["Engenheiro", "x;drop", "", "a" * 64, "1abc", "-x", "a b"])
 def test_set_password_rejects_unsafe_role_names(role):
     with pytest.raises(ValueError, match="invalido"):
         rds_admin.set_password({}, role, "x")
+
+
+def test_role_name_accepts_the_iam_style_name():
+    assert rds_admin.ROLE_NAME.match("engenheiro-dados-igor")
 
 
 def test_cli_reports_missing_env_file(tmp_path, capsys):

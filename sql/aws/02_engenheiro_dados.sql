@@ -1,23 +1,25 @@
 -- AWS (RDS) - usuario do engenheiro de dados, com acesso total ao schema do projeto.
+-- Mesmo nome do usuario IAM (engenheiro-dados-igor): uma identidade so na AWS e no banco.
+-- O hifen exige aspas duplas no PostgreSQL ("engenheiro-dados-igor").
 -- Idempotente: aplicado por scripts/apply_oltp.py --aws, como root.
 --
 -- O schema e os objetos passam a pertencer ao papel de grupo
--- rds_erp_ecommerce_owner (sem login). O root e o engenheiro_dados_igor sao membros:
+-- rds_erp_ecommerce_owner (sem login). O root e o engenheiro-dados-igor sao membros:
 -- os dois podem criar, alterar, apagar e escrever em tudo do schema, sem dar ao
 -- engenheiro poderes de administrador da instancia (rds_superuser).
--- A senha nao fica aqui: defina com scripts/rds_admin.py senha --usuario engenheiro_dados_igor.
+-- A senha nao fica aqui: defina com scripts/rds_admin.py senha --usuario engenheiro-dados-igor.
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rds_erp_ecommerce_owner') THEN
         CREATE ROLE rds_erp_ecommerce_owner NOLOGIN;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'engenheiro_dados_igor') THEN
-        CREATE ROLE engenheiro_dados_igor LOGIN;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'engenheiro-dados-igor') THEN
+        CREATE ROLE "engenheiro-dados-igor" LOGIN;
     END IF;
 END
 $$;
 
-GRANT rds_erp_ecommerce_owner TO engenheiro_dados_igor;
+GRANT rds_erp_ecommerce_owner TO "engenheiro-dados-igor";
 -- O usuario que aplica o script (root) continua com poder total sobre os objetos.
 GRANT rds_erp_ecommerce_owner TO current_user;
 
