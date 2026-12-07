@@ -8,34 +8,37 @@ Projeto de portfólio de engenharia de dados: uma plataforma de dados serverless
 
 ![Arquitetura da plataforma de dados](img/data_plataform_architecture.png)
 
-**Região:** US East (Ohio), `us-east-2`.
+**Região:** US East (Ohio), `us-east-2`. **Conta:** Free plan, que nunca é convertido para o plano pago ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md)).
 
 ```
-RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda Silver ──► S3 Silver ──► Lambda Gold ──► S3 Gold ──► Athena ──► Usuário/Relatório
- (E-Commerce DB)                        (dados raw)   (Data Quality)    (limpo)       (modelo OLAP)   (analítico)  (consumo)
+RDS PostgreSQL ──► Lambda Extractor ──► S3 raw ──► Lambda Bronze ──► S3 Bronze ──► Lambda Silver ──► S3 Silver ──► Lambda Gold ──► S3 Gold ──► Athena
+ (E-Commerce DB)                     (pouso isolado) (contrato)       (validado)    (Data Quality)    (limpo)       (modelo OLAP)  (analítico)  (consumo)
                       └──────────────── orquestrado por AWS Step Functions ────────────────┘
 ```
+
+O RDS e o bucket do data lake foram criados no console antes do Terraform e são adotados por import, sem recriação ([ADR 0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)). O data lake é um bucket único, com uma pasta por camada.
 
 ### Camadas
 
 | Camada | Serviço | Responsabilidade |
 |---|---|---|
-| Fonte | RDS PostgreSQL | Banco transacional do e-commerce |
-| Extração | Lambda Extractor | Lê o RDS e grava os dados brutos (RAW) no Bronze |
-| Bronze | S3 | Dados brutos, sem transformação |
-| Silver | Lambda Silver + S3 | Limpeza, tipagem, deduplicação e validações de Data Quality |
-| Gold | Lambda Gold + S3 | Modelo OLAP (fatos e dimensões) pronto para análise |
+| Fonte | RDS PostgreSQL 18 (`database-erp-postgres-rds-pipeline`) | Banco transacional do e-commerce; endpoint público restrito por allowlist de IP |
+| Extração | Lambda Extractor (na VPC padrão) | Lê o RDS com autenticação IAM e grava os dados brutos na zona de pouso |
+| Pouso (raw) | S3 `amnz-s3-datalake-ecommerce/raw/` | Primeiro ponto de repouso: isolado na bucket policy (só Extractor e Bronze), imutável, fora do Athena ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) |
+| Bronze | Lambda Bronze + S3 `…/bronze/` | Promove do pouso só o que passa no contrato (schema, linhas, chave); dados brutos, sem transformação |
+| Silver | Lambda Silver + S3 `…/silver/` | Limpeza, tipagem, deduplicação e validações de Data Quality |
+| Gold | Lambda Gold + S3 `…/gold/` | Modelo OLAP (fatos e dimensões) pronto para análise |
 | Consumo | Athena | Consultas SQL sobre a camada Gold |
 | Orquestração | Step Functions | Encadeia as etapas do pipeline, com retries e tratamento de falhas |
-| Governança | IAM, Glue Data Catalog | Controle de acesso e catálogo de metadados |
+| Governança | IAM, Glue Data Catalog | Controle de acesso (inclui o guardrail do Free plan) e catálogo de metadados |
 | Observabilidade | CloudWatch, SNS | Logs, métricas, alarmes e notificações |
 
 ## Stack
 
 - **Cloud:** AWS (Lambda, S3, RDS, Step Functions, Athena, Glue Data Catalog, IAM, CloudWatch, SNS)
-- **Infraestrutura como código:** Terraform (state remoto em S3 com lockfile nativo; validate e tflint no pre-commit)
+- **Infraestrutura como código:** Terraform (state remoto em S3 com lockfile nativo; validate e tflint no pre-commit; recursos pré-existentes adotados com `import`)
 - **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
-- **Ambiente local:** Docker e Docker Compose (OLTP simulado)
+- **Ambiente local:** Docker e Docker Compose (OLTP simulado em PostgreSQL 18, a mesma versão do RDS)
 - **Formato de dados:** Parquet (pyarrow; pandas, pyarrow e pg8000 vêm da layer gerenciada AWS SDK for pandas)
 - **Qualidade e CI:** pre-commit (ruff, sqlfluff, gitleaks, Conventional Commits) e GitHub Actions; pytest
 
@@ -49,17 +52,18 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 Bronze ──► Lambda S
 ├── sql/oltp/       # scripts de criação e carga do banco de origem (RDS PostgreSQL)
 ├── docker/oltp/    # imagem do OLTP local (Postgres + schema e carga embutidos)
 ├── compose.yaml    # sobe o OLTP local com um comando
+├── CLAUDE.md       # regras para agentes de código (Free plan, recursos adotados)
 ├── docs/           # volumetria do OLTP e ADRs (decisões de arquitetura)
-├── infra/          # Terraform: bootstrap do state, módulos e ambientes (ver infra/README.md)
+├── infra/          # Terraform: bootstrap do state, módulos, ambientes e iam/ (guardrail)
 ├── sql/aws/        # SQL só do RDS (usuário do Extractor com autenticação IAM)
 ├── src/pipeline/   # código das Lambdas (um pacote, um handler por função)
 ├── tests/          # testes automatizados (pytest)
-└── scripts/        # utilitários: apply_oltp.py (carga do OLTP); deploy/destroy 🚧
+└── scripts/        # apply_oltp.py (carga do OLTP), rds_acesso_ip.py (libera o IP no RDS), rds_admin.py (bancos e senhas), athena_views.py
 ```
 
 ## Roadmap
 
-**Andamento atual:** Fases 0 a 8 com código pronto e validado localmente: bootstrap do state, VPC privada, RDS, Lambda de carga do OLTP ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)), data lake, Extractor incremental, Silver com Data Quality, Gold em star schema (pipeline testado de ponta a ponta com moto e o OLTP do Docker), orquestração com Step Functions, consumo no Athena (views e consultas validadas no DuckDB) e observabilidade (alarmes, SNS, dashboard e budget). Fase 9 com o CI de Terraform por OIDC pronto. Falta o primeiro `apply` na conta AWS, que destrava a medição de custos e o fechamento da documentação.
+**Andamento atual:** Fases 0 a 8 com código pronto e validado localmente: bootstrap do state, data lake, Extractor incremental, Silver com Data Quality, Gold em star schema (pipeline testado de ponta a ponta com moto e o OLTP do Docker em PostgreSQL 18), orquestração com Step Functions, consumo no Athena (views e consultas validadas no DuckDB) e observabilidade (alarmes, SNS, dashboard e budget). O Terraform foi adaptado à conta real: adota o RDS e o bucket criados no console ([ADR 0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)), e o `plan` contra a conta não recria nada (3 imports, 0 destruições). O acesso é por usuário IAM com guardrail do Free plan ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md)). Fase 9 com o CI de Terraform por OIDC pronto. Falta o primeiro `apply` na conta AWS, que destrava a medição de custos e o fechamento da documentação.
 
 Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta aplicar na AWS · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
@@ -68,12 +72,13 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 0 – Fundação | Tooling: uv, pre-commit, CI, convenções | ✅ | [#1](../../issues/1) |
 | 0 – Fundação | ADRs: Terraform, arquitetura medalhão, ambientes ([`docs/adr/`](docs/adr/README.md)) | ✅ | [#20](../../issues/20) |
 | 0 – Fundação | Bootstrap do Terraform (state remoto em S3, [`infra/`](infra/README.md)) | ☁️ | [#5](../../issues/5) |
+| 0 – Fundação | Acesso por usuário IAM e guardrail do Free plan ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md)) | ✅ | — |
 | 1 – Fonte | Scripts SQL do OLTP (`sql/oltp/`) | ✅ | [#2](../../issues/2) |
 | 1 – Fonte | Runner de carga com conexão via `.env` | ✅ | [#3](../../issues/3) |
 | 1 – Fonte | Ambiente local do OLTP com Docker | ✅ | [#4](../../issues/4) |
-| 1 – Fonte | VPC e RDS PostgreSQL via Terraform, carga pela Lambda `oltp-loader` | ☁️ | [#6](../../issues/6) |
-| 2 – Data lake | Buckets S3, IAM de menor privilégio, Glue Data Catalog | ☁️ | [#7](../../issues/7) |
-| 3 – Extractor | Lambda RDS → Bronze (extração incremental, [ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)) | ☁️ | [#8](../../issues/8) |
+| 1 – Fonte | RDS PostgreSQL existente adotado pelo Terraform, allowlist de IP e carga por `apply_oltp.py` ([ADR 0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)) | ☁️ | [#6](../../issues/6) |
+| 2 – Data lake | Bucket existente (uma pasta por camada), IAM de menor privilégio por prefixo, Glue Data Catalog | ☁️ | [#7](../../issues/7) |
+| 3 – Extractor | Lambda RDS → `raw/` (extração incremental, [ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)) e promoção validada para o Bronze ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) | ☁️ | [#8](../../issues/8) |
 | 4 – Silver | Limpeza e Data Quality ([regras](docs/data-quality.md)) | ☁️ | [#9](../../issues/9) |
 | 5 – Gold | Modelo dimensional (OLAP, [star schema](docs/modelo-dimensional.md)) | ☁️ | [#10](../../issues/10) |
 | 6 – Orquestração | Step Functions e agendamento | ☁️ | [#11](../../issues/11) |
@@ -93,15 +98,15 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 
 ## Custos
 
-O projeto roda em conta AWS com Free Tier e créditos. A meta é manter o custo baixo, usando serviços que escalam a zero e destruindo os recursos que cobram por hora (como o RDS) fora das sessões de desenvolvimento.
+O projeto roda numa conta no **Free plan**: os créditos pagam o uso, a conta expira em 03/06/2027 (ou quando os créditos acabarem) e **nunca** é convertida para o plano pago ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md)). A meta é gastar o mínimo de créditos, com serviços que escalam a zero e sem nada que cobre por hora além do RDS.
 
 | Recurso | Como cobra | Controle |
 |---|---|---|
-| RDS `db.t4g.micro` | Por hora ligada | `terraform destroy` ao fim da sessão |
-| Interface Endpoint do Secrets Manager | Por hora (~USD 0,01) | Só necessário para a carga do OLTP; `enable_secretsmanager_endpoint=false` |
-| Segredo do RDS | ~USD 0,40/mês | Some com o RDS |
+| RDS `db.t4g.micro` (20 GB gp2) | Por hora ligada | Parar fora de uso (`aws rds stop-db-instance`; religa sozinho após 7 dias). Disco fixo em 20 GB, sem autoescala. |
+| IPv4 público do RDS | Por hora (~USD 0,005) | Consequência do endpoint público ([ADR 0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)) |
 | Lambda, Step Functions, S3, Glue, Athena, CloudWatch | Por uso | Volume de kB; workgroup corta consultas acima de 100 MB |
-| NAT Gateway | Não existe | Evitado por desenho ([ADR 0004](docs/adr/0004-rede-e-credenciais-do-rds.md)) |
+| S3 Gateway Endpoint | Gratuito | — |
+| NAT Gateway, Interface Endpoints, Secrets Manager | Não existem | Evitados por desenho ([ADR 0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)) |
 
 O budget mensal (`monthly_budget_usd`) avisa em 80% do gasto real e 100% do previsto. 🚧 Os custos medidos após o primeiro deploy serão documentados aqui.
 
@@ -116,8 +121,9 @@ O projeto separa explicitamente o ambiente **local** (Docker) do ambiente **AWS*
 | | Local (Docker) | AWS (RDS) |
 |---|---|---|
 | Para que serve | Desenvolver e testar sem custo | Pipeline real da plataforma |
-| Banco | PostgreSQL 16 em container, `localhost:5433` | RDS PostgreSQL em `us-east-2` |
-| Carga | Automática na 1ª subida (`docker-entrypoint-initdb.d`) | Lambda `oltp-loader` na VPC, pois o RDS é privado ([`infra/README.md`](infra/README.md)) |
+| Banco | PostgreSQL 18 em container, `127.0.0.1:5433` (banco `ecommerce`, usuário e senha `postgres`) | RDS PostgreSQL 18 em `us-east-2` (`database-erp-postgres-rds-pipeline`) |
+| Acesso | Só `localhost` | IP da máquina liberado no security group: `uv run python scripts/rds_acesso_ip.py --nome <maquina>` |
+| Carga | Automática na 1ª subida (`docker-entrypoint-initdb.d`) | `scripts/apply_oltp.py` com o `.env` e depois `--aws` (usuário `etl_reader`) |
 | Configuração | `.env.local` (de `.env.local.example`) | `.env` (de `.env.example`) |
 | Credenciais | Descartáveis, só do container | Reais, nunca versionadas |
 
@@ -141,7 +147,7 @@ uv run pytest                                               # testes unitários 
 uv run pytest -m "not integration"                          # só os que não precisam do Docker
 ```
 
-O runner executa tudo numa única transação e aborta se o banco já tiver sido carregado. Ele também serve para qualquer Postgres alcançável pelo `.env`; o RDS da plataforma é privado e recebe a carga pela Lambda `oltp-loader`. Os testes marcados `integration` rodam o pipeline contra o OLTP do Docker e são pulados se ele não estiver no ar. Detalhes do modelo e das inconsistências propositais em [`sql/oltp/README.md`](sql/oltp/README.md). Bootstrap do state e deploy da infraestrutura: [`infra/README.md`](infra/README.md).
+O runner executa tudo numa única transação e aborta se o banco já tiver sido carregado. Ele serve para qualquer Postgres alcançável pelo arquivo de ambiente, inclusive o RDS, desde que o IP da máquina esteja liberado (`scripts/rds_acesso_ip.py`). No RDS, rode também `uv run python scripts/apply_oltp.py --aws`, que cria o usuário `etl_reader` do Extractor e é idempotente. Os testes marcados `integration` rodam o pipeline contra o OLTP do Docker e são pulados se ele não estiver no ar. Detalhes do modelo e das inconsistências propositais em [`sql/oltp/README.md`](sql/oltp/README.md). Bootstrap do state e deploy da infraestrutura: [`infra/README.md`](infra/README.md).
 
 ## Licença
 

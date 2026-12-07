@@ -23,7 +23,7 @@ winget install Hashicorp.Terraform TerraformLinters.tflint
 tflint --init                            # baixa o plugin AWS do TFLint (.tflint.hcl)
 ```
 
-Ambientes: `.env.local` (Docker, descartável) e `.env` (AWS, real). Ambos são ignorados pelo git; os modelos são `.env.local.example` e `.env.example`.
+Ambientes: `.env.local` (Docker, descartável) e `.env` (AWS, real). Ambos são ignorados pelo git; os modelos são `.env.local.example` e `.env.example`. Na AWS, o login é `aws login` com o usuário IAM do projeto, e o IP da máquina precisa estar liberado no RDS (`uv run python scripts/rds_acesso_ip.py --nome <maquina>`). Detalhes em [`infra/README.md`](infra/README.md#acesso-à-conta).
 
 Agentes de código: as skills do Claude Code ficam em `.claude/skills/` (versionadas; o resto de `.claude/` é ignorado). O [README da pasta](.claude/skills/README.md) lista as skills e como instalar as skills gerais da AWS.
 
@@ -52,7 +52,8 @@ Tipos aceitos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `buil
 ## Regras do repositório
 
 - **Nunca** versionar credenciais, `.env`, `*.tfstate` ou `*.tfvars` (o `gitleaks` e o `.gitignore` ajudam, mas não substituem atenção).
-- Toda infraestrutura via Terraform; nada criado à mão no console.
+- A conta AWS fica sempre no **Free plan**: nada de AWS Organizations, IAM Identity Center, Control Tower ou serviços fora do Free plan ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md)).
+- Toda infraestrutura via Terraform; nada criado à mão no console. Exceções documentadas: o acesso à conta (usuário, grupo e guardrail, pela CLI) e as regras de IP de admin no RDS (`scripts/rds_acesso_ip.py`).
 - IAM com menor privilégio; evitar `*` em ações e recursos.
 - Decisões de arquitetura relevantes viram um ADR em `docs/adr/`.
 - Código Python com ruff (lint + format) e testes em `tests/`.
