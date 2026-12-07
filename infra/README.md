@@ -88,7 +88,7 @@ Depois do primeiro `apply`, os blocos de `imports.tf` viram no-op e podem ser re
 | `imports.tf` | Adoção do RDS, do SG e do bucket criados no console | — |
 | `package.tf` | Zip único com `src/pipeline` e a CA do RDS (`.build/`, ignorado) | — |
 | `data_lake.tf` | Bucket existente `amnz-s3-datalake-ecommerce` (privado, SSE-S3, só HTTPS, lifecycle por prefixo) e databases `silver`/`gold` no Glue | Por uso (centavos) |
-| `extractor.tf`, `silver.tf`, `gold.tf` | Lambdas do pipeline (arm64, layer AWS SDK for pandas), cada uma com a sua role | Por invocação (Free Tier) |
+| `extractor.tf`, `bronze.tf`, `silver.tf`, `gold.tf` | Lambdas do pipeline (arm64, layer AWS SDK for pandas), cada uma com a sua role | Por invocação (Free Tier) |
 | `orchestration.tf` | Step Functions `ecom-dp-dev-pipeline`, EventBridge Scheduler (desligado por padrão) e tópico SNS de alertas | Por transição (Free Tier) |
 | `observability.tf` | Alarmes (erros das Lambdas, falhas do Step Functions, Data Quality), assinatura de e-mail no SNS, dashboard e budget mensal ([detalhes](../docs/observabilidade.md)) | Alarmes e dashboard no Free Tier |
 | `athena.tf` | Workgroup com limite de 100 MB por consulta, tabelas Silver e Gold no Glue (geradas dos contratos JSON) e consultas salvas de `docs/queries/` | Por TB lido (mínimo 10 MB/consulta) |
@@ -155,14 +155,16 @@ Rodar de novo com o mesmo `--nome` troca o IP antigo pelo novo.
 
 ### Carga do OLTP no RDS
 
-Com o IP liberado e o `.env` apontando para o RDS (`PGHOST` = output `rds_address`, `PGUSER=root`):
+O RDS da conta **já está carregado**. Os comandos abaixo valem para um banco novo ou recriado. Com o IP liberado e o `.env` apontando para o RDS (`PGHOST` = output `rds_address`, `PGUSER=root`):
 
 ```powershell
 uv run python scripts/apply_oltp.py          # sql/oltp/: schema e carga (aborta se já houver dados)
-uv run python scripts/apply_oltp.py --aws    # sql/aws/: usuário etl_reader do Extractor (idempotente)
+uv run python scripts/apply_oltp.py --aws    # sql/aws/: usuários etl_reader e engenheiro_dados_igor (idempotente)
 ```
 
-O banco do `.env` (`PGDATABASE`) precisa ser o mesmo de `oltp_database_name` (padrão `ecommerce`). Para descobrir em qual banco o schema foi carregado, conecte com `PGDATABASE=postgres` (sempre existe) e rode `uv run python scripts/rds_admin.py bancos`.
+O `--aws` não depende da carga e pode rodar num banco já carregado. Ele é necessário antes do primeiro `apply`, porque o Extractor entra como `etl_reader`.
+
+No RDS da conta, o schema está no banco **`postgres`**: o console não criou banco inicial. O `PGDATABASE` do `.env` e a variável `oltp_database_name` (padrão `postgres`) precisam apontar para ele. Em outra instância, `uv run python scripts/rds_admin.py bancos` mostra em qual banco o schema está.
 
 O `--aws` aplica todo o `sql/aws/`: o `etl_reader` do Extractor e o usuário `engenheiro_dados_igor`, com acesso total ao schema do projeto ([`sql/aws/README.md`](../sql/aws/README.md)). A senha dele é gerada à parte e mostrada uma única vez:
 
