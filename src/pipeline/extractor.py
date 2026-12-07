@@ -1,14 +1,18 @@
-"""Lambda Extractor: RDS PostgreSQL -> S3 Bronze (Parquet), com extracao incremental.
+"""Lambda Extractor: RDS PostgreSQL -> zona de pouso raw/ (Parquet), com extracao incremental.
+
+O Extractor e a unica peca com acesso ao banco e so escreve no raw/ (ADR 0008).
+O Bronze recebe os arquivos depois de validados pela Lambda Bronze.
 
 Estrategia por tabela (ADR 0005):
 
 - Dimensoes pequenas e mutaveis (clientes, produtos): snapshot completo a cada execucao.
 - Fatos append-only (pedidos, itens, pagamentos): incremental pela chave primaria
-  (``SERIAL``), com watermark salvo em ``s3://<bronze>/_control/watermarks/<tabela>.json``.
+  (``SERIAL``), com watermark salvo em ``s3://<raw>/_control/watermarks/<tabela>.json``.
   O ERP legado nao tem ``updated_at`` e as datas sao texto em formatos mistos, entao a
   chave monotonica e o unico watermark confiavel.
 
-Layout: ``rds_erp_ecommerce/<tabela>/ingestion_date=AAAA-MM-DD/<run_id>.parquet``.
+Layout: ``rds_erp_ecommerce/<tabela>/ingestion_date=AAAA-MM-DD/<run_id>.parquet`` (a mesma
+chave relativa no raw/ e no Bronze).
 Os dados ficam como vieram da origem (tipos do Postgres), mais ``_run_id`` e
 ``_ingested_at``. O watermark so avanca depois que o arquivo foi gravado: uma falha
 entre as duas escritas gera duplicatas, nunca perda, e a Silver deduplica por chave.
@@ -97,7 +101,7 @@ def bronze_key(table: str, ingestion_date: str, run_id: str) -> str:
 def extract_table(
     conn, s3, bucket: str, source: SourceTable, run_id: str, ingested_at: datetime
 ) -> dict[str, Any]:
-    """Extrai uma tabela para o Bronze e avanca o watermark (se incremental)."""
+    """Extrai uma tabela para o raw/ e avanca o watermark (se incremental)."""
     qualified = f"{SOURCE_SCHEMA}.{source.name}"
     previous = None
     if source.incremental:
@@ -149,7 +153,7 @@ def run(conn, s3, bucket: str, run_id: str, now: datetime | None = None) -> dict
     return {
         "run_id": run_id,
         "ingestion_date": f"{ingested_at:%Y-%m-%d}",
-        "bronze_bucket": bucket,
+        "raw_bucket": bucket,
         "tables": tables,
     }
 
@@ -160,7 +164,7 @@ def handler(event: dict | None = None, context: Any = None) -> dict[str, Any]:
     run_id = event.get("run_id") or new_run_id()
     conn = db.connect(db.settings_from_env())
     try:
-        manifest = run(conn, s3io.client(), os.environ["BRONZE_BUCKET"], run_id)
+        manifest = run(conn, s3io.client(), os.environ["RAW_BUCKET"], run_id)
     finally:
         conn.close()
     print({"run_id": run_id, "rows": {t: r["rows"] for t, r in manifest["tables"].items()}})

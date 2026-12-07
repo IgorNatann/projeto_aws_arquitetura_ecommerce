@@ -1,8 +1,10 @@
-"""Contratos de dados das camadas Silver e Gold.
+"""Contratos de dados das camadas Bronze, Silver e Gold.
 
 Os JSON deste diretorio sao a fonte unica de verdade do schema: o codigo os usa
 para tipar o Parquet gravado, e o Terraform os le (jsondecode) para declarar as
 tabelas no Glue Data Catalog. Assim o Athena nunca diverge do que foi gravado.
+O ``bronze.json`` e o portao de entrada: so e promovido do raw/ o arquivo com
+exatamente esse schema (nao vira tabela no Glue).
 """
 
 from __future__ import annotations
@@ -29,6 +31,8 @@ _SIMPLE_TYPES = {
     "date": pa.date32(),
     # Timestamps sem fuso (UTC por convencao), em ms: o formato que o Athena le sem ajustes.
     "timestamp": pa.timestamp("ms"),
+    # Linhagem gravada pelo Extractor no raw/bronze (us, com fuso). Nao vai para o Glue.
+    "timestamptz": pa.timestamp("us", tz="UTC"),
 }
 
 
