@@ -1,5 +1,7 @@
-# Fase 3 - Extractor: RDS -> Bronze (ADR 0005). Roda na VPC e entra no banco
-# como etl_reader com token IAM (sem senha, sem NAT, sem endpoint).
+# Fase 3 - Extractor: RDS -> zona de pouso raw/ (ADR 0005 e ADR 0008). Roda na VPC
+# padrao e entra no banco como etl_reader com token IAM (sem senha, sem NAT, sem
+# Interface Endpoint). E a unica peca com acesso ao banco, e por isso so escreve
+# no raw/: nao le nem escreve nenhuma outra camada do lake.
 
 data "aws_iam_policy_document" "extractor" {
   statement {
@@ -9,25 +11,26 @@ data "aws_iam_policy_document" "extractor" {
   }
 
   statement {
-    sid     = "WriteRawData"
+    sid     = "LandRawData"
     actions = ["s3:PutObject"]
     resources = [
-      "${module.data_lake.bucket_arns["bronze"]}/rds_erp_ecommerce/*",
-      "${module.data_lake.bucket_arns["bronze"]}/_control/*",
+      "${local.layer_arn["raw"]}/rds_erp_ecommerce/*",
+      "${local.layer_arn["raw"]}/_control/*",
     ]
   }
 
   statement {
     sid       = "ReadWatermarks"
     actions   = ["s3:GetObject"]
-    resources = ["${module.data_lake.bucket_arns["bronze"]}/_control/*"]
+    resources = ["${local.layer_arn["raw"]}/_control/*"]
   }
 
   # Sem ListBucket, um watermark inexistente retorna 403 em vez de 404 (NoSuchKey).
+  # Sem condicao de prefixo: o S3 avalia o 404 sem o contexto s3:prefix.
   statement {
-    sid       = "ListBronze"
+    sid       = "ListDataLake"
     actions   = ["s3:ListBucket"]
-    resources = [module.data_lake.bucket_arns["bronze"]]
+    resources = [local.bucket_arn]
   }
 }
 
@@ -35,7 +38,7 @@ module "extractor" {
   source = "../../modules/lambda_function"
 
   function_name = "${local.name_prefix}-extractor"
-  description   = "Extrai o OLTP (RDS) para o Bronze em Parquet, com watermark incremental"
+  description   = "Extrai o OLTP (RDS) para a zona de pouso raw/ em Parquet, com watermark incremental"
   handler       = "pipeline.extractor.handler"
   package_path  = local.lambda_package.path
   package_hash  = local.lambda_package.hash
@@ -48,8 +51,8 @@ module "extractor" {
   log_retention_days = var.log_retention_days
 
   environment = merge(local.db_environment, {
-    DB_AUTH       = "iam"
-    DB_USER       = "etl_reader"
-    BRONZE_BUCKET = module.data_lake.bucket_names["bronze"]
+    DB_AUTH    = "iam"
+    DB_USER    = "etl_reader"
+    RAW_BUCKET = local.layer["raw"]
   })
 }

@@ -1,23 +1,23 @@
-# RDS PostgreSQL de origem (OLTP), privado e criptografado.
-# Senha do usuario mestre gerenciada pelo proprio RDS no Secrets Manager (nunca
-# passa pelo Terraform nem pelo state); o Extractor entra por IAM (sem senha).
-
-resource "aws_db_subnet_group" "this" {
-  name        = "${var.name_prefix}-oltp"
-  description = "Subnets privadas do OLTP"
-  subnet_ids  = var.subnet_ids
-}
+# RDS PostgreSQL de origem (OLTP). A instancia foi criada no console antes do
+# Terraform e e adotada por import (ADR 0007): os atributos abaixo espelham a
+# instancia real, porque mudar identificador, usuario mestre, subnet group ou
+# banco inicial recriaria o RDS (perda de dados).
+#
+# Acesso:
+#   - Lambdas (Extractor): pela VPC, regra abaixo, com autenticacao IAM (sem senha)
+#   - Maquinas de desenvolvimento (DBeaver, apply_oltp.py): regras "admin:<nome>"
+#     criadas por scripts/rds_acesso_ip.py, fora do Terraform. Este security group
+#     nao declara blocos ingress/egress inline, entao o Terraform nao as remove.
 
 resource "aws_security_group" "this" {
-  name        = "${var.name_prefix}-oltp"
-  description = "RDS OLTP: PostgreSQL apenas a partir das Lambdas"
+  name        = var.identifier
+  description = var.security_group_description
   vpc_id      = var.vpc_id
 
-  tags = { Name = "${var.name_prefix}-oltp" }
+  tags = var.tags
 }
 
-# count (e nao for_each): os IDs dos security groups so sao conhecidos apos o apply.
-resource "aws_vpc_security_group_ingress_rule" "postgres" {
+resource "aws_vpc_security_group_ingress_rule" "from_security_groups" {
   count = length(var.allowed_security_group_ids)
 
   security_group_id            = aws_security_group.this.id
@@ -28,59 +28,52 @@ resource "aws_vpc_security_group_ingress_rule" "postgres" {
   referenced_security_group_id = var.allowed_security_group_ids[count.index]
 }
 
-resource "aws_db_parameter_group" "this" {
-  name        = "${var.name_prefix}-oltp-pg${var.engine_major_version}"
-  family      = "postgres${var.engine_major_version}"
-  description = "OLTP: TLS obrigatorio e log de conexoes"
-
-  parameter {
-    name  = "rds.force_ssl"
-    value = "1"
-  }
-
-  parameter {
-    name  = "log_connections"
-    value = "1"
-  }
-
-  lifecycle {
-    create_before_destroy = true
-  }
-}
-
 resource "aws_db_instance" "this" {
-  identifier     = "${var.name_prefix}-oltp"
+  identifier     = var.identifier
   engine         = "postgres"
-  engine_version = var.engine_major_version
+  engine_version = var.engine_version
   instance_class = var.instance_class
 
-  db_name                             = var.database_name
+  # Usuario mestre definido na criacao; a senha nao e gerenciada pelo Terraform
+  # (nao fica no state). Troca de senha: console ou `aws rds modify-db-instance`.
   username                            = var.master_username
-  manage_master_user_password         = true
   iam_database_authentication_enabled = true
 
+  # Free plan: 20 GB e sem autoescala de armazenamento (o padrao do console era 1000 GB).
   allocated_storage     = var.allocated_storage_gb
   max_allocated_storage = 0
-  storage_type          = "gp3"
+  storage_type          = var.storage_type
   storage_encrypted     = true
 
-  db_subnet_group_name   = aws_db_subnet_group.this.name
+  db_subnet_group_name   = var.db_subnet_group_name
   vpc_security_group_ids = [aws_security_group.this.id]
-  parameter_group_name   = aws_db_parameter_group.this.name
-  publicly_accessible    = false
-  multi_az               = false
-  ca_cert_identifier     = "rds-ca-rsa2048-g1"
+  # Parameter group padrao de proposito: ja traz rds.force_ssl = 1 no PostgreSQL 15+
+  # e trocar exigiria reboot. Um grupo proprio so quando precisar mudar parametro.
+  # tflint-ignore: aws_db_instance_default_parameter_group
+  parameter_group_name = "default.postgres${split(".", var.engine_version)[0]}"
+  publicly_accessible  = var.publicly_accessible
+  multi_az             = false
+  ca_cert_identifier   = "rds-ca-rsa2048-g1"
 
   backup_retention_period    = var.backup_retention_days
   auto_minor_version_upgrade = true
   apply_immediately          = true
   copy_tags_to_snapshot      = true
 
-  # Ambiente de estudo destruido fora das sessoes (custo por hora).
-  deletion_protection      = var.deletion_protection
-  skip_final_snapshot      = true
-  delete_automated_backups = true
+  # O banco guarda dados reais do projeto e nao e destruido entre as sessoes.
+  deletion_protection       = var.deletion_protection
+  skip_final_snapshot       = false
+  final_snapshot_identifier = "${var.identifier}-final"
+  delete_automated_backups  = true
 
-  performance_insights_enabled    = false
-  enabled_cloudwatch_logs_exports = ["postgresql"]
+  performance_insights_enabled = false
+  monitoring_interval          = 0
+
+  tags = var.tags
+
+  lifecycle {
+    # A senha mestre nao e declarada aqui; o engine_version minor sobe sozinho
+    # (auto_minor_version_upgrade) e nao deve gerar drift.
+    ignore_changes = [password, engine_version]
+  }
 }

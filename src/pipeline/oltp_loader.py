@@ -1,13 +1,14 @@
-"""Lambda de carga do OLTP no RDS privado (equivalente ao scripts/apply_oltp.py na AWS).
-
-O RDS fica em subnet privada, sem acesso a partir da maquina de desenvolvimento.
-Esta Lambda roda dentro da VPC, le a senha do usuario mestre no Secrets Manager e:
+"""Carga do OLTP com pg8000 (o driver das Lambdas).
 
 1. aplica os scripts de ``sql/oltp/`` (os mesmos do Docker) numa unica transacao,
    somente se o banco ainda nao tiver sido carregado (as cargas nao sao idempotentes);
 2. aplica sempre os scripts de ``sql/aws/`` (idempotentes: usuario do Extractor e grants).
 
-Invocacao: ``aws lambda invoke --function-name <prefixo>-oltp-loader out.json``
+Hoje e usado pelos testes de integracao para carregar bancos descartaveis. O
+``handler`` (Lambda na VPC lendo a senha no Secrets Manager) nao e implantado: o
+RDS real aceita conexoes da maquina de desenvolvimento por IP liberado, e a carga
+e feita com ``scripts/apply_oltp.py`` (ADR 0007). Fica para o caso de o RDS voltar
+a ser privado.
 """
 
 from __future__ import annotations

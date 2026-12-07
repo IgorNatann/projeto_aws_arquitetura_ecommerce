@@ -7,8 +7,11 @@ Registro das decisões relevantes do projeto, no formato: contexto, decisão, al
 | [0001](0001-terraform-como-iac.md) | Terraform como infraestrutura como código | Aceita |
 | [0002](0002-arquitetura-medalhao-serverless.md) | Arquitetura medalhão serverless na AWS | Aceita |
 | [0003](0003-ambientes-local-docker-e-aws.md) | Ambientes separados: local (Docker) e AWS | Aceita |
-| [0004](0004-rede-e-credenciais-do-rds.md) | Rede privada sem NAT; Extractor com autenticação IAM no RDS e carga do OLTP por Lambda | Proposta |
+| [0004](0004-rede-e-credenciais-do-rds.md) | Rede privada sem NAT; Extractor com autenticação IAM no RDS e carga do OLTP por Lambda | Substituída pela [0007](0007-adocao-do-rds-e-do-s3-existentes.md) |
 | [0005](0005-extracao-incremental-e-layout-do-bronze.md) | Extração incremental por chave e layout do Bronze | Proposta |
+| [0006](0006-conta-free-plan-e-acesso-iam.md) | Conta sempre no Free plan (guardrail IAM) e acesso por usuário IAM com `aws login` | Aceita |
+| [0007](0007-adocao-do-rds-e-do-s3-existentes.md) | Adoção do RDS público (allowlist de IP) e do bucket único existentes | Aceita |
+| [0008](0008-zona-de-pouso-raw.md) | Zona de pouso `raw/` isolada e promoção validada por contrato para o Bronze | Aceita |
 
 ## Decisões em aberto
 

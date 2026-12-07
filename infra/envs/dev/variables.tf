@@ -28,22 +28,54 @@ variable "log_retention_days" {
   default     = 14
 }
 
-variable "enable_secretsmanager_endpoint" {
-  description = "Interface Endpoint do Secrets Manager (~USD 0,01/h), usado so pela Lambda oltp-loader. Desligue depois da carga."
-  type        = bool
-  default     = true
+# --- Recursos existentes adotados por import (ADR 0007) -------------------------
+
+variable "rds_identifier" {
+  description = "Identificador do RDS criado no console."
+  type        = string
+  default     = "database-erp-postgres-rds-pipeline"
+}
+
+variable "rds_security_group_id" {
+  description = "Security group dedicado do RDS (usado so no import)."
+  type        = string
+  default     = "sg-0448d62324ce9d254"
+}
+
+variable "rds_security_group_description" {
+  description = "Descricao original do security group do RDS (mudar recria o SG)."
+  type        = string
+  default     = "Permite acesso externo ao ERP."
+}
+
+variable "rds_db_subnet_group_name" {
+  description = "DB subnet group do RDS (o da VPC padrao, criado pelo console)."
+  type        = string
+  default     = "default-vpc-0aa893ad9a32f3f73"
+}
+
+variable "rds_master_username" {
+  description = "Usuario mestre do RDS (definido na criacao)."
+  type        = string
+  default     = "root"
 }
 
 variable "rds_deletion_protection" {
-  description = "Protecao contra destroy do RDS (desligada: o RDS e destruido fora das sessoes)."
-  type        = bool
-  default     = false
-}
-
-variable "force_destroy_buckets" {
-  description = "Permite destruir os buckets do data lake com dados (ambiente de estudo)."
+  description = "Protecao contra destroy do RDS (ligada: o banco guarda os dados do projeto)."
   type        = bool
   default     = true
+}
+
+variable "oltp_database_name" {
+  description = "Banco do RDS onde esta o schema rds_erp_ecommerce (lido pelo Extractor)."
+  type        = string
+  default     = "ecommerce"
+}
+
+variable "data_lake_bucket" {
+  description = "Bucket do data lake criado no console (um prefixo por camada)."
+  type        = string
+  default     = "amnz-s3-datalake-ecommerce"
 }
 
 variable "dq_max_quarantine_ratio" {
@@ -59,7 +91,7 @@ variable "pipeline_schedule" {
 }
 
 variable "pipeline_schedule_enabled" {
-  description = "Liga o agendamento diario. Desligado por padrao: o RDS e destruido fora das sessoes."
+  description = "Liga o agendamento diario. Desligado por padrao: cada execucao le o RDS, que pode estar parado."
   type        = bool
   default     = false
 }

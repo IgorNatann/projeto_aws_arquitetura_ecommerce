@@ -1,4 +1,4 @@
-# Fase 6 - Orquestracao: Step Functions (Extract -> Silver -> [DQ] -> Gold) e
+# Fase 6 - Orquestracao: Step Functions (Extract -> raw -> Bronze -> Silver -> [DQ] -> Gold) e
 # EventBridge Scheduler. Falhas e reprovacao de Data Quality notificam o SNS.
 
 resource "aws_sns_topic" "alerts" {
@@ -27,17 +27,30 @@ locals {
   catch_all = [{ ErrorEquals = ["States.ALL"], ResultPath = "$.error", Next = "NotificarFalha" }]
 
   pipeline_definition = {
-    Comment        = "Pipeline medalhao: RDS -> Bronze -> Silver (Data Quality) -> Gold"
+    Comment        = "Pipeline medalhao: RDS -> raw -> Bronze (contrato) -> Silver (Data Quality) -> Gold"
     TimeoutSeconds = 3600
     StartAt        = "Extrair"
     States = {
       Extrair = {
         Type     = "Task"
-        Comment  = "RDS -> Bronze (incremental). run_id = nome da execucao"
+        Comment  = "RDS -> raw/ (incremental). run_id = nome da execucao"
         Resource = "arn:aws:states:::lambda:invoke"
         Parameters = {
           FunctionName = module.extractor.function_arn
           Payload      = { "run_id.$" = "$$.Execution.Name" }
+        }
+        OutputPath = "$.Payload"
+        Retry      = local.lambda_retry
+        Catch      = local.catch_all
+        Next       = "PromoverBronze"
+      }
+      PromoverBronze = {
+        Type     = "Task"
+        Comment  = "raw/ -> Bronze: so promove o que passa no contrato (tudo ou nada)"
+        Resource = "arn:aws:states:::lambda:invoke"
+        Parameters = {
+          FunctionName = module.bronze.function_arn
+          "Payload.$"  = "$"
         }
         OutputPath = "$.Payload"
         Retry      = local.lambda_retry
@@ -138,7 +151,7 @@ data "aws_iam_policy_document" "pipeline" {
     sid     = "InvokePipelineLambdas"
     actions = ["lambda:InvokeFunction"]
     resources = flatten([
-      for arn in [module.extractor.function_arn, module.silver.function_arn, module.gold.function_arn] :
+      for arn in [module.extractor.function_arn, module.bronze.function_arn, module.silver.function_arn, module.gold.function_arn] :
       [arn, "${arn}:*"]
     ])
   }
@@ -191,7 +204,7 @@ resource "aws_sfn_state_machine" "pipeline" {
   depends_on = [aws_iam_role_policy.pipeline]
 }
 
-# Agendamento diario. Comeca desligado: o RDS so existe durante as sessoes de estudo.
+# Agendamento diario. Comeca desligado: o RDS pode estar parado para poupar creditos.
 data "aws_iam_policy_document" "scheduler_assume" {
   statement {
     actions = ["sts:AssumeRole"]

@@ -1,11 +1,11 @@
 output "vpc_id" {
   description = "ID da VPC."
-  value       = aws_vpc.this.id
+  value       = data.aws_vpc.this.id
 }
 
-output "private_subnet_ids" {
-  description = "Subnets privadas (RDS e Lambdas)."
-  value       = aws_subnet.private[*].id
+output "subnet_ids" {
+  description = "Subnets da VPC (as Lambdas que acessam o RDS rodam nelas, sem IP publico)."
+  value       = sort(data.aws_subnets.this.ids)
 }
 
 output "lambda_security_group_id" {

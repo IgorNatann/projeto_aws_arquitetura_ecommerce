@@ -1,6 +1,6 @@
 # ADR 0004: Rede privada sem NAT e acesso das Lambdas ao RDS
 
-- **Status:** Proposta
+- **Status:** Substituída pela [ADR 0007](0007-adocao-do-rds-e-do-s3-existentes.md)
 - **Data:** 2026-12-05
 
 ## Contexto

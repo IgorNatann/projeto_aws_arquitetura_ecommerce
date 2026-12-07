@@ -20,7 +20,7 @@ O OLTP imita um ERP legado: não há `updated_at`, e as datas são texto em form
 | `erp_fn_pgto` (pagamentos) | Incremental | `id_pgto` |
 
 - O watermark é a chave primária `SERIAL`, monotônica, e não a data: as datas são texto em formatos ambíguos e não servem para filtrar no banco.
-- O estado fica em `s3://<bronze>/_control/watermarks/<tabela>.json`. Usa o S3 Gateway Endpoint já existente, sem DynamoDB nem SSM (que exigiria Interface Endpoint).
+- O estado fica em `s3://<raw>/_control/watermarks/<tabela>.json` (zona de pouso, [ADR 0008](0008-zona-de-pouso-raw.md)). Usa o S3 Gateway Endpoint já existente, sem DynamoDB nem SSM (que exigiria Interface Endpoint).
 - O watermark só avança depois que o Parquet foi gravado. Uma falha entre as duas escritas gera duplicatas no Bronze, nunca perda; a Silver deduplica pela chave (entrega *at-least-once* com consumidor idempotente).
 
 **Layout do Bronze:** `rds_erp_ecommerce/<tabela>/ingestion_date=AAAA-MM-DD/<run_id>.parquet`.

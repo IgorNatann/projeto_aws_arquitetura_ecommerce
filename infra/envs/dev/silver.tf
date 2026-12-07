@@ -5,22 +5,25 @@ data "aws_iam_policy_document" "silver" {
   statement {
     sid       = "ReadBronzeData"
     actions   = ["s3:GetObject"]
-    resources = ["${module.data_lake.bucket_arns["bronze"]}/rds_erp_ecommerce/*"]
+    resources = ["${local.layer_arn["bronze"]}/rds_erp_ecommerce/*"]
   }
 
   statement {
-    sid     = "ListLayers"
-    actions = ["s3:ListBucket"]
-    resources = [
-      module.data_lake.bucket_arns["bronze"],
-      module.data_lake.bucket_arns["silver"],
-    ]
+    sid       = "ListLayers"
+    actions   = ["s3:ListBucket"]
+    resources = [local.bucket_arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["bronze/rds_erp_ecommerce/*", "silver/*"]
+    }
   }
 
   statement {
     sid       = "ReadWriteSilver"
     actions   = ["s3:GetObject", "s3:PutObject"]
-    resources = ["${module.data_lake.bucket_arns["silver"]}/*"]
+    resources = ["${local.layer_arn["silver"]}/*"]
   }
 }
 
@@ -40,8 +43,8 @@ module "silver" {
   log_retention_days = var.log_retention_days
 
   environment = {
-    BRONZE_BUCKET           = module.data_lake.bucket_names["bronze"]
-    SILVER_BUCKET           = module.data_lake.bucket_names["silver"]
+    BRONZE_BUCKET           = local.layer["bronze"]
+    SILVER_BUCKET           = local.layer["silver"]
     DQ_MAX_QUARANTINE_RATIO = tostring(var.dq_max_quarantine_ratio)
   }
 }

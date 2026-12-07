@@ -1,20 +1,15 @@
-# Pacote unico com todo o codigo das Lambdas (src/pipeline), os SQL da carga e a
-# CA do RDS. Cada funcao usa um handler diferente do mesmo zip. Dependencias
+# Pacote unico com todo o codigo das Lambdas (src/pipeline) e a CA do RDS.
+# Cada funcao usa um handler diferente do mesmo zip. Dependencias
 # pesadas (pandas, pyarrow, pg8000) vem da layer gerenciada AWS SDK for pandas.
 
 locals {
   repo_root = "${path.module}/../../.."
   src_dir   = "${local.repo_root}/src/pipeline"
-  sql_dir   = "${local.repo_root}/sql"
 
   package_files = {
     for f in fileset(local.src_dir, "**/*.{py,json}") :
     "pipeline/${f}" => "${local.src_dir}/${f}"
     if !strcontains(f, "__pycache__")
-  }
-  sql_files = {
-    for f in fileset(local.sql_dir, "{oltp,aws}/*.sql") :
-    "pipeline/sql/${f}" => "${local.sql_dir}/${f}"
   }
 }
 
@@ -28,7 +23,7 @@ data "archive_file" "pipeline" {
   output_path = "${path.module}/.build/pipeline.zip"
 
   dynamic "source" {
-    for_each = merge(local.package_files, local.sql_files)
+    for_each = local.package_files
 
     content {
       filename = source.key

@@ -9,19 +9,25 @@ data "aws_iam_policy_document" "gold" {
   statement {
     sid       = "ReadSilverTables"
     actions   = ["s3:GetObject"]
-    resources = [for e in local.silver_entities : "${module.data_lake.bucket_arns["silver"]}/${e}/*"]
+    resources = [for e in local.silver_entities : "${local.layer_arn["silver"]}/${e}/*"]
   }
 
   statement {
     sid       = "ListSilver"
     actions   = ["s3:ListBucket"]
-    resources = [module.data_lake.bucket_arns["silver"]]
+    resources = [local.bucket_arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["silver/*"]
+    }
   }
 
   statement {
     sid       = "WriteGold"
     actions   = ["s3:PutObject"]
-    resources = ["${module.data_lake.bucket_arns["gold"]}/*"]
+    resources = ["${local.layer_arn["gold"]}/*"]
   }
 }
 
@@ -41,7 +47,7 @@ module "gold" {
   log_retention_days = var.log_retention_days
 
   environment = {
-    SILVER_BUCKET = module.data_lake.bucket_names["silver"]
-    GOLD_BUCKET   = module.data_lake.bucket_names["gold"]
+    SILVER_BUCKET = local.layer["silver"]
+    GOLD_BUCKET   = local.layer["gold"]
   }
 }
