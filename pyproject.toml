@@ -25,10 +25,14 @@ oltp = [
     "psycopg[binary]>=3.2",
     "python-dotenv>=1.0",
 ]
+# Scripts de operacao na maquina local: o extra crt habilita as credenciais do `aws login`.
+ops = [
+    "boto3[crt]>=1.40",
+]
 
 [tool.uv]
 package = false  # projeto de aplicacao/infra, nao e uma biblioteca instalavel
-default-groups = ["dev", "oltp", "lambda"]
+default-groups = ["dev", "oltp", "lambda", "ops"]
 
 [tool.ruff]
 line-length = 100
