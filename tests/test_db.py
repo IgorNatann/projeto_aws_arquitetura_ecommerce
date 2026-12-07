@@ -1,8 +1,4 @@
-import json
-
-import boto3
 import pytest
-from moto import mock_aws
 
 from pipeline import db
 
@@ -20,7 +16,6 @@ def test_settings_default_to_iam_with_tls():
     ("env", "missing"),
     [
         ({"DB_AUTH": "iam"}, "DB_USER"),
-        ({"DB_AUTH": "secret"}, "DB_SECRET_ARN"),
         ({"DB_AUTH": "password", "DB_USER": "u"}, "DB_PASSWORD"),
     ],
 )
@@ -40,15 +35,6 @@ def test_password_mode_does_not_touch_aws():
     )
     assert db.resolve_credentials(settings) == ("u", "p")
     assert db.ssl_context(settings) is None
-
-
-@mock_aws
-def test_secret_mode_reads_rds_managed_secret():
-    arn = boto3.client("secretsmanager").create_secret(
-        Name="rds!db-test", SecretString=json.dumps({"username": "admin", "password": "s3cr3t"})
-    )["ARN"]
-    settings = db.settings_from_env({**BASE, "DB_AUTH": "secret", "DB_SECRET_ARN": arn})
-    assert db.resolve_credentials(settings) == ("admin", "s3cr3t")
 
 
 def test_iam_mode_generates_a_signed_token_locally():

@@ -7,7 +7,7 @@ import pyarrow as pa
 import pytest
 from moto import mock_aws
 
-from pipeline import db, extractor, oltp_loader, s3io
+from pipeline import db, extractor, s3io
 
 BUCKET = "bronze-test"
 NOW = datetime(2026, 12, 5, 10, 30, tzinfo=UTC)
@@ -139,10 +139,9 @@ def test_watermark_is_not_saved_when_the_write_fails(s3, monkeypatch):
 
 
 @pytest.mark.integration
-def test_extracts_the_real_oltp_incrementally(scratch_database, s3):
-    conn = db.connect(db.settings_from_env(scratch_database))
+def test_extracts_the_real_oltp_incrementally(seeded_database, s3):
+    conn = db.connect(db.settings_from_env(seeded_database))
     try:
-        oltp_loader.load(conn, oltp_loader.discover_scripts(OLTP_SQL), [])
         first = extractor.run(conn, s3, BUCKET, "run-1", NOW)
         rows = {t: r["rows"] for t, r in first["tables"].items()}
         assert rows["erp_hp_clie"] == 49
@@ -150,6 +149,8 @@ def test_extracts_the_real_oltp_incrementally(scratch_database, s3):
         assert rows["erp_ov_cabe"] == 500
         assert rows["erp_ov_item"] > 500
 
+        # A funcao usa nomes sem schema (como no README do OLTP): precisa do search_path.
+        conn.run("SET search_path TO rds_erp_ecommerce")
         conn.run("SELECT rds_erp_ecommerce.gerar_dados_pedidos()")  # +500 pedidos
         second = extractor.run(conn, s3, BUCKET, "run-2", NOW)
         assert second["tables"]["erp_ov_cabe"]["rows"] == 500

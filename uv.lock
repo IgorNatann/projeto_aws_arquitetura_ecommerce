@@ -849,7 +849,7 @@ ops = [
 [package.metadata.requires-dev]
 dev = [
     { name = "duckdb", specifier = ">=1.1" },
-    { name = "moto", extras = ["s3", "secretsmanager"], specifier = ">=5.0" },
+    { name = "moto", extras = ["s3"], specifier = ">=5.0" },
     { name = "pre-commit", specifier = ">=3.5" },
     { name = "pytest", specifier = ">=8.0" },
     { name = "ruff", specifier = ">=0.8" },

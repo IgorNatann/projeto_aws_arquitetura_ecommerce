@@ -11,7 +11,7 @@ import pyarrow as pa
 import pytest
 from moto import mock_aws
 
-from pipeline import bronze, contracts, db, extractor, oltp_loader, s3io, silver
+from pipeline import bronze, contracts, db, extractor, s3io, silver
 
 RAW, BRONZE, SILVER = "raw-test", "bronze-test", "silver-test"
 T1 = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)
@@ -71,7 +71,7 @@ def write_bronze(s3, rows, run_id, when):
         frame = pd.DataFrame(records)
         frame["_run_id"] = run_id
         frame["_ingested_at"] = pd.Timestamp(when)
-        key = extractor.bronze_key(table, f"{when:%Y-%m-%d}", run_id)
+        key = extractor.object_key(table, f"{when:%Y-%m-%d}", run_id)
         s3io.put_parquet(s3, BRONZE, key, pa.Table.from_pandas(frame, preserve_index=False))
         manifest["tables"][table] = {"key": key, "rows": len(records)}
     return manifest
@@ -187,10 +187,9 @@ def test_full_refresh_rebuilds_from_all_bronze(s3):
 
 
 @pytest.mark.integration
-def test_end_to_end_from_the_real_oltp(scratch_database, s3):
-    conn = db.connect(db.settings_from_env(scratch_database))
+def test_end_to_end_from_the_real_oltp(seeded_database, s3):
+    conn = db.connect(db.settings_from_env(seeded_database))
     try:
-        oltp_loader.load(conn, oltp_loader.discover_scripts(OLTP_SQL), [])
         landed = extractor.run(conn, s3, RAW, "run-1", T1)
     finally:
         conn.close()
