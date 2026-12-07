@@ -1,6 +1,6 @@
 # Observabilidade e custo
 
-Tudo em `infra/envs/dev/observability.tf` (alarmes, dashboard e budget) e `orchestration.tf` (tópico SNS).
+> **Status:** desenho de referência. Alarmes, dashboard, budget e tópico SNS eram declarados no Terraform, removido na [ADR 0009](adr/0009-sam-no-lugar-do-terraform.md) (a tag `pre-sam` guarda as definições). Ainda não existem no `template.yaml`; entram à medida que as Lambdas e o Step Functions forem adicionados à stack.
 
 ## Logs
 
@@ -9,7 +9,7 @@ Tudo em `infra/envs/dev/observability.tf` (alarmes, dashboard e budget) e `orche
 | Lambdas | `/aws/lambda/ecom-dp-dev-<função>` | 14 dias (`log_retention_days`) |
 | Step Functions | `/aws/vendedlogs/states/ecom-dp-dev-pipeline` (nível `ERROR`, sem dados da execução) | 14 dias |
 
-Os log groups são criados pelo Terraform, então as Lambdas não precisam de `logs:CreateLogGroup` e nada fica com retenção infinita.
+Os log groups serão criados pelo template (`AWS::Logs::LogGroup`), então as Lambdas não precisam de `logs:CreateLogGroup` e nada fica com retenção infinita.
 
 ## Métricas próprias
 
@@ -29,7 +29,7 @@ Além dos alarmes, o próprio Step Functions publica no SNS a causa da falha ou 
 
 ## Notificação por e-mail
 
-Defina `alert_email` em `infra/envs/dev/terraform.tfvars` (modelo: `terraform.tfvars.example`, o real é ignorado pelo git). Depois do `apply`, a AWS envia um e-mail de confirmação; a assinatura só vale após o clique no link.
+Passe o e-mail como parâmetro do template (`AlertEmail`, via `sam deploy --parameter-overrides`; nunca versionado). Depois do deploy, a AWS envia um e-mail de confirmação; a assinatura só vale após o clique no link.
 
 O tópico não usa criptografia SSE: a chave gerenciada `aws/sns` impede que o CloudWatch e o Budgets publiquem nele, e uma chave própria (CMK) custaria USD 1/mês. As mensagens não contêm dados do negócio.
 

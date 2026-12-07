@@ -1,6 +1,6 @@
 # ADR 0001: Terraform como infraestrutura como código
 
-- **Status:** Aceita
+- **Status:** Substituída pela [0009](0009-sam-no-lugar-do-terraform.md)
 - **Data:** 2026-12-04
 
 ## Contexto

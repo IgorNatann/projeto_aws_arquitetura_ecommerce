@@ -16,14 +16,9 @@ docker compose up -d --build --wait      # OLTP local (Postgres 18 com carga, 12
 docker compose down -v                   # destrói o OLTP local
 ```
 
-Os hooks de Terraform (`terraform_validate` e `terraform_tflint`) exigem Terraform >= 1.10 e TFLint no PATH:
+A Lambda de extração (`infra/sam/lambda_extract/`) tem as próprias dependências em `requirements.txt` (`psycopg2-binary`; `boto3` já vem no runtime), separadas do `pyproject.toml`. O deploy usa a [SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) (`winget install Amazon.SAM-CLI`): `sam validate --lint --template infra/sam/template.yaml`, `sam build --template infra/sam/template.yaml` e `sam deploy --guided`.
 
-```powershell
-winget install Hashicorp.Terraform TerraformLinters.tflint
-tflint --init                            # baixa o plugin AWS do TFLint (.tflint.hcl)
-```
-
-Ambientes: `.env.local` (Docker, descartável) e `.env` (AWS, real). Ambos são ignorados pelo git; os modelos são `.env.local.example` e `.env.example`. Na AWS, o login é `aws login` com o usuário IAM do projeto, e o IP da máquina precisa estar liberado no RDS (`uv run python scripts/rds_acesso_ip.py --nome <maquina>`). Detalhes em [`infra/README.md`](infra/README.md#acesso-à-conta).
+Ambientes: `.env.local` (Docker, descartável) e `.env` (AWS, real). Ambos são ignorados pelo git; os modelos são `.env.local.example` e `.env.example`. Na AWS, o login é `aws login` com o usuário IAM do projeto, e o IP da máquina precisa estar liberado no RDS (`uv run python scripts/rds_acesso_ip.py --nome <maquina>`). Detalhes em [`docs/acesso-a-conta.md`](docs/acesso-a-conta.md).
 
 Agentes de código seguem o [`CLAUDE.md`](CLAUDE.md) (regra do Free plan, recursos adotados, zona `raw/`). As skills do Claude Code ficam em `.claude/skills/` (versionadas; o resto de `.claude/` é ignorado). O [README da pasta](.claude/skills/README.md) lista as skills e como instalar as skills gerais da AWS.
 
@@ -69,9 +64,9 @@ Tipos aceitos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `buil
 
 ## Regras do repositório
 
-- **Nunca** versionar credenciais, `.env`, `*.tfstate` ou `*.tfvars` (o `gitleaks` e o `.gitignore` ajudam, mas não substituem atenção).
+- **Nunca** versionar credenciais, `.env` ou `samconfig.toml` (o `gitleaks` e o `.gitignore` ajudam, mas não substituem atenção).
 - A conta AWS fica sempre no **Free plan**: nada de AWS Organizations, IAM Identity Center, Control Tower ou serviços fora do Free plan ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md)).
-- Toda infraestrutura é declarada no Terraform. Um recurso pode nascer no console (o RDS e o bucket foram criados assim, junto ao curso), mas depois é adotado por `import`, com `plan` sem `destroy` nem `must be replaced` ([ADR 0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)). Exceções documentadas, fora do Terraform: o acesso à conta (usuário, grupo e guardrail, pela CLI) e as regras de IP de admin no RDS (`scripts/rds_acesso_ip.py`).
+- A infraestrutura das Lambdas é declarada em `infra/sam/template.yaml` (SAM/CloudFormation) e implantada com `sam deploy` ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)). O RDS e o bucket nasceram no console e **não** pertencem à stack: o template só os referencia. Fora do template: o acesso à conta (usuário, grupo e guardrail, pela CLI) e as regras de IP de admin no RDS (`scripts/rds_acesso_ip.py`).
 - Mudança no schema do banco de origem exige atualizar `src/pipeline/contracts/bronze.json` no mesmo PR. Sem isso, a Lambda Bronze barra a promoção do `raw/` ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)).
 - No banco, o dia a dia é com o usuário `engenheiro-dados-igor` (mesmo nome do usuário IAM); o `root` fica para administração.
 - IAM com menor privilégio; evitar `*` em ações e recursos.

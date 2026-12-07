@@ -5,7 +5,7 @@ Uso (credenciais da AWS no shell; valores padrao do ambiente dev):
     uv run python scripts/athena_views.py --workgroup ecom-dp-dev --database ecom_dp_dev_gold
 
 As views sao ``CREATE OR REPLACE``: rodar de novo e seguro. As tabelas que elas
-usam sao declaradas pelo Terraform (infra/envs/dev/athena.tf).
+usam precisam existir no Glue Data Catalog (ainda nao declaradas no template.yaml).
 """
 
 from __future__ import annotations

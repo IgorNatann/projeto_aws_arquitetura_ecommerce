@@ -15,5 +15,5 @@
 - [ ] Docs atualizados (quando aplicável)
 - [ ] Impacto de custo AWS considerado (quando aplicável)
 - [ ] Nada fora do Free plan nem ação que converta a conta para paga ([CLAUDE.md](../CLAUDE.md))
-- [ ] `terraform plan` sem `destroy` nem `must be replaced` no RDS e no bucket adotados (quando mexer em `infra/`)
+- [ ] `sam validate --lint` passa e o deploy não recria o RDS nem o bucket (quando mexer em `infra/sam/template.yaml`)
 - [ ] Commits organizados para o merge por rebase; tag da versão definida (`feat` → minor, demais → patch)
