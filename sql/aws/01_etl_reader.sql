@@ -1,5 +1,5 @@
 -- AWS (RDS) - usuario de leitura do Extractor, autenticado por IAM (sem senha).
--- Idempotente: aplicado a cada invocacao da Lambda oltp-loader.
+-- Idempotente: aplicado por scripts/apply_oltp.py --aws (rodar de novo nao muda nada).
 -- Nao roda no Docker: o papel rds_iam so existe no RDS.
 DO $$
 BEGIN
@@ -10,7 +10,12 @@ END
 $$;
 
 GRANT rds_iam TO etl_reader;
-GRANT CONNECT ON DATABASE ecommerce TO etl_reader;
+-- Banco atual (o do PGDATABASE), sem fixar o nome.
+DO $$
+BEGIN
+    EXECUTE format('GRANT CONNECT ON DATABASE %I TO etl_reader', current_database());
+END
+$$;
 GRANT USAGE ON SCHEMA rds_erp_ecommerce TO etl_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA rds_erp_ecommerce TO etl_reader;
 ALTER DEFAULT PRIVILEGES IN SCHEMA rds_erp_ecommerce GRANT SELECT ON TABLES TO etl_reader;
