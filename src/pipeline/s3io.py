@@ -1,4 +1,10 @@
-"""Leitura e escrita de Parquet e JSON no S3 (pyarrow + boto3, sem awswrangler)."""
+"""Leitura e escrita de Parquet e JSON no S3 (pyarrow + boto3, sem awswrangler).
+
+Toda funcao recebe um *local* em vez de so o bucket: ``"bucket"`` ou
+``"bucket/prefixo"``. Com prefixo, as chaves sao relativas a ele, entao o mesmo
+codigo atende um bucket por camada ou um bucket unico com uma pasta por camada
+(``amnz-s3-datalake-ecommerce/bronze``, ADR 0007).
+"""
 
 from __future__ import annotations
 
@@ -18,41 +24,67 @@ def client(s3_client: Any = None):
     return boto3.client("s3")
 
 
-def put_parquet(s3, bucket: str, key: str, table: pa.Table) -> int:
+def split_location(location: str) -> tuple[str, str]:
+    """``"bucket/a/b"`` -> ``("bucket", "a/b/")``; ``"bucket"`` -> ``("bucket", "")``."""
+    bucket, _, prefix = location.strip("/").partition("/")
+    if not bucket:
+        raise ValueError(f"Local do S3 invalido: {location!r}")
+    prefix = prefix.strip("/")
+    return bucket, f"{prefix}/" if prefix else ""
+
+
+def _resolve(location: str, key: str) -> tuple[str, str]:
+    bucket, prefix = split_location(location)
+    return bucket, prefix + key
+
+
+def put_parquet(s3, location: str, key: str, table: pa.Table) -> int:
     """Grava a tabela como um unico objeto Parquet (snappy). Retorna o tamanho em bytes."""
     buffer = io.BytesIO()
     pq.write_table(table, buffer, compression="snappy")
     body = buffer.getvalue()
-    s3.put_object(Bucket=bucket, Key=key, Body=body, ContentType="application/vnd.apache.parquet")
+    bucket, full_key = _resolve(location, key)
+    s3.put_object(
+        Bucket=bucket, Key=full_key, Body=body, ContentType="application/vnd.apache.parquet"
+    )
     return len(body)
 
 
-def read_parquet(s3, bucket: str, key: str) -> pa.Table:
-    body = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
+def read_parquet(s3, location: str, key: str) -> pa.Table:
+    bucket, full_key = _resolve(location, key)
+    body = s3.get_object(Bucket=bucket, Key=full_key)["Body"].read()
     return pq.read_table(io.BytesIO(body))
 
 
-def put_json(s3, bucket: str, key: str, payload: Any) -> None:
+def put_json(s3, location: str, key: str, payload: Any) -> None:
     body = json.dumps(payload, ensure_ascii=False, indent=2, default=str).encode("utf-8")
-    s3.put_object(Bucket=bucket, Key=key, Body=body, ContentType="application/json")
+    bucket, full_key = _resolve(location, key)
+    s3.put_object(Bucket=bucket, Key=full_key, Body=body, ContentType="application/json")
 
 
-def get_json(s3, bucket: str, key: str, default: Any = None) -> Any:
+def get_json(s3, location: str, key: str, default: Any = None) -> Any:
     """Le um JSON; retorna ``default`` se o objeto nao existir."""
+    bucket, full_key = _resolve(location, key)
     try:
-        body = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
+        body = s3.get_object(Bucket=bucket, Key=full_key)["Body"].read()
     except s3.exceptions.NoSuchKey:
         return default
     return json.loads(body)
 
 
-def list_keys(s3, bucket: str, prefix: str, suffix: str = "") -> list[str]:
-    """Todas as chaves sob o prefixo (com paginacao), em ordem lexicografica."""
+def list_keys(s3, location: str, prefix: str, suffix: str = "") -> list[str]:
+    """Chaves sob o prefixo (com paginacao), relativas ao local, em ordem lexicografica."""
+    bucket, base = split_location(location)
     keys: list[str] = []
-    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
-        keys.extend(obj["Key"] for obj in page.get("Contents", []) if obj["Key"].endswith(suffix))
+    pages = s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=base + prefix)
+    for page in pages:
+        keys.extend(
+            obj["Key"][len(base) :]
+            for obj in page.get("Contents", [])
+            if obj["Key"].endswith(suffix)
+        )
     return sorted(keys)
 
 
-def exists(s3, bucket: str, key: str) -> bool:
-    return bool(list_keys(s3, bucket, key))
+def exists(s3, location: str, key: str) -> bool:
+    return bool(list_keys(s3, location, key))
