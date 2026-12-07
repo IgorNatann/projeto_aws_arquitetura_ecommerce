@@ -107,7 +107,7 @@ def test_seeds_once_and_applies_aws_scripts_idempotently(scratch_database):
             "SELECT has_table_privilege('etl_reader', 'rds_erp_ecommerce.erp_ov_cabe', 'SELECT')"
         ).fetchone()[0]
         assert q(
-            "SELECT pg_has_role('engenheiro_dados_igor', 'rds_erp_ecommerce_owner', 'MEMBER')"
+            "SELECT pg_has_role('engenheiro-dados-igor', 'rds_erp_ecommerce_owner', 'MEMBER')"
         ).fetchone()[0]
         owner = q("SELECT tableowner FROM pg_tables WHERE tablename = 'erp_ov_cabe'").fetchone()[0]
         assert owner == "rds_erp_ecommerce_owner"

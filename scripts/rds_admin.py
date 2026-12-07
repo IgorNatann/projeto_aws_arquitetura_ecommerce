@@ -2,7 +2,7 @@
 
 Uso:
     uv run python scripts/rds_admin.py bancos                                  # onde estao os dados
-    uv run python scripts/rds_admin.py senha --usuario engenheiro_dados_igor   # nova senha
+    uv run python scripts/rds_admin.py senha --usuario engenheiro-dados-igor   # nova senha
     uv run python scripts/rds_admin.py bancos --env-file .env.local            # Docker
 
 ``bancos`` lista os bancos da instancia e diz em qual existe o schema
@@ -25,7 +25,8 @@ from pathlib import Path
 
 from apply_oltp import REPO_ROOT, SCHEMA, load_conninfo
 
-ROLE_NAME = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
+# Minusculas, digitos, _ e - (o usuario do banco tem o mesmo nome do usuario IAM).
+ROLE_NAME = re.compile(r"^[a-z_][a-z0-9_-]{0,62}$")
 PASSWORD_ALPHABET = string.ascii_letters + string.digits + "-_.~"
 
 

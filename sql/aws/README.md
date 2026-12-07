@@ -5,8 +5,8 @@ Scripts aplicados só no RDS, **depois** de `sql/oltp/`, com `uv run python scri
 | Script | Conteúdo |
 |---|---|
 | `01_etl_reader.sql` | Usuário `etl_reader` (somente leitura, login por IAM) usado pelo Extractor, com `CONNECT` no banco atual (`PGDATABASE`) |
-| `02_engenheiro_dados.sql` | Usuário `engenheiro_dados_igor` (login por senha) com acesso total ao schema `rds_erp_ecommerce`: o schema e os objetos passam ao papel `rds_erp_ecommerce_owner`, do qual ele e o root são membros. Não é administrador da instância (não cria usuários). |
+| `02_engenheiro_dados.sql` | Usuário `engenheiro-dados-igor` (login por senha; mesmo nome do usuário IAM, entre aspas duplas no SQL por causa do hífen) com acesso total ao schema `rds_erp_ecommerce`: o schema e os objetos passam ao papel `rds_erp_ecommerce_owner`, do qual ele e o root são membros. Não é administrador da instância (não cria usuários). |
 
-A senha do `engenheiro_dados_igor` não fica em SQL: `uv run python scripts/rds_admin.py senha --usuario engenheiro_dados_igor` gera, aplica e mostra uma vez.
+A senha do `engenheiro-dados-igor` não fica em SQL: `uv run python scripts/rds_admin.py senha --usuario engenheiro-dados-igor` gera, aplica e mostra uma vez. Ele é o usuário do dia a dia no banco; o `root` fica para administração.
 
 Ficam fora de `sql/oltp/` porque dependem do papel `rds_iam`, que não existe no PostgreSQL do Docker. O IP da máquina precisa estar liberado no RDS (`scripts/rds_acesso_ip.py`).
