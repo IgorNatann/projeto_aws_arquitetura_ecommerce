@@ -14,7 +14,7 @@ services:
       context: .
       dockerfile: docker/oltp/Dockerfile
       args:
-        PG_VERSION: "16"
+        PG_VERSION: "18"
     image: ecommerce-oltp:local
     environment:
       POSTGRES_DB: ${OLTP_DB:-ecommerce}
@@ -24,7 +24,9 @@ services:
       # Exposto apenas em localhost; 5433 evita conflito com um Postgres local.
       - "127.0.0.1:${OLTP_PORT:-5433}:5432"
     volumes:
-      - oltp-data:/var/lib/postgresql/data
+      # A partir do PostgreSQL 18 a imagem guarda os dados em /var/lib/postgresql/18/docker;
+      # o volume e montado no diretorio pai (montar em .../data impede a subida).
+      - oltp-data:/var/lib/postgresql
     healthcheck:
       # -h 127.0.0.1 (TCP) e essencial: durante a carga inicial o servidor temporario
       # so escuta em socket unix, entao o container so fica healthy apos a carga.
