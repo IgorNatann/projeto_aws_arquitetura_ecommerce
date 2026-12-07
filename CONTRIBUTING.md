@@ -25,6 +25,8 @@ tflint --init                            # baixa o plugin AWS do TFLint (.tflint
 
 Ambientes: `.env.local` (Docker, descartável) e `.env` (AWS, real). Ambos são ignorados pelo git; os modelos são `.env.local.example` e `.env.example`.
 
+Agentes de código: as skills do Claude Code ficam em `.claude/skills/` (versionadas; o resto de `.claude/` é ignorado). O [README da pasta](.claude/skills/README.md) lista as skills e como instalar as skills gerais da AWS.
+
 ## Fluxo de trabalho (trunk-based)
 
 - `main` é sempre estável; não se commita direto nela depois da Fase 0.

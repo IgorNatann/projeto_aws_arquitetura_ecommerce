@@ -38,7 +38,9 @@ build/
 .vscode/
 .idea/
 .qodo/
-.claude/
+# Claude Code: so as skills do projeto sao versionadas (settings locais ficam fora)
+.claude/*
+!.claude/skills/
 .DS_Store
 Thumbs.db
 
