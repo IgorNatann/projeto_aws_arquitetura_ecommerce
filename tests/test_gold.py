@@ -6,8 +6,8 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from pipeline import contracts, db, extractor, gold, oltp_loader, s3io, silver
-from test_silver import BRONZE, SILVER, T1, bronze_rows, write_bronze
+from pipeline import bronze, contracts, db, extractor, gold, oltp_loader, s3io, silver
+from test_silver import BRONZE, RAW, SILVER, T1, bronze_rows, write_bronze
 
 GOLD = "gold-test"
 OLTP_SQL = Path(__file__).resolve().parent.parent / "sql" / "oltp"
@@ -17,7 +17,7 @@ OLTP_SQL = Path(__file__).resolve().parent.parent / "sql" / "oltp"
 def s3():
     with mock_aws():
         client = boto3.client("s3", region_name="us-east-2")
-        for bucket in (BRONZE, SILVER, GOLD):
+        for bucket in (RAW, BRONZE, SILVER, GOLD):
             client.create_bucket(
                 Bucket=bucket, CreateBucketConfiguration={"LocationConstraint": "us-east-2"}
             )
@@ -76,9 +76,10 @@ def test_end_to_end_star_schema_is_consistent(scratch_database, s3):
     conn = db.connect(db.settings_from_env(scratch_database))
     try:
         oltp_loader.load(conn, oltp_loader.discover_scripts(OLTP_SQL), [])
-        manifest = extractor.run(conn, s3, BRONZE, "run-1", T1)
+        landed = extractor.run(conn, s3, RAW, "run-1", T1)
     finally:
         conn.close()
+    manifest = bronze.run(s3, RAW, BRONZE, landed)
     silver.run(s3, BRONZE, SILVER, manifest)
     gold.run(s3, SILVER, GOLD, "run-1")
 

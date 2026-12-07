@@ -11,9 +11,9 @@ import pyarrow as pa
 import pytest
 from moto import mock_aws
 
-from pipeline import contracts, db, extractor, oltp_loader, s3io, silver
+from pipeline import bronze, contracts, db, extractor, oltp_loader, s3io, silver
 
-BRONZE, SILVER = "bronze-test", "silver-test"
+RAW, BRONZE, SILVER = "raw-test", "bronze-test", "silver-test"
 T1 = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)
 T2 = datetime(2026, 12, 6, 10, 0, tzinfo=UTC)
 OLTP_SQL = Path(__file__).resolve().parent.parent / "sql" / "oltp"
@@ -85,7 +85,7 @@ def read_silver(s3, entity):
 def s3():
     with mock_aws():
         client = boto3.client("s3", region_name="us-east-2")
-        for bucket in (BRONZE, SILVER):
+        for bucket in (RAW, BRONZE, SILVER):
             client.create_bucket(
                 Bucket=bucket, CreateBucketConfiguration={"LocationConstraint": "us-east-2"}
             )
@@ -191,10 +191,11 @@ def test_end_to_end_from_the_real_oltp(scratch_database, s3):
     conn = db.connect(db.settings_from_env(scratch_database))
     try:
         oltp_loader.load(conn, oltp_loader.discover_scripts(OLTP_SQL), [])
-        manifest = extractor.run(conn, s3, BRONZE, "run-1", T1)
+        landed = extractor.run(conn, s3, RAW, "run-1", T1)
     finally:
         conn.close()
 
+    manifest = bronze.run(s3, RAW, BRONZE, landed)
     result = silver.run(s3, BRONZE, SILVER, manifest)
 
     entities = result["entities"]

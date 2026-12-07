@@ -12,8 +12,8 @@ import pytest
 from moto import mock_aws
 
 import athena_views
-from pipeline import contracts, db, extractor, gold, oltp_loader, silver
-from test_silver import BRONZE, SILVER, T1
+from pipeline import bronze, contracts, db, extractor, gold, oltp_loader, silver
+from test_silver import BRONZE, RAW, SILVER, T1
 
 GOLD = "gold-test"
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -62,16 +62,17 @@ def test_views_and_example_queries_run_on_the_gold(scratch_database, tmp_path):
     duckdb = pytest.importorskip("duckdb")
     with mock_aws():
         s3 = boto3.client("s3", region_name="us-east-2")
-        for bucket in (BRONZE, SILVER, GOLD):
+        for bucket in (RAW, BRONZE, SILVER, GOLD):
             s3.create_bucket(
                 Bucket=bucket, CreateBucketConfiguration={"LocationConstraint": "us-east-2"}
             )
         conn = db.connect(db.settings_from_env(scratch_database))
         try:
             oltp_loader.load(conn, oltp_loader.discover_scripts(REPO_ROOT / "sql" / "oltp"), [])
-            manifest = extractor.run(conn, s3, BRONZE, "run-1", T1)
+            landed = extractor.run(conn, s3, RAW, "run-1", T1)
         finally:
             conn.close()
+        manifest = bronze.run(s3, RAW, BRONZE, landed)
         silver.run(s3, BRONZE, SILVER, manifest)
         gold.run(s3, SILVER, GOLD, "run-1")
         for table in contracts.load("gold")["tables"]:

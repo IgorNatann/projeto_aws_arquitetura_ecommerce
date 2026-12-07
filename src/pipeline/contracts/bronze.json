@@ -1,0 +1,92 @@
+{
+  "layer": "bronze",
+  "description": "Contrato de entrada do Bronze: o schema exato que um arquivo da zona de pouso (raw/) precisa ter para ser promovido. Espelha sql/oltp/02_create_tables.sql mais as colunas de linhagem do Extractor. Nao vira tabela no Glue.",
+  "tables": {
+    "erp_hp_clie": {
+      "primary_key": "cod_clie",
+      "description": "Clientes",
+      "columns": [
+        {"name": "cod_clie", "type": "int"},
+        {"name": "nm_clie", "type": "string"},
+        {"name": "ds_email", "type": "string"},
+        {"name": "nr_cpfcnpj", "type": "string"},
+        {"name": "tp_pessoa", "type": "string"},
+        {"name": "dt_cad", "type": "string"},
+        {"name": "cd_uf", "type": "string"},
+        {"name": "nm_cidade", "type": "string"},
+        {"name": "st_ativo", "type": "int"},
+        {"name": "_run_id", "type": "string"},
+        {"name": "_ingested_at", "type": "timestamptz"}
+      ]
+    },
+    "erp_it_prod": {
+      "primary_key": "cod_prod",
+      "description": "Produtos",
+      "columns": [
+        {"name": "cod_prod", "type": "int"},
+        {"name": "ds_prod", "type": "string"},
+        {"name": "cd_categ", "type": "string"},
+        {"name": "ds_categ", "type": "string"},
+        {"name": "vl_preco", "type": "decimal(12,2)"},
+        {"name": "vl_custo", "type": "decimal(12,2)"},
+        {"name": "qt_estq", "type": "int"},
+        {"name": "cd_sku", "type": "string"},
+        {"name": "dt_cad", "type": "string"},
+        {"name": "st_ativo", "type": "int"},
+        {"name": "_run_id", "type": "string"},
+        {"name": "_ingested_at", "type": "timestamptz"}
+      ]
+    },
+    "erp_ov_cabe": {
+      "primary_key": "nr_ov",
+      "description": "Cabecalho dos pedidos",
+      "columns": [
+        {"name": "nr_ov", "type": "int"},
+        {"name": "cod_clie", "type": "int"},
+        {"name": "dt_ov", "type": "string"},
+        {"name": "vl_tot", "type": "decimal(12,2)"},
+        {"name": "vl_desc", "type": "decimal(12,2)"},
+        {"name": "vl_frete", "type": "decimal(12,2)"},
+        {"name": "cd_status", "type": "string"},
+        {"name": "cd_canal", "type": "string"},
+        {"name": "cd_pgto", "type": "string"},
+        {"name": "dt_pgto", "type": "string"},
+        {"name": "nr_parcelas", "type": "int"},
+        {"name": "_run_id", "type": "string"},
+        {"name": "_ingested_at", "type": "timestamptz"}
+      ]
+    },
+    "erp_ov_item": {
+      "primary_key": "id_item",
+      "description": "Itens dos pedidos",
+      "columns": [
+        {"name": "id_item", "type": "int"},
+        {"name": "nr_ov", "type": "int"},
+        {"name": "cod_prod", "type": "int"},
+        {"name": "qt_item", "type": "int"},
+        {"name": "vl_unit", "type": "decimal(12,2)"},
+        {"name": "vl_tot_item", "type": "decimal(12,2)"},
+        {"name": "vl_desc_item", "type": "decimal(12,2)"},
+        {"name": "nr_seq", "type": "int"},
+        {"name": "_run_id", "type": "string"},
+        {"name": "_ingested_at", "type": "timestamptz"}
+      ]
+    },
+    "erp_fn_pgto": {
+      "primary_key": "id_pgto",
+      "description": "Pagamentos",
+      "columns": [
+        {"name": "id_pgto", "type": "int"},
+        {"name": "nr_ov", "type": "int"},
+        {"name": "cd_pgto", "type": "string"},
+        {"name": "vl_pgto", "type": "decimal(12,2)"},
+        {"name": "dt_pgto", "type": "string"},
+        {"name": "cd_status_pgto", "type": "string"},
+        {"name": "cd_nsu", "type": "string"},
+        {"name": "nr_parcela", "type": "int"},
+        {"name": "_run_id", "type": "string"},
+        {"name": "_ingested_at", "type": "timestamptz"}
+      ]
+    }
+  }
+}
