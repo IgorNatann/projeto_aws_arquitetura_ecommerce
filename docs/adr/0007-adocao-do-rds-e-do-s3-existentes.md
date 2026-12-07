@@ -8,7 +8,7 @@
 
 O Terraform do projeto foi escrito para criar tudo do zero: uma VPC privada nova, um RDS PostgreSQL 16 privado com a senha no Secrets Manager, uma Lambda de carga na VPC com Interface Endpoint e quatro buckets (um por camada). Esse código nunca foi aplicado.
 
-Enquanto isso, a conta já tinha, criados pelo console:
+Enquanto isso, a conta já tinha, criados pelo console junto ao curso:
 
 | Recurso | Configuração real |
 |---|---|
@@ -61,6 +61,7 @@ O bucket não tem versionamento: o Bronze é reconstruível a partir do RDS, e a
 
 ## Consequências
 
+- **Dois caminhos documentados:** o mesmo recurso pode nascer no console ou no Terraform. A [comparação console × Terraform](../../infra/README.md#console-ou-terraform-os-dois-caminhos) liga cada escolha do console ao atributo do código.
 - **Exposição:** o RDS fica exposto à internet, só para IPs da allowlist. A segurança depende de manter a lista curta, usar senha forte no usuário mestre e revogar IPs antigos (`rds_acesso_ip.py --nome <x> --revogar`).
 - **Custo:** o RDS público usa um IPv4 público (~USD 0,005/h) e fica ligado de forma contínua. Para poupar créditos, pare a instância fora de uso (`aws rds stop-db-instance`). A AWS religa a instância sozinha depois de 7 dias.
 - **Gateway Endpoint:** o endpoint do S3 vale para toda a VPC padrão. É gratuito e só muda a rota do tráfego para o S3.

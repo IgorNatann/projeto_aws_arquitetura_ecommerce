@@ -80,6 +80,29 @@ O primeiro `plan` importa o RDS, o security group dele e o bucket ([`imports.tf`
 
 Depois do primeiro `apply`, os blocos de `imports.tf` viram no-op e podem ser removidos.
 
+## Console ou Terraform: os dois caminhos
+
+O RDS e o bucket foram criados **pelo console**, junto ao curso. Depois, o Terraform passou a **declarar exatamente os mesmos recursos** e a adotá-los por `import`. O projeto mostra os dois caminhos lado a lado: cada escolha feita no console tem um atributo correspondente no código.
+
+| Escolha no console | Valor usado | No Terraform |
+|---|---|---|
+| **RDS** > Create database > Standard create > PostgreSQL | 18.3 | `aws_db_instance.engine`, `engine_version` ([`modules/rds`](modules/rds/main.tf)) |
+| Template e classe | Free tier, `db.t4g.micro` | `instance_class` |
+| Identificador e usuário mestre | `database-erp-postgres-rds-pipeline`, `root`, senha própria (sem Secrets Manager) | `identifier`, `username` (a senha não vai para o state) |
+| Armazenamento | 20 GB gp2, criptografado | `allocated_storage`, `storage_type`, `storage_encrypted`. A autoescala até 1000 GB, padrão do console, é desligada (`max_allocated_storage = 0`). |
+| Conectividade | VPC padrão, acesso público **sim**, SG novo | `db_subnet_group_name`, `publicly_accessible`, `aws_security_group.this` |
+| Regra do SG | 5432 só para o IP de casa | Fora do Terraform: `scripts/rds_acesso_ip.py` (regras `admin:<nome>`) |
+| Banco inicial | Nenhum (o schema fica no `postgres`) | `oltp_database_name = "postgres"` |
+| **S3** > Create bucket (General purpose) | `amnz-s3-datalake-ecommerce` | `aws_s3_bucket.this` ([`modules/data_lake`](modules/data_lake/main.tf)) |
+| Block all public access, SSE-S3 | Ligados | `aws_s3_bucket_public_access_block`, `aws_s3_bucket_server_side_encryption_configuration` |
+| Pastas | `raw/`, `bronze/`, `silver/`, `gold/` | Prefixos usados pelas Lambdas e pela bucket policy (`layer_locations`) |
+
+O que o console não faz e o Terraform acrescenta: política só HTTPS, isolamento do `raw/` ([ADR 0008](../docs/adr/0008-zona-de-pouso-raw.md)), lifecycle por prefixo, proteção contra exclusão e autenticação IAM no RDS.
+
+Para criar a partir de outro ponto de partida:
+- **Conta vazia, só Terraform:** remova [`envs/dev/imports.tf`](envs/dev/imports.tf). O `plan` passa a criar o bucket, o security group e o RDS. O `aws_db_instance` exige uma senha nessa criação: defina `manage_master_user_password = true` ou passe `password` por variável sensível.
+- **Console primeiro (como no curso):** crie com as escolhas da tabela acima e rode o `plan`. Os blocos `import` adotam os recursos, e o `plan` mostra a diferença entre o que foi clicado e o que está no código, que deve ficar sem `destroy` nem `must be replaced`.
+
 ## Recursos do ambiente dev
 
 | Arquivo | Recursos | Custo |
@@ -159,17 +182,17 @@ O RDS da conta **já está carregado**. Os comandos abaixo valem para um banco n
 
 ```powershell
 uv run python scripts/apply_oltp.py          # sql/oltp/: schema e carga (aborta se já houver dados)
-uv run python scripts/apply_oltp.py --aws    # sql/aws/: usuários etl_reader e engenheiro_dados_igor (idempotente)
+uv run python scripts/apply_oltp.py --aws    # sql/aws/: usuários etl_reader e engenheiro-dados-igor (idempotente)
 ```
 
 O `--aws` não depende da carga e pode rodar num banco já carregado. Ele é necessário antes do primeiro `apply`, porque o Extractor entra como `etl_reader`.
 
 No RDS da conta, o schema está no banco **`postgres`**: o console não criou banco inicial. O `PGDATABASE` do `.env` e a variável `oltp_database_name` (padrão `postgres`) precisam apontar para ele. Em outra instância, `uv run python scripts/rds_admin.py bancos` mostra em qual banco o schema está.
 
-O `--aws` aplica todo o `sql/aws/`: o `etl_reader` do Extractor e o usuário `engenheiro_dados_igor`, com acesso total ao schema do projeto ([`sql/aws/README.md`](../sql/aws/README.md)). A senha dele é gerada à parte e mostrada uma única vez:
+O `--aws` aplica todo o `sql/aws/`: o `etl_reader` do Extractor e o usuário `engenheiro-dados-igor` (mesmo nome do usuário IAM), com acesso total ao schema do projeto. O dia a dia no banco (DBeaver) é com ele, não com o `root` ([`sql/aws/README.md`](../sql/aws/README.md)). A senha dele é gerada à parte e mostrada uma única vez:
 
 ```powershell
-uv run python scripts/rds_admin.py senha --usuario engenheiro_dados_igor
+uv run python scripts/rds_admin.py senha --usuario engenheiro-dados-igor
 ```
 
 ### Fim da sessão
