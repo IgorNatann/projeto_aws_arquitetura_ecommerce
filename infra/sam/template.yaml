@@ -1,0 +1,67 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Lambda Extract - Ingestão Bronze (RDS -> S3). O RDS e o bucket já existem e ficam fora da stack (ADR 0009).
+
+Globals:
+  Function:
+    Timeout: 300
+    MemorySize: 512
+    Runtime: python3.12
+
+Parameters:
+  SecretName:
+    Type: String
+    Default: "prod/dataretail_rds/postgres"
+    Description: Segredo do RDS no Secrets Manager (username, password, host, port)
+  DbName:
+    Type: String
+    Default: "postgres"
+    Description: Banco que contém o schema rds_erp_ecommerce
+  S3Bucket:
+    Type: String
+    Default: "amnz-s3-datalake-ecommerce"
+    Description: Bucket existente do data lake (a Lambda grava em bronze/)
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Default: "subnet-03de2c36ca8613822,subnet-02dbb34e225808320,subnet-0725f022e59ef7f4d"
+    Description: Subnets da VPC do RDS
+  LambdaSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Default: "sg-09e6424d1f88ef146"
+    Description: SG default da VPC (autorreferenciado; o RDS e o endpoint do Secrets Manager também o usam)
+
+Resources:
+
+  # -----------------------------------------------------------------------------------
+  # Lambda Bronze (extração)
+  # -----------------------------------------------------------------------------------
+  LambdaExtract:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: lambda_extract_bronze
+      CodeUri: lambda_extract/
+      Handler: lambda_function.handler
+      Environment:
+        Variables:
+          SECRET_NAME: !Ref SecretName
+          DB_NAME: !Ref DbName
+          S3_BUCKET: !Ref S3Bucket
+      VpcConfig:
+        SubnetIds: !Ref SubnetIds
+        SecurityGroupIds:
+          - !Ref LambdaSecurityGroupId
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: GravarBronze
+              Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub "arn:${AWS::Partition}:s3:::${S3Bucket}/bronze/*"
+        - AWSSecretsManagerGetSecretValuePolicy:
+            SecretArn: !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${SecretName}-*"
+
+Outputs:
+  LambdaExtractName:
+    Value: !Ref LambdaExtract
+  LambdaExtractArn:
+    Value: !GetAtt LambdaExtract.Arn
