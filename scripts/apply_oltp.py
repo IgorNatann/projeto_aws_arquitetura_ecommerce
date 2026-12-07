@@ -1,12 +1,15 @@
-"""Aplica os scripts de sql/oltp/ no PostgreSQL (RDS) configurado no .env.
+"""Aplica os scripts de sql/oltp/ (ou sql/aws/) no PostgreSQL configurado no .env.
 
 Uso:
     uv run python scripts/apply_oltp.py --dry-run                   # so lista os scripts
     uv run python scripts/apply_oltp.py                             # AWS (.env)
     uv run python scripts/apply_oltp.py --env-file .env.local       # Docker local
+    uv run python scripts/apply_oltp.py --aws                       # sql/aws/ no RDS (.env)
 
 Seguranca: as cargas (03 a 06) nao sao idempotentes. Se o banco ja tiver clientes,
-o runner aborta antes de executar qualquer script.
+o runner aborta antes de executar qualquer script. Os scripts de sql/aws/ (usuario
+etl_reader do Extractor) sao idempotentes e so rodam no RDS. No RDS, o IP desta
+maquina precisa estar liberado: scripts/rds_acesso_ip.py.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SQL_DIR = REPO_ROOT / "sql" / "oltp"
+SQL_AWS_DIR = REPO_ROOT / "sql" / "aws"
 SCRIPT_PATTERN = re.compile(r"^(\d{2})_[a-z0-9_]+\.sql$")
 SEED_PREFIXES = {"03", "04", "05", "06"}
 REQUIRED_ENV = ("PGHOST", "PGDATABASE", "PGUSER", "PGPASSWORD")
@@ -78,12 +82,13 @@ def database_already_seeded(conn) -> bool:
     return count > 0
 
 
-def run(scripts: list[Path], conninfo: dict[str, str | int]) -> None:
+def run(scripts: list[Path], conninfo: dict[str, str | int], check_seed: bool = True) -> None:
     """Executa todos os scripts numa unica transacao: ou aplica tudo, ou nada."""
     import psycopg
 
     with psycopg.connect(**conninfo) as conn:  # commit ao sair; rollback se houver excecao
-        if any(is_seed_script(p) for p in scripts) and database_already_seeded(conn):
+        seeds = check_seed and any(is_seed_script(p) for p in scripts)
+        if seeds and database_already_seeded(conn):
             raise SystemExit(
                 "Abortado: o banco ja possui clientes. As cargas nao sao idempotentes.\n"
                 f"Para recarregar, rode antes: DROP SCHEMA {SCHEMA} CASCADE;"
@@ -108,12 +113,20 @@ def main(argv: list[str] | None = None) -> int:
         default=REPO_ROOT / ".env",
         help="ambiente de destino: .env (AWS, padrao) ou .env.local (Docker)",
     )
+    parser.add_argument(
+        "--aws",
+        action="store_true",
+        help="aplica sql/aws/ (idempotente, so no RDS) em vez de sql/oltp/",
+    )
     args = parser.parse_args(argv)
 
-    scripts = discover_scripts(SQL_DIR)
+    scripts = discover_scripts(SQL_AWS_DIR if args.aws else SQL_DIR)
     if args.dry_run:
         for path in scripts:
-            kind = "carga" if is_seed_script(path) else "estrutura/consulta"
+            if args.aws:
+                kind = "aws (idempotente)"
+            else:
+                kind = "carga" if is_seed_script(path) else "estrutura/consulta"
             print(f"{path.name}  [{kind}]")
         return 0
 
@@ -126,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         f"Destino: {conninfo['host']}:{conninfo['port']}/{conninfo['dbname']} "
         f"(env-file: {args.env_file.name})"
     )
-    run(scripts, conninfo)
+    run(scripts, conninfo, check_seed=not args.aws)
     return 0
 
 

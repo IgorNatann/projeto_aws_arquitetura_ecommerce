@@ -70,3 +70,10 @@ def test_dry_run_does_not_connect(capsys):
     out = capsys.readouterr().out
     assert "03_seed_clientes.sql" in out
     assert "[carga]" in out
+
+
+def test_dry_run_aws_lists_only_aws_scripts(capsys):
+    assert apply_oltp.main(["--dry-run", "--aws"]) == 0
+    out = capsys.readouterr().out
+    assert "01_etl_reader.sql  [aws (idempotente)]" in out
+    assert "seed" not in out
