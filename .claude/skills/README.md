@@ -6,7 +6,7 @@ Skills que o Claude Code carrega ao trabalhar neste repositório. Cada pasta tem
 
 | Skill | Para quê |
 |---|---|
-| [`aws-cli-consultor`](aws-cli-consultor/SKILL.md) | Monta e revisa comandos `aws` para operar o ambiente `ecom-dp-dev`: autenticação, Lambdas, Step Functions, data lake, Athena, logs e custos. Classifica cada comando por risco e respeita o Terraform como dono da infraestrutura. |
+| [`aws-cli-consultor`](aws-cli-consultor/SKILL.md) | Monta e revisa comandos `aws` para operar o ambiente: autenticação, Lambda Extractor, data lake, logs, RDS e custos. Classifica cada comando por risco e respeita o stack SAM (`template.yaml`) como dono da infraestrutura. |
 
 ## Skills da AWS (Agent Toolkit for AWS)
 
@@ -14,10 +14,10 @@ Copiadas sem alteração de [`aws/agent-toolkit-for-aws`](https://github.com/aws
 
 | Skill | Origem | Uso no projeto |
 |---|---|---|
-| [`aws-step-functions`](aws-step-functions/SKILL.md) | `serverless-skills` | Máquina de estados do pipeline (ASL, Retry/Catch, testes com TestState) |
-| [`debugging-lambda-timeouts`](debugging-lambda-timeouts/SKILL.md) | `serverless-skills` | Timeouts das Lambdas Extractor, Bronze, Silver e Gold (VPC, memória, dependências) |
-| [`querying-data-lake`](querying-data-lake/SKILL.md) | `analytics-skills` | Consultas no Athena sobre as tabelas Silver e Gold |
-| [`exploring-data-catalog`](exploring-data-catalog/SKILL.md) | `analytics-skills` | Inventário dos databases e tabelas do Glue Data Catalog |
+| [`aws-step-functions`](aws-step-functions/SKILL.md) | `serverless-skills` | Máquina de estados do pipeline (ainda não existe na stack; ASL, Retry/Catch, testes com TestState) |
+| [`debugging-lambda-timeouts`](debugging-lambda-timeouts/SKILL.md) | `serverless-skills` | Timeouts da Lambda Extractor (VPC, memória, dependências) |
+| [`querying-data-lake`](querying-data-lake/SKILL.md) | `analytics-skills` | Consultas no Athena (ainda não existe na stack) |
+| [`exploring-data-catalog`](exploring-data-catalog/SKILL.md) | `analytics-skills` | Inventário do Glue Data Catalog (ainda não existe na stack) |
 
 As skills gerais da AWS (`aws-iam`, `aws-serverless`, `aws-observability`, `aws-billing-and-cost-management`, `aws-sdk-python-usage`, `signing-in-to-aws` e outras) não são copiadas para cá. Elas são instaladas por usuário, de uma destas formas:
 

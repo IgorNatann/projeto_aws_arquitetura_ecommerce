@@ -1,6 +1,6 @@
 # ADR 0008: Zona de pouso `raw/` isolada e promoção validada para o Bronze
 
-- **Status:** Aceita
+- **Status:** Suspensa pela [0009](0009-sam-no-lugar-do-terraform.md) (a Lambda de extração grava direto em `bronze/`)
 - **Data:** 2026-12-07
 
 ## Contexto

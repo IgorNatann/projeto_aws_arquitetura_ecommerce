@@ -1,6 +1,6 @@
 # Modelo dimensional (Gold)
 
-A Lambda Gold (`src/pipeline/gold.py`) monta um star schema a partir da Silver. O schema de cada tabela está em [`src/pipeline/contracts/gold.json`](../src/pipeline/contracts/gold.json), o mesmo arquivo que o Terraform usa para declarar as tabelas no Glue.
+A Lambda Gold (`src/pipeline/gold.py`) monta um star schema a partir da Silver. O schema de cada tabela está em [`src/pipeline/contracts/gold.json`](../src/pipeline/contracts/gold.json), que também deve servir de base para as tabelas do Glue.
 
 ```
                  dim_tempo (data_key)

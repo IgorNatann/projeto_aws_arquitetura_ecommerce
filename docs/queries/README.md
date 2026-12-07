@@ -1,6 +1,6 @@
 # Consultas no Athena
 
-Consultas de exemplo sobre a Gold ([modelo dimensional](../modelo-dimensional.md)). O Terraform as publica como *saved queries* no workgroup `ecom-dp-dev`, no database `ecom_dp_dev_gold`.
+Consultas de exemplo sobre a Gold ([modelo dimensional](../modelo-dimensional.md)). Elas eram publicadas como *saved queries* pelo Terraform (removido, ADR 0009) e rodam no workgroup e no database da Gold quando estes existirem.
 
 | Consulta | Pergunta |
 |---|---|
@@ -11,7 +11,7 @@ Consultas de exemplo sobre a Gold ([modelo dimensional](../modelo-dimensional.md
 
 ## Views
 
-As views ficam em [`sql/athena/views/`](../../sql/athena/views) e são criadas (ou atualizadas) no database Gold por um script, depois do `terraform apply`:
+As views ficam em [`sql/athena/views/`](../../sql/athena/views) e são criadas (ou atualizadas) no database Gold por um script, depois que as tabelas existirem:
 
 ```powershell
 uv run python scripts/athena_views.py      # --workgroup e --database têm os valores do dev como padrão

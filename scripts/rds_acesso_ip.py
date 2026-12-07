@@ -8,8 +8,8 @@ Uso:
 
 Cada maquina tem uma regra com a descricao ``admin:<nome>``. Rodar de novo com o
 mesmo nome troca o IP antigo pelo novo (IP residencial muda). As regras de admin
-ficam fora do Terraform de proposito (ADR 0006): sao acesso operacional, mudam com
-frequencia e nao devem ser apagadas por um ``terraform apply`` rodado no CI.
+ficam fora do template.yaml de proposito (ADR 0006): sao acesso operacional, mudam com
+frequencia e nao devem ser apagadas por um ``sam deploy``.
 Usa as credenciais do ``aws login`` / ``AWS_PROFILE``.
 """
 

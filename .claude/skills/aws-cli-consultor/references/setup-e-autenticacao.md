@@ -23,7 +23,7 @@ aws logout                        # encerra a sessão nesta máquina
 
 Se o `aws sts get-caller-identity` mostrar `:root`, a máquina está logada com o usuário root: rode `aws logout` e `aws login` de novo com o usuário IAM. O root é só para o que só ele faz (Billing, recuperar o usuário IAM).
 
-O Terraform usa as mesmas credenciais, sem configuração extra. Scripts Python com `boto3` precisam do extra `crt` (`boto3[crt]`, grupo `ops` do `pyproject.toml`, instalado pelo `uv sync`). Sem ele, o erro é `MissingDependencyException: ... requires an additional dependency ... botocore[crt]`.
+O SAM CLI (`sam deploy`) usa as mesmas credenciais, sem configuração extra. Scripts Python com `boto3` precisam do extra `crt` (`boto3[crt]`, grupo `ops` do `pyproject.toml`, instalado pelo `uv sync`). Sem ele, o erro é `MissingDependencyException: ... requires an additional dependency ... botocore[crt]`.
 
 Perfis nomeados (`aws login --profile <nome>` e `$env:AWS_PROFILE`) são opcionais. O padrão do projeto é o perfil `default`.
 
@@ -43,7 +43,7 @@ Só se o `aws login` não for possível, por exemplo numa máquina sem navegador
 | `could not be found` para recurso que existe | Região errada | Conferir `aws configure get region`; usar `--region us-east-2` |
 | `AccessDenied` em outro serviço | Perfil errado ou sessão do usuário errado | `aws sts get-caller-identity` para ver quem está autenticado |
 | Timeout conectando no RDS (DBeaver, `apply_oltp.py`) | IP da máquina não liberado, ou mudou | `uv run python scripts/rds_acesso_ip.py --nome <maquina>` |
-| `ResourceNotFoundException` em tudo do projeto | Ambiente ainda não aplicado | `terraform -chdir=infra/envs/dev output` |
+| `ResourceNotFoundException` em tudo do projeto | Stack ainda não publicado | `aws cloudformation describe-stacks --stack-name <stack>` (`does not exist`: rode `sam deploy`) |
 | Saída abre num pager e "trava" | Paginador da CLI | `--no-cli-pager` ou `$env:AWS_PAGER = ""` |
 
 ## Arquivos de configuração

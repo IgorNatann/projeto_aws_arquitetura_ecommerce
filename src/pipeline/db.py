@@ -38,7 +38,7 @@ class DbSettings:
 
 
 def settings_from_env(env: Mapping[str, str] | None = None) -> DbSettings:
-    """Le a configuracao das variaveis DB_* (definidas pelo Terraform ou pelo teste)."""
+    """Le a configuracao das variaveis DB_* (definidas pelo template.yaml ou pelo teste)."""
     env = os.environ if env is None else env
     auth = env.get("DB_AUTH", "iam")
     if auth not in AUTH_MODES:
