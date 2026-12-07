@@ -28,6 +28,9 @@ jobs:
         run: uv sync --locked
       - name: Pre-commit (todos os arquivos)
         run: uv run pre-commit run --all-files --show-diff-on-failure
+        env:
+          # No push da main o checkout esta na propria main; o hook so vale na maquina local.
+          SKIP: no-commit-to-branch
       - name: Testes
         run: uv run pytest
 

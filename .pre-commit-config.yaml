@@ -1,7 +1,7 @@
-# Instalacao: pip install -r requirements-dev.txt
-#             pre-commit install --install-hooks
-# Execucao em tudo: pre-commit run --all-files
-default_install_hook_types: [pre-commit, commit-msg]
+# Instalacao: uv run pre-commit install --install-hooks
+# Execucao em tudo: uv run pre-commit run --all-files
+# pre-push: bloqueia push direto na main (o GitHub nao protege branch neste plano).
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
 minimum_pre_commit_version: "3.5.0"
 
 repos:
@@ -22,6 +22,19 @@ repos:
       - id: detect-private-key
       - id: detect-aws-credentials
         args: [--allow-missing-credentials]
+      # A main so recebe merge de PR. No CI (push na main) este hook e pulado (SKIP).
+      - id: no-commit-to-branch
+        args: [--branch, main]
+
+  - repo: local
+    hooks:
+      - id: no-push-to-main
+        name: bloqueia push direto na main
+        language: python
+        entry: 'python -c "import os, sys; sys.exit(''Push direto na main e proibido: abra um PR.'' if os.environ.get(''PRE_COMMIT_REMOTE_BRANCH'') == ''refs/heads/main'' else 0)"'
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false
 
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.0
