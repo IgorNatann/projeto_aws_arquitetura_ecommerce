@@ -16,7 +16,7 @@ RDS PostgreSQL ──► Lambda Extractor ──► S3 raw ──► Lambda Bron
                       └──────────────── orquestrado por AWS Step Functions ────────────────┘
 ```
 
-O RDS e o bucket do data lake foram criados no console antes do Terraform e são adotados por import, sem recriação ([ADR 0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)). O data lake é um bucket único, com uma pasta por camada.
+O RDS e o bucket do data lake foram criados pelo console, junto ao curso, e depois declarados no Terraform e adotados por import, sem recriação ([ADR 0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)). O projeto mostra os dois caminhos: a [comparação console × Terraform](infra/README.md#console-ou-terraform-os-dois-caminhos) liga cada escolha do console ao atributo correspondente no código. O data lake é um bucket único, com uma pasta por camada.
 
 ### Camadas
 

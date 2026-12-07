@@ -7,12 +7,12 @@ Projeto individual de portfólio, desenvolvido com o mesmo rigor de um projeto d
 Gerenciador de pacotes e ambientes: [uv](https://docs.astral.sh/uv/). O Python (3.12) é fixado em `.python-version` e as dependências ficam em `pyproject.toml` / `uv.lock` (versionar o lock).
 
 ```powershell
-uv sync                                  # cria .venv e instala o grupo dev
-uv run pre-commit install --install-hooks  # instala os hooks de pre-commit e commit-msg
+uv sync                                  # cria .venv com os grupos dev, oltp, lambda e ops
+uv run pre-commit install --install-hooks  # instala os hooks de pre-commit, commit-msg e pre-push
 uv run pre-commit run --all-files        # valida o repositório inteiro
 uv run pytest                            # testes
 uv add --dev <pacote>                    # nova dependência de desenvolvimento
-docker compose up -d --build --wait      # OLTP local (Postgres com carga)
+docker compose up -d --build --wait      # OLTP local (Postgres 18 com carga, 127.0.0.1:5433)
 docker compose down -v                   # destrói o OLTP local
 ```
 
@@ -25,15 +25,33 @@ tflint --init                            # baixa o plugin AWS do TFLint (.tflint
 
 Ambientes: `.env.local` (Docker, descartável) e `.env` (AWS, real). Ambos são ignorados pelo git; os modelos são `.env.local.example` e `.env.example`. Na AWS, o login é `aws login` com o usuário IAM do projeto, e o IP da máquina precisa estar liberado no RDS (`uv run python scripts/rds_acesso_ip.py --nome <maquina>`). Detalhes em [`infra/README.md`](infra/README.md#acesso-à-conta).
 
-Agentes de código: as skills do Claude Code ficam em `.claude/skills/` (versionadas; o resto de `.claude/` é ignorado). O [README da pasta](.claude/skills/README.md) lista as skills e como instalar as skills gerais da AWS.
+Agentes de código seguem o [`CLAUDE.md`](CLAUDE.md) (regra do Free plan, recursos adotados, zona `raw/`). As skills do Claude Code ficam em `.claude/skills/` (versionadas; o resto de `.claude/` é ignorado). O [README da pasta](.claude/skills/README.md) lista as skills e como instalar as skills gerais da AWS.
 
 ## Fluxo de trabalho (trunk-based)
 
-- `main` é sempre estável; não se commita direto nela depois da Fase 0.
+- `main` é sempre estável e **nunca** recebe commit ou push direto: tudo entra por Pull Request. O GitHub não protege branch em repositório privado no plano gratuito, então a proteção é local: os hooks `no-commit-to-branch` (commit) e `no-push-to-main` (push) bloqueiam a `main`. Não use `--no-verify` para contorná-los.
 - Uma branch curta por entrega: `feat/<escopo>`, `fix/<escopo>`, `docs/<escopo>`, `chore/<escopo>`.
-- Integração por Pull Request, com CI verde (`pre-commit` rodando em `--all-files`).
-- Cada fase do roadmap fecha com uma tag `v0.<fase>.0`.
+- Integração por Pull Request, com CI verde (`pre-commit` em `--all-files`, testes e smoke test do OLTP).
+- **Merge só por rebase** (*Rebase and merge*): cada commit do PR, já validado no padrão Conventional Commits, entra na `main` como está, com histórico linear. Organize os commits antes do merge. A branch é apagada depois do merge.
 - Todo PR atualiza a tabela de andamento do README e fecha a issue correspondente (`Closes #n`).
+
+## Versões (tags)
+
+A partir de `v0.1.0`, toda entrega que chega à `main` ganha uma tag anotada [SemVer](https://semver.org/lang/pt-BR/), criada logo após o merge:
+
+| O PR tem | Versão sobe | Exemplo |
+|---|---|---|
+| Algum commit `feat` | minor | `v0.1.0` → `v0.2.0` |
+| Só `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore` | patch | `v0.2.0` → `v0.2.1` |
+| Mudança incompatível (`!` ou `BREAKING CHANGE`) | minor enquanto for `0.x` | `v0.2.1` → `v0.3.0` |
+
+```powershell
+git switch main; git pull --ff-only
+git tag -a v0.2.0 -m "feat: <título do PR> (#n)"
+git push origin v0.2.0
+```
+
+A versão fica em `0.x` enquanto houver fase sem deploy (☁️). A `v1.0.0` marca a plataforma inteira aplicada na AWS (todas as fases ✅).
 
 ## Commits
 
@@ -53,7 +71,9 @@ Tipos aceitos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `buil
 
 - **Nunca** versionar credenciais, `.env`, `*.tfstate` ou `*.tfvars` (o `gitleaks` e o `.gitignore` ajudam, mas não substituem atenção).
 - A conta AWS fica sempre no **Free plan**: nada de AWS Organizations, IAM Identity Center, Control Tower ou serviços fora do Free plan ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md)).
-- Toda infraestrutura via Terraform; nada criado à mão no console. Exceções documentadas: o acesso à conta (usuário, grupo e guardrail, pela CLI) e as regras de IP de admin no RDS (`scripts/rds_acesso_ip.py`).
+- Toda infraestrutura é declarada no Terraform. Um recurso pode nascer no console (o RDS e o bucket foram criados assim, junto ao curso), mas depois é adotado por `import`, com `plan` sem `destroy` nem `must be replaced` ([ADR 0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)). Exceções documentadas, fora do Terraform: o acesso à conta (usuário, grupo e guardrail, pela CLI) e as regras de IP de admin no RDS (`scripts/rds_acesso_ip.py`).
+- Mudança no schema do banco de origem exige atualizar `src/pipeline/contracts/bronze.json` no mesmo PR. Sem isso, a Lambda Bronze barra a promoção do `raw/` ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)).
+- No banco, o dia a dia é com o usuário `engenheiro-dados-igor` (mesmo nome do usuário IAM); o `root` fica para administração.
 - IAM com menor privilégio; evitar `*` em ações e recursos.
 - Decisões de arquitetura relevantes viram um ADR em `docs/adr/`.
 - Código Python com ruff (lint + format) e testes em `tests/`.
