@@ -149,8 +149,6 @@ def test_extracts_the_real_oltp_incrementally(seeded_database, s3):
         assert rows["erp_ov_cabe"] == 500
         assert rows["erp_ov_item"] > 500
 
-        # A funcao usa nomes sem schema (como no README do OLTP): precisa do search_path.
-        conn.run("SET search_path TO rds_erp_ecommerce")
         conn.run("SELECT rds_erp_ecommerce.gerar_dados_pedidos()")  # +500 pedidos
         second = extractor.run(conn, s3, BUCKET, "run-2", NOW)
         assert second["tables"]["erp_ov_cabe"]["rows"] == 500
