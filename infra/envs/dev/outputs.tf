@@ -9,18 +9,23 @@ output "name_prefix" {
 }
 
 output "rds_address" {
-  description = "Hostname do RDS (privado)."
+  description = "Hostname do RDS (PGHOST do .env)."
   value       = module.rds.address
 }
 
-output "oltp_loader_function" {
-  description = "Lambda que carrega o OLTP: aws lambda invoke --function-name <valor> out.json"
-  value       = module.oltp_loader.function_name
+output "rds_security_group_id" {
+  description = "Security group do RDS (regras admin:<nome> via scripts/rds_acesso_ip.py)."
+  value       = module.rds.security_group_id
 }
 
-output "data_lake_buckets" {
-  description = "Buckets do data lake por camada."
-  value       = module.data_lake.bucket_names
+output "data_lake_bucket" {
+  description = "Bucket do data lake."
+  value       = module.data_lake.bucket_name
+}
+
+output "data_lake_layers" {
+  description = "Local de cada camada (bucket/prefixo)."
+  value       = module.data_lake.layer_locations
 }
 
 output "glue_databases" {
@@ -29,8 +34,13 @@ output "glue_databases" {
 }
 
 output "extractor_function" {
-  description = "Lambda Extractor (RDS -> Bronze)."
+  description = "Lambda Extractor (RDS -> raw)."
   value       = module.extractor.function_name
+}
+
+output "bronze_function" {
+  description = "Lambda Bronze (raw -> Bronze, valida o contrato)."
+  value       = module.bronze.function_name
 }
 
 output "silver_function" {

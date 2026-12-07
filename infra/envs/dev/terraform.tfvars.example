@@ -2,7 +2,7 @@
 alert_email        = "voce@example.com"
 monthly_budget_usd = 10
 
-# Depois da primeira carga do OLTP, o endpoint do Secrets Manager pode ser desligado:
-# enable_secretsmanager_endpoint = false
+# Banco do RDS onde o schema rds_erp_ecommerce foi carregado (apply_oltp.py):
+# oltp_database_name = "ecommerce"
 
 # pipeline_schedule_enabled = true

@@ -1,11 +1,26 @@
-output "bucket_names" {
-  description = "Nome de cada bucket, por camada (bronze, silver, gold, athena-results)."
-  value       = { for k, b in aws_s3_bucket.this : k => b.bucket }
+output "bucket_name" {
+  description = "Bucket do data lake."
+  value       = aws_s3_bucket.this.bucket
 }
 
-output "bucket_arns" {
-  description = "ARN de cada bucket, por camada."
-  value       = { for k, b in aws_s3_bucket.this : k => b.arn }
+output "bucket_arn" {
+  description = "ARN do bucket do data lake."
+  value       = aws_s3_bucket.this.arn
+}
+
+output "layer_locations" {
+  description = "Local de cada camada no formato bucket/prefixo (o que as Lambdas recebem)."
+  value       = { for l in local.layers : l => "${aws_s3_bucket.this.bucket}/${l}" }
+}
+
+output "layer_arns" {
+  description = "ARN do prefixo de cada camada (sem /* no fim), para as policies."
+  value       = { for l in local.layers : l => "${aws_s3_bucket.this.arn}/${l}" }
+}
+
+output "athena_results_location" {
+  description = "Prefixo de resultados do Athena."
+  value       = "s3://${aws_s3_bucket.this.bucket}/athena-results/"
 }
 
 output "glue_database_names" {

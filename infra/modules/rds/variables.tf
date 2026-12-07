@@ -1,5 +1,5 @@
-variable "name_prefix" {
-  description = "Prefixo dos nomes dos recursos."
+variable "identifier" {
+  description = "Identificador da instancia RDS (tambem e o nome do security group dedicado)."
   type        = string
 }
 
@@ -8,44 +8,60 @@ variable "vpc_id" {
   type        = string
 }
 
-variable "subnet_ids" {
-  description = "Subnets privadas (ao menos 2 AZs)."
-  type        = list(string)
+variable "db_subnet_group_name" {
+  description = "DB subnet group existente (o da VPC padrao, criado pelo console)."
+  type        = string
+}
+
+variable "security_group_description" {
+  description = "Descricao do security group. Mudar recria o SG, entao fica igual a original."
+  type        = string
 }
 
 variable "allowed_security_group_ids" {
-  description = "Security groups autorizados a conectar na porta 5432."
+  description = "Security groups autorizados a conectar na porta 5432 (Lambdas)."
   type        = list(string)
+  default     = []
 }
 
-variable "engine_major_version" {
-  description = "Versao major do PostgreSQL. Manter igual a do Docker (compose.yaml)."
+variable "engine_version" {
+  description = "Versao do PostgreSQL (major.minor). Manter a major igual a do Docker (compose.yaml)."
   type        = string
-  default     = "16"
+  default     = "18.3"
 }
 
 variable "instance_class" {
-  description = "Classe da instancia (Free Tier: db.t4g.micro)."
+  description = "Classe da instancia (Free plan: db.t4g.micro ou db.t3.micro)."
   type        = string
   default     = "db.t4g.micro"
 }
 
 variable "allocated_storage_gb" {
-  description = "Armazenamento gp3 em GB (Free Tier: ate 20)."
+  description = "Armazenamento em GB (Free plan: ate 20)."
   type        = number
   default     = 20
+
+  validation {
+    condition     = var.allocated_storage_gb <= 20
+    error_message = "Acima de 20 GB sai do Free plan."
+  }
 }
 
-variable "database_name" {
-  description = "Banco criado na instancia. Os scripts de sql/aws/ assumem 'ecommerce'."
+variable "storage_type" {
+  description = "Tipo de armazenamento (gp2, como foi criado; trocar dispara otimizacao do volume)."
   type        = string
-  default     = "ecommerce"
+  default     = "gp2"
 }
 
 variable "master_username" {
-  description = "Usuario mestre (a senha fica no Secrets Manager, gerenciada pelo RDS)."
+  description = "Usuario mestre definido na criacao (mudar recria a instancia)."
   type        = string
-  default     = "oltp_admin"
+}
+
+variable "publicly_accessible" {
+  description = "Endpoint com IP publico (acesso restrito por IP no security group)."
+  type        = bool
+  default     = true
 }
 
 variable "backup_retention_days" {
@@ -57,5 +73,11 @@ variable "backup_retention_days" {
 variable "deletion_protection" {
   description = "Protege a instancia contra destroy."
   type        = bool
-  default     = false
+  default     = true
+}
+
+variable "tags" {
+  description = "Tags proprias da instancia e do security group (alem das default_tags)."
+  type        = map(string)
+  default     = {}
 }

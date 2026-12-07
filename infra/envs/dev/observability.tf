@@ -3,10 +3,10 @@
 
 locals {
   pipeline_functions = {
-    oltp_loader = module.oltp_loader.function_name
-    extractor   = module.extractor.function_name
-    silver      = module.silver.function_name
-    gold        = module.gold.function_name
+    extractor = module.extractor.function_name
+    bronze    = module.bronze.function_name
+    silver    = module.silver.function_name
+    gold      = module.gold.function_name
   }
   alarm_actions = [aws_sns_topic.alerts.arn]
 }

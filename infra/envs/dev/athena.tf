@@ -35,7 +35,7 @@ resource "aws_athena_workgroup" "this" {
     }
 
     result_configuration {
-      output_location = "s3://${module.data_lake.bucket_names["athena-results"]}/results/"
+      output_location = module.data_lake.athena_results_location
 
       encryption_configuration {
         encryption_option = "SSE_S3"
@@ -59,7 +59,7 @@ resource "aws_glue_catalog_table" "this" {
   }
 
   storage_descriptor {
-    location      = "s3://${module.data_lake.bucket_names[each.value.layer]}/${each.value.name}/"
+    location      = "s3://${local.layer[each.value.layer]}/${each.value.name}/"
     input_format  = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat"
     output_format = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
 
