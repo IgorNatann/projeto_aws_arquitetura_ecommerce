@@ -121,7 +121,7 @@ O projeto separa explicitamente o ambiente **local** (Docker) do ambiente **AWS*
 | | Local (Docker) | AWS (RDS) |
 |---|---|---|
 | Para que serve | Desenvolver e testar sem custo | Pipeline real da plataforma |
-| Banco | PostgreSQL 18 em container, `127.0.0.1:5433` (banco `ecommerce`, usuário e senha `postgres`) | RDS PostgreSQL 18 em `us-east-2` (`database-erp-postgres-rds-pipeline`) |
+| Banco | PostgreSQL 18 em container, `127.0.0.1:5433` (banco `ecommerce`, usuário e senha `postgres`) | RDS PostgreSQL 18 em `us-east-2` (`database-erp-postgres-rds-pipeline`, banco `postgres`, usuário `root`) |
 | Acesso | Só `localhost` | IP da máquina liberado no security group: `uv run python scripts/rds_acesso_ip.py --nome <maquina>` |
 | Carga | Automática na 1ª subida (`docker-entrypoint-initdb.d`) | `scripts/apply_oltp.py` com o `.env` e depois `--aws` (usuário `etl_reader`) |
 | Configuração | `.env.local` (de `.env.local.example`) | `.env` (de `.env.example`) |
