@@ -4,13 +4,13 @@ version = "0.1.0"
 description = "Plataforma de dados serverless para e-commerce na AWS"
 readme = "README.md"
 requires-python = ">=3.12"
-# Dependencias de runtime das Lambdas ficam em src/<funcao>/requirements.txt.
+# Projeto de aplicacao: as Lambdas usam a layer AWS SDK for pandas; o grupo lambda a espelha localmente.
 dependencies = []
 
 [dependency-groups]
 dev = [
     "duckdb>=1.1",
-    "moto[s3,secretsmanager]>=5.0",
+    "moto[s3]>=5.0",
     "pre-commit>=3.5",
     "pytest>=8.0",
     "ruff>=0.8",

@@ -15,7 +15,8 @@ import pytest
 
 def _local_settings(database: str | None = None) -> dict[str, str]:
     return {
-        "DB_HOST": os.environ.get("OLTP_TEST_HOST", "localhost"),
+        # 127.0.0.1: no Windows o psycopg tenta ::1 primeiro e trava (porta so em IPv4).
+        "DB_HOST": os.environ.get("OLTP_TEST_HOST", "127.0.0.1"),
         "DB_PORT": os.environ.get("OLTP_TEST_PORT", "5433"),
         "DB_USER": os.environ.get("OLTP_TEST_USER", "postgres"),
         "DB_PASSWORD": os.environ.get("OLTP_TEST_PASSWORD", "postgres"),
@@ -61,3 +62,24 @@ def scratch_database(oltp_env):
     finally:
         admin.run(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
         admin.close()
+
+
+def conninfo(env: dict[str, str]) -> dict[str, str | int]:
+    """Variaveis DB_* do teste -> parametros do psycopg (o driver do apply_oltp)."""
+    return {
+        "host": env["DB_HOST"],
+        "port": int(env["DB_PORT"]),
+        "dbname": env["DB_NAME"],
+        "user": env["DB_USER"],
+        "password": env["DB_PASSWORD"],
+        "sslmode": "disable",
+    }
+
+
+@pytest.fixture
+def seeded_database(scratch_database):
+    """Banco descartavel ja com sql/oltp/ aplicado pelo mesmo runner usado no RDS."""
+    import apply_oltp
+
+    apply_oltp.run(apply_oltp.discover_scripts(apply_oltp.SQL_DIR), conninfo(scratch_database))
+    return scratch_database

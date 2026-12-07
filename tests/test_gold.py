@@ -6,7 +6,7 @@ import boto3
 import pytest
 from moto import mock_aws
 
-from pipeline import bronze, contracts, db, extractor, gold, oltp_loader, s3io, silver
+from pipeline import bronze, contracts, db, extractor, gold, s3io, silver
 from test_silver import BRONZE, RAW, SILVER, T1, bronze_rows, write_bronze
 
 GOLD = "gold-test"
@@ -72,10 +72,9 @@ def test_builds_the_star_schema(s3):
 
 
 @pytest.mark.integration
-def test_end_to_end_star_schema_is_consistent(scratch_database, s3):
-    conn = db.connect(db.settings_from_env(scratch_database))
+def test_end_to_end_star_schema_is_consistent(seeded_database, s3):
+    conn = db.connect(db.settings_from_env(seeded_database))
     try:
-        oltp_loader.load(conn, oltp_loader.discover_scripts(OLTP_SQL), [])
         landed = extractor.run(conn, s3, RAW, "run-1", T1)
     finally:
         conn.close()

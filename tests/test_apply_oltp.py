@@ -77,3 +77,37 @@ def test_dry_run_aws_lists_only_aws_scripts(capsys):
     out = capsys.readouterr().out
     assert "01_etl_reader.sql  [aws (idempotente)]" in out
     assert "seed" not in out
+
+
+@pytest.mark.integration
+def test_seeds_once_and_applies_aws_scripts_idempotently(scratch_database):
+    import psycopg
+
+    from conftest import conninfo
+
+    info = conninfo(scratch_database)
+    with psycopg.connect(**info) as conn:  # no RDS o papel rds_iam ja existe
+        conn.execute(
+            "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rds_iam') "
+            "THEN CREATE ROLE rds_iam NOLOGIN; END IF; END $$"
+        )
+    oltp = apply_oltp.discover_scripts(apply_oltp.SQL_DIR)
+    aws = apply_oltp.discover_scripts(apply_oltp.SQL_AWS_DIR)
+
+    apply_oltp.run(oltp, info)
+    with pytest.raises(SystemExit, match="ja possui clientes"):
+        apply_oltp.run(oltp, info)  # a carga nao e idempotente: o runner aborta
+    apply_oltp.run(aws, info, check_seed=False)
+    apply_oltp.run(aws, info, check_seed=False)  # sql/aws/ e idempotente
+
+    with psycopg.connect(**info) as conn:
+        q = conn.execute
+        assert q("SELECT count(*) FROM rds_erp_ecommerce.erp_ov_cabe").fetchone()[0] == 500
+        assert q(
+            "SELECT has_table_privilege('etl_reader', 'rds_erp_ecommerce.erp_ov_cabe', 'SELECT')"
+        ).fetchone()[0]
+        assert q(
+            "SELECT pg_has_role('engenheiro_dados_igor', 'rds_erp_ecommerce_owner', 'MEMBER')"
+        ).fetchone()[0]
+        owner = q("SELECT tableowner FROM pg_tables WHERE tablename = 'erp_ov_cabe'").fetchone()[0]
+        assert owner == "rds_erp_ecommerce_owner"

@@ -94,7 +94,8 @@ def watermark_key(table: str) -> str:
     return f"{WATERMARK_PREFIX}/{table}.json"
 
 
-def bronze_key(table: str, ingestion_date: str, run_id: str) -> str:
+def object_key(table: str, ingestion_date: str, run_id: str) -> str:
+    """Chave relativa do arquivo: a mesma no raw/ e, depois de promovido, no bronze/."""
     return f"{SOURCE_SCHEMA}/{table}/ingestion_date={ingestion_date}/{run_id}.parquet"
 
 
@@ -123,7 +124,7 @@ def extract_table(
     }
     if rows:
         table = rows_to_arrow(columns, rows, run_id, ingested_at)
-        key = bronze_key(source.name, f"{ingested_at:%Y-%m-%d}", run_id)
+        key = object_key(source.name, f"{ingested_at:%Y-%m-%d}", run_id)
         result["bytes"] = s3io.put_parquet(s3, bucket, key, table)
         result["key"] = key
     if source.incremental:

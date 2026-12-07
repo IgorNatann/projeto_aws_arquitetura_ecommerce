@@ -7,7 +7,7 @@ import pyarrow as pa
 import pytest
 from moto import mock_aws
 
-from pipeline import bronze, contracts, db, extractor, oltp_loader, s3io
+from pipeline import bronze, contracts, db, extractor, s3io
 
 LAKE = "lake-test"
 RAW, BRONZE = f"{LAKE}/raw", f"{LAKE}/bronze"
@@ -32,7 +32,7 @@ def raw_table(name: str, rows: list[dict]) -> pa.Table:
 
 
 def land(s3, name: str, table: pa.Table, rows: int | None = None) -> dict:
-    key = extractor.bronze_key(name, "2026-12-05", "run-1")
+    key = extractor.object_key(name, "2026-12-05", "run-1")
     s3io.put_parquet(s3, RAW, key, table)
     return {"key": key, "rows": table.num_rows if rows is None else rows}
 
@@ -104,10 +104,9 @@ def test_unknown_table_is_rejected(s3):
 
 
 @pytest.mark.integration
-def test_real_extraction_passes_the_contract(scratch_database, s3):
-    conn = db.connect(db.settings_from_env(scratch_database))
+def test_real_extraction_passes_the_contract(seeded_database, s3):
+    conn = db.connect(db.settings_from_env(seeded_database))
     try:
-        oltp_loader.load(conn, oltp_loader.discover_scripts(OLTP_SQL), [])
         landed = extractor.run(conn, s3, RAW, "run-1", T1)
     finally:
         conn.close()
