@@ -106,3 +106,15 @@ resource "aws_iam_role_policy_attachment" "github_deploy_admin" {
   role       = aws_iam_role.github_deploy.name
   policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
 }
+
+# Guardrail do Free plan (ADR 0006): nega as acoes que convertem a conta para o
+# plano pago, mesmo com AdministratorAccess. A policy e criada pela CLI
+# (infra/iam/free-plan-guardrail.json) e so e referenciada aqui.
+data "aws_iam_policy" "free_plan_guardrail" {
+  name = "ecom-dp-free-plan-guardrail"
+}
+
+resource "aws_iam_role_policy_attachment" "github_deploy_guardrail" {
+  role       = aws_iam_role.github_deploy.name
+  policy_arn = data.aws_iam_policy.free_plan_guardrail.arn
+}
