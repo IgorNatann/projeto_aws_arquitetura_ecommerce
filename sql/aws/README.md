@@ -9,4 +9,4 @@ Scripts aplicados só no RDS, **depois** de `sql/oltp/`, com `uv run python scri
 
 A senha do `engenheiro-dados-igor` não fica em SQL: `uv run python scripts/rds_admin.py senha --usuario engenheiro-dados-igor` gera, aplica e mostra uma vez. Ele é o usuário do dia a dia no banco; o `root` fica para administração.
 
-Ficam fora de `sql/oltp/` porque dependem do papel `rds_iam`, que não existe no PostgreSQL do Docker. O IP da máquina precisa estar liberado no RDS (`scripts/rds_acesso_ip.py`).
+Ficam fora de `sql/oltp/` porque só fazem sentido no RDS: o `01` depende do papel `rds_iam`, que não existe no PostgreSQL do Docker, e o `02` cria o usuário pessoal do engenheiro. O IP da máquina precisa estar liberado no RDS (`scripts/rds_acesso_ip.py`).

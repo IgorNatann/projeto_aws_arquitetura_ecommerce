@@ -15,7 +15,7 @@ Copiadas sem alteração de [`aws/agent-toolkit-for-aws`](https://github.com/aws
 | Skill | Origem | Uso no projeto |
 |---|---|---|
 | [`aws-step-functions`](aws-step-functions/SKILL.md) | `serverless-skills` | Máquina de estados do pipeline (ASL, Retry/Catch, testes com TestState) |
-| [`debugging-lambda-timeouts`](debugging-lambda-timeouts/SKILL.md) | `serverless-skills` | Timeouts das Lambdas Extractor, Silver e Gold (VPC, memória, dependências) |
+| [`debugging-lambda-timeouts`](debugging-lambda-timeouts/SKILL.md) | `serverless-skills` | Timeouts das Lambdas Extractor, Bronze, Silver e Gold (VPC, memória, dependências) |
 | [`querying-data-lake`](querying-data-lake/SKILL.md) | `analytics-skills` | Consultas no Athena sobre as tabelas Silver e Gold |
 | [`exploring-data-catalog`](exploring-data-catalog/SKILL.md) | `analytics-skills` | Inventário dos databases e tabelas do Glue Data Catalog |
 
