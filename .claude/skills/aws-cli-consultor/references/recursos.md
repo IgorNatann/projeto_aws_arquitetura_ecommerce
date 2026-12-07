@@ -17,7 +17,7 @@ Prefixo: `ecom-dp-dev` (`var.project` + `var.environment`). Região: `us-east-2`
 | Tópico SNS | `ecom-dp-dev-alerts` | `alerts_topic_arn` |
 | Dashboard | `ecom-dp-dev` | `dashboard_url` |
 | Budget | `ecom-dp-dev-mensal` (padrão USD 10) | — |
-| RDS | `database-erp-postgres-rds-pipeline`, PostgreSQL 18 `db.t4g.micro`, público com allowlist de IP | `rds_address`, `rds_security_group_id` |
+| RDS | `database-erp-postgres-rds-pipeline`, PostgreSQL 18 `db.t4g.micro`, público com allowlist de IP; schema `rds_erp_ecommerce` no banco `postgres` | `rds_address`, `rds_security_group_id` |
 | Acesso à conta | Usuário `engenheiro-dados-igor`, grupo `data_aws_retail_rds`, policy `ecom-dp-free-plan-guardrail` | — (CLI, ADR 0006) |
 | Bucket do state | `ecom-dp-tfstate-<conta>-us-east-2` (não mexer) | output do `infra/bootstrap` |
 | Roles do CI | `ecom-dp-github-plan`, `ecom-dp-github-deploy` | output do `infra/bootstrap` |

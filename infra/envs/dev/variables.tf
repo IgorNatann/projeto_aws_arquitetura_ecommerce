@@ -69,7 +69,7 @@ variable "rds_deletion_protection" {
 variable "oltp_database_name" {
   description = "Banco do RDS onde esta o schema rds_erp_ecommerce (lido pelo Extractor)."
   type        = string
-  default     = "ecommerce"
+  default     = "postgres"
 }
 
 variable "data_lake_bucket" {

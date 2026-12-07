@@ -2,7 +2,7 @@
 alert_email        = "voce@example.com"
 monthly_budget_usd = 10
 
-# Banco do RDS onde o schema rds_erp_ecommerce foi carregado (apply_oltp.py):
-# oltp_database_name = "ecommerce"
+# Banco do RDS onde esta o schema rds_erp_ecommerce (padrao: postgres):
+# oltp_database_name = "postgres"
 
 # pipeline_schedule_enabled = true

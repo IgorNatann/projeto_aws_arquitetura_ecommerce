@@ -12,7 +12,7 @@ Enquanto isso, a conta já tinha, criados pelo console:
 
 | Recurso | Configuração real |
 |---|---|
-| RDS `database-erp-postgres-rds-pipeline` | PostgreSQL 18.3, `db.t4g.micro`, 20 GB gp2, criptografado, **público** na VPC padrão, usuário mestre `root`, autoescala de disco até 1000 GB, sem proteção contra exclusão |
+| RDS `database-erp-postgres-rds-pipeline` | PostgreSQL 18.3, `db.t4g.micro`, 20 GB gp2, criptografado, **público** na VPC padrão, usuário mestre `root`, sem banco inicial (o schema `rds_erp_ecommerce` está no banco `postgres`), autoescala de disco até 1000 GB, sem proteção contra exclusão |
 | Security group `database-erp-postgres-rds-pipeline` | Porta 5432 liberada só para o IP de casa. O RDS também estava no SG `default` da VPC. |
 | Bucket `amnz-s3-datalake-ecommerce` | Privado, SSE-S3, sem versionamento, com as pastas `raw/`, `bronze/`, `silver/` e `gold/` |
 
