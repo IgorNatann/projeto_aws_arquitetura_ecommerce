@@ -1,13 +1,6 @@
-# Terraform
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfvars
-!*.tfvars.example
-crash.log
-# Configuracao do backend (contem o ID da conta); o modelo e backend.hcl.example
-backend.hcl
-.terraform.lock.hcl.bak
+# SAM
+.aws-sam/
+samconfig.toml
 
 # Python
 __pycache__/
@@ -46,5 +39,3 @@ Thumbs.db
 
 # uv
 .venv/
-# Lock de provider so nos ambientes/bootstrap; modulos herdam do chamador
-infra/modules/**/.terraform.lock.hcl

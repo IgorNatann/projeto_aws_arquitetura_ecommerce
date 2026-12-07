@@ -1,7 +1,0 @@
-# Copie para backend.hcl (ignorado pelo git) com o bucket criado pelo bootstrap:
-#   terraform -chdir=infra/bootstrap output -raw backend_hcl > infra/envs/dev/backend.hcl
-bucket       = "ecom-dp-tfstate-<account-id>-us-east-2"
-key          = "envs/dev/terraform.tfstate"
-region       = "us-east-2"
-encrypt      = true
-use_lockfile = true

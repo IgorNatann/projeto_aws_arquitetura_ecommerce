@@ -1,8 +1,0 @@
-# Copie para terraform.tfvars (ignorado pelo git) e ajuste.
-alert_email        = "voce@example.com"
-monthly_budget_usd = 10
-
-# Banco do RDS onde esta o schema rds_erp_ecommerce (padrao: postgres):
-# oltp_database_name = "postgres"
-
-# pipeline_schedule_enabled = true
