@@ -1,18 +1,50 @@
 # Infraestrutura (Terraform)
 
-Toda a infraestrutura da plataforma é código ([ADR 0001](../docs/adr/0001-terraform-como-iac.md)). Nada é criado à mão no console.
+Toda a infraestrutura da plataforma é código ([ADR 0001](../docs/adr/0001-terraform-como-iac.md)). O RDS e o bucket do data lake foram criados no console antes do Terraform e são **adotados por import**, sem recriação ([ADR 0007](../docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)).
 
 ```
 infra/
-├── bootstrap/     # bucket do state remoto (state local, aplicado uma única vez)
+├── bootstrap/     # bucket do state remoto e roles OIDC do GitHub (state local, aplicado uma única vez)
+├── iam/           # guardrail do Free plan (policy aplicada pela CLI, ADR 0006)
 ├── modules/       # módulos reutilizáveis
 └── envs/dev/      # ambiente dev: compõe os módulos (state remoto em S3)
 ```
 
+> **Free plan:** a conta nunca pode ser convertida para o plano pago. Nada aqui usa AWS Organizations, IAM Identity Center, Control Tower ou serviços fora do Free plan ([ADR 0006](../docs/adr/0006-conta-free-plan-e-acesso-iam.md), [`CLAUDE.md`](../CLAUDE.md)).
+
 ## Pré-requisitos
 
 - Terraform >= 1.10 (lockfile nativo do S3) e TFLint: `winget install Hashicorp.Terraform TerraformLinters.tflint`
-- Credenciais da AWS no shell (por exemplo `aws configure sso` e `$env:AWS_PROFILE = "<perfil>"`). Nunca versione chaves.
+- AWS CLI >= 2.32 (`winget install --id Amazon.AWSCLI -e`) e login com o usuário IAM da seção abaixo (`aws login`). Nunca versione chaves.
+
+## Acesso à conta
+
+O acesso é pelo usuário IAM `engenheiro-dados-igor`, no grupo `data_aws_retail_rds` (`AdministratorAccess` + guardrail `ecom-dp-free-plan-guardrail`). Ele não tem access key: CLI, Terraform e SDKs usam `aws login`, com credenciais temporárias de até 12 h. Foram criados uma vez pela CLI, com o root:
+
+```powershell
+aws accessanalyzer validate-policy --policy-type IDENTITY_POLICY --policy-document file://infra/iam/free-plan-guardrail.json
+$conta = aws sts get-caller-identity --query Account --output text
+aws iam create-policy --policy-name ecom-dp-free-plan-guardrail --policy-document file://infra/iam/free-plan-guardrail.json
+aws iam create-group --group-name data_aws_retail_rds
+aws iam attach-group-policy --group-name data_aws_retail_rds --policy-arn arn:aws:iam::aws:policy/AdministratorAccess
+aws iam attach-group-policy --group-name data_aws_retail_rds --policy-arn "arn:aws:iam::${conta}:policy/ecom-dp-free-plan-guardrail"
+aws iam create-user --user-name engenheiro-dados-igor
+aws iam add-user-to-group --group-name data_aws_retail_rds --user-name engenheiro-dados-igor
+```
+
+No console, uma vez (com o root): **IAM > Users > engenheiro-dados-igor > Security credentials**, *Enable console access* (senha) e *Assign MFA device*. Em cada máquina:
+
+```powershell
+aws logout                            # se houver sessão do root
+aws login                             # abre o navegador: entre como engenheiro-dados-igor
+aws sts get-caller-identity           # deve mostrar :user/engenheiro-dados-igor
+```
+
+Para conferir o guardrail:
+
+```powershell
+aws iam simulate-principal-policy --policy-source-arn "arn:aws:iam::${conta}:user/engenheiro-dados-igor" --action-names organizations:CreateOrganization freetier:UpgradeAccountPlan --query "EvaluationResults[].[EvalActionName,EvalDecision]" --output table
+```
 
 ## 1. Bootstrap do state (uma vez por conta)
 
@@ -36,13 +68,26 @@ terraform -chdir=infra/envs/dev plan
 terraform -chdir=infra/envs/dev apply
 ```
 
+O primeiro `plan` importa o RDS, o security group dele e o bucket ([`imports.tf`](envs/dev/imports.tf)). Confira que ele mostra `3 to import` e **0 to destroy**, sem nenhum `must be replaced`. As mudanças esperadas nos recursos importados, todas em place e sem reboot, são:
+
+| Recurso | Mudança | Por quê |
+|---|---|---|
+| RDS | `max_allocated_storage` 1000 → 0 | Autoescala de disco sairia do Free plan |
+| RDS | `deletion_protection` e snapshot final | O banco guarda os dados do projeto |
+| RDS | `iam_database_authentication_enabled` | Extractor entra sem senha |
+| RDS | Sai do SG `default` da VPC | Menor privilégio: fica só o SG dedicado |
+| RDS, SG e bucket | Tags `Project`, `Environment`, `ManagedBy` | `default_tags` do provider |
+
+Depois do primeiro `apply`, os blocos de `imports.tf` viram no-op e podem ser removidos.
+
 ## Recursos do ambiente dev
 
 | Arquivo | Recursos | Custo |
 |---|---|---|
-| `source.tf` | VPC privada (2 AZs, sem IGW/NAT), S3 Gateway Endpoint, Interface Endpoint do Secrets Manager, RDS PostgreSQL 16 `db.t4g.micro`, Lambda `oltp-loader` | RDS e endpoint cobram por hora |
-| `package.tf` | Zip único com `src/pipeline`, `sql/oltp`, `sql/aws` e a CA do RDS (`.build/`, ignorado) | — |
-| `data_lake.tf` | Buckets `bronze`, `silver`, `gold` e `athena-results` (privados, SSE-S3, só HTTPS, lifecycle) e databases `silver`/`gold` no Glue | Por uso (centavos) |
+| `source.tf` | RDS PostgreSQL 18 `db.t4g.micro` existente (importado) e seu security group; na VPC padrão, S3 Gateway Endpoint e o SG das Lambdas (sem NAT, sem Interface Endpoint) | RDS e IPv4 público cobram por hora |
+| `imports.tf` | Adoção do RDS, do SG e do bucket criados no console | — |
+| `package.tf` | Zip único com `src/pipeline` e a CA do RDS (`.build/`, ignorado) | — |
+| `data_lake.tf` | Bucket existente `amnz-s3-datalake-ecommerce` (privado, SSE-S3, só HTTPS, lifecycle por prefixo) e databases `silver`/`gold` no Glue | Por uso (centavos) |
 | `extractor.tf`, `silver.tf`, `gold.tf` | Lambdas do pipeline (arm64, layer AWS SDK for pandas), cada uma com a sua role | Por invocação (Free Tier) |
 | `orchestration.tf` | Step Functions `ecom-dp-dev-pipeline`, EventBridge Scheduler (desligado por padrão) e tópico SNS de alertas | Por transição (Free Tier) |
 | `observability.tf` | Alarmes (erros das Lambdas, falhas do Step Functions, Data Quality), assinatura de e-mail no SNS, dashboard e budget mensal ([detalhes](../docs/observabilidade.md)) | Alarmes e dashboard no Free Tier |
@@ -51,9 +96,9 @@ terraform -chdir=infra/envs/dev apply
 ### Pipeline
 
 ```
-Extrair ──► Silver ──► AvaliarDataQuality ──► Gold ──► Sucesso
-   │           │              │ FAIL            │
-   └───────────┴──► NotificarFalha (SNS) ──► Falha
+Extrair ──► PromoverBronze ──► Silver ──► AvaliarDataQuality ──► Gold ──► Sucesso
+   │              │              │              │ FAIL            │
+   └──────────────┴──────────────┴──► NotificarFalha (SNS) ──► Falha
                               └──► NotificarFalhaDQ (SNS) ──► FalhaDataQuality
 ```
 
@@ -64,49 +109,77 @@ $sm = terraform -chdir=infra/envs/dev output -raw state_machine_arn
 aws stepfunctions start-execution --state-machine-arn $sm
 ```
 
-O agendamento diário (`cron(0 6 * * ? *)`, horário de Brasília) começa desligado porque o RDS só existe durante as sessões. Para ligar: `-var pipeline_schedule_enabled=true`.
+O agendamento diário (`cron(0 6 * * ? *)`, horário de Brasília) começa desligado porque o RDS pode estar parado para poupar créditos. Para ligar: `-var pipeline_schedule_enabled=true`.
 
 ### Data lake
 
-| Bucket | Versionamento | Lifecycle |
+Bucket único `amnz-s3-datalake-ecommerce`, sem versionamento (as camadas são reconstruíveis a partir do RDS) e com `prevent_destroy`. As Lambdas recebem o local de cada camada como `bucket/prefixo`.
+
+| Prefixo | Conteúdo | Lifecycle |
 |---|---|---|
-| `ecom-dp-dev-bronze-<conta>` | Sim (versões antigas expiram em 30 dias) | Multipart incompleto: 7 dias |
-| `ecom-dp-dev-silver-<conta>` | Sim (7 dias) | `_quarantine/` expira em 90 dias |
-| `ecom-dp-dev-gold-<conta>` | Sim (7 dias) | — |
-| `ecom-dp-dev-athena-results-<conta>` | Não | Objetos expiram em 7 dias |
+| `raw/` | Zona de pouso: `rds_erp_ecommerce/` (Parquet) e `_control/` (watermarks). Só Extractor e Bronze leem ou escrevem; ninguém apaga ([ADR 0008](../docs/adr/0008-zona-de-pouso-raw.md)) | `rds_erp_ecommerce/` expira em 90 dias |
+| `bronze/` | Cópia validada do `raw/` (`rds_erp_ecommerce/`) | — |
+| `silver/` | Tabelas limpas, `_quarantine/` e relatórios de DQ | `_quarantine/` expira em 90 dias |
+| `gold/` | Fatos e dimensões | — |
+| `athena-results/` | Resultados do Athena | Expira em 7 dias |
+
+Multipart incompleto é abortado em 7 dias no bucket todo.
 
 Não há transição para S3 Standard-IA: os arquivos têm poucos kB, abaixo do mínimo cobrado por objeto no IA (128 kB).
 
 ### Menor privilégio
 
-Cada Lambda tem a sua própria role (módulo `lambda_function`), com escrita só no seu log group e apenas o acesso abaixo:
+Cada Lambda tem a sua própria role (módulo `lambda_function`), com escrita só no seu log group e apenas o acesso abaixo. As camadas dividem o bucket, então o isolamento é por prefixo:
 
 | Função | Fonte | Escreve em | Outros |
 |---|---|---|---|
-| `oltp-loader` | RDS como usuário mestre | — | `secretsmanager:GetSecretValue` só no segredo mestre do RDS |
-| `extractor` | RDS como `etl_reader` (`rds-db:connect`) | Bronze (`rds_erp_ecommerce/` e `_control/`) | — |
-| `silver` | Bronze (leitura) | Silver | — |
-| `gold` | Silver (leitura) | Gold | — |
+| `extractor` (na VPC) | RDS como `etl_reader` (`rds-db:connect`) | `raw/rds_erp_ecommerce/` e `raw/_control/` | `ListBucket` sem condição (404 do watermark) |
+| `bronze` | `raw/rds_erp_ecommerce/` (leitura por chave) | `bronze/rds_erp_ecommerce/` | — |
+| `silver` | `bronze/rds_erp_ecommerce/` (leitura) | `silver/` | `ListBucket` só em `bronze/rds_erp_ecommerce/*` e `silver/*` |
+| `gold` | Tabelas de `silver/` (leitura) | `gold/` | `ListBucket` só em `silver/*` |
 
-Rede e credenciais: [ADR 0004](../docs/adr/0004-rede-e-credenciais-do-rds.md).
+Além das roles, a bucket policy nega `raw/*` a qualquer principal que não seja o Extractor, a Bronze ou o root, e nega apagar os arquivos de pouso ([ADR 0008](../docs/adr/0008-zona-de-pouso-raw.md)). Rede e credenciais: [ADR 0007](../docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md).
+
+### Acesso ao RDS da máquina de desenvolvimento
+
+O RDS é público, mas o security group só libera a 5432 para o SG das Lambdas e para IPs `/32` com a descrição `admin:<nome>`. Essas regras ficam fora do Terraform (o IP muda e o CI não pode apagá-las) e são geridas pelo script:
+
+```powershell
+uv run python scripts/rds_acesso_ip.py --listar
+uv run python scripts/rds_acesso_ip.py --nome trabalho            # libera o IP público atual
+uv run python scripts/rds_acesso_ip.py --nome casa --ip <ip>      # IP de outra máquina
+uv run python scripts/rds_acesso_ip.py --nome trabalho --revogar  # remove
+```
+
+Rodar de novo com o mesmo `--nome` troca o IP antigo pelo novo.
 
 ### Carga do OLTP no RDS
 
-O RDS é privado; a carga roda numa Lambda dentro da VPC, com os mesmos scripts do Docker:
+Com o IP liberado e o `.env` apontando para o RDS (`PGHOST` = output `rds_address`, `PGUSER=root`):
 
 ```powershell
-aws lambda invoke --function-name ecom-dp-dev-oltp-loader out.json; Get-Content out.json
+uv run python scripts/apply_oltp.py          # sql/oltp/: schema e carga (aborta se já houver dados)
+uv run python scripts/apply_oltp.py --aws    # sql/aws/: usuário etl_reader do Extractor (idempotente)
 ```
 
-A primeira invocação aplica `sql/oltp/` e `sql/aws/` (usuário `etl_reader` do Extractor); as seguintes só reaplicam `sql/aws/`. Depois da carga, o Interface Endpoint do Secrets Manager pode ser desligado com `-var enable_secretsmanager_endpoint=false`.
+O banco do `.env` (`PGDATABASE`) precisa ser o mesmo de `oltp_database_name` (padrão `ecommerce`). Para descobrir em qual banco o schema foi carregado, conecte com `PGDATABASE=postgres` (sempre existe) e rode `uv run python scripts/rds_admin.py bancos`.
+
+O `--aws` aplica todo o `sql/aws/`: o `etl_reader` do Extractor e o usuário `engenheiro_dados_igor`, com acesso total ao schema do projeto ([`sql/aws/README.md`](../sql/aws/README.md)). A senha dele é gerada à parte e mostrada uma única vez:
+
+```powershell
+uv run python scripts/rds_admin.py senha --usuario engenheiro_dados_igor
+```
 
 ### Fim da sessão
 
-O RDS cobra por hora. Para destruir tudo (o bucket do state fica, pois está em `infra/bootstrap`):
+O RDS guarda os dados do projeto e tem proteção contra exclusão, então não é destruído entre as sessões. Para poupar créditos, pare a instância (a AWS religa sozinha depois de 7 dias):
 
 ```powershell
-terraform -chdir=infra/envs/dev destroy
+aws rds stop-db-instance --db-instance-identifier database-erp-postgres-rds-pipeline
+aws rds start-db-instance --db-instance-identifier database-erp-postgres-rds-pipeline
 ```
+
+O resto do ambiente cobra por uso. Um `terraform destroy` remove Lambdas, Step Functions, alarmes e endpoint, mas falha no RDS (proteção) e no bucket (`prevent_destroy`), de propósito.
 
 ## CI/CD com OIDC
 
@@ -115,9 +188,11 @@ O `infra/bootstrap` também cria o provedor OIDC do GitHub e duas roles, sem nen
 | Role | Quem assume | Permissões |
 |---|---|---|
 | `ecom-dp-github-plan` | Pull requests e a `main` deste repositório | `ReadOnlyAccess` + leitura e escrita do state (lockfile) |
-| `ecom-dp-github-deploy` | Só jobs no environment `dev` do GitHub | `AdministratorAccess`, contido pela trust policy, pela aprovação manual do environment e pela sessão de 1 hora |
+| `ecom-dp-github-deploy` | Só jobs no environment `dev` do GitHub | `AdministratorAccess` + guardrail do Free plan, contido pela trust policy, pela aprovação manual do environment e pela sessão de 1 hora |
 
 O workflow [`terraform.yml`](../.github/workflows/terraform.yml) roda `plan` em todo PR que toca `infra/`, `src/` ou `sql/` (resultado no resumo do job) e, sob demanda (*Run workflow*), `plan`, `apply` ou `destroy`. O `apply` também cria as views do Athena.
+
+O bootstrap anexa a policy `ecom-dp-free-plan-guardrail` à role de deploy, então ela precisa existir antes (seção [Acesso à conta](#acesso-à-conta)).
 
 Configuração no GitHub, com os valores dos outputs do bootstrap:
 
