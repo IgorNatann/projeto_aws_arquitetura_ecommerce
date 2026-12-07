@@ -13,7 +13,7 @@ Os log groups são criados pelo Terraform, então as Lambdas não precisam de `l
 
 ## Métricas próprias
 
-A Silver e a Gold publicam métricas no namespace `EcomDataPlatform` por Embedded Metric Format: uma linha JSON no log vira métrica, sem chamada de API (ver [Data Quality](data-quality.md)).
+A Bronze, a Silver e a Gold publicam métricas no namespace `EcomDataPlatform` por Embedded Metric Format: uma linha JSON no log vira métrica, sem chamada de API. A Bronze publica `ContractViolations` (arquivos do `raw/` fora do contrato, [ADR 0008](adr/0008-zona-de-pouso-raw.md)) e `RowsPromoted` por tabela. A Silver e a Gold publicam as métricas de [Data Quality](data-quality.md).
 
 ## Alarmes
 
@@ -21,7 +21,7 @@ Todos notificam o tópico SNS `ecom-dp-dev-alerts`.
 
 | Alarme | Condição |
 |---|---|
-| `<função>-errors` (4) | `Errors >= 1` em 5 minutos em qualquer Lambda (avisa também quando volta ao normal) |
+| `<função>-errors` (4: extractor, bronze, silver, gold) | `Errors >= 1` em 5 minutos em qualquer Lambda (avisa também quando volta ao normal). Uma violação de contrato na Bronze cai aqui, porque a função falha de propósito. |
 | `ecom-dp-dev-pipeline-executionsfailed`, `-executionstimedout`, `-executionsaborted` | Qualquer execução do Step Functions nesses estados |
 | `ecom-dp-dev-data-quality-failed` | Métrica `DQFailed` da Silver = 1 (quarentena acima do limite) |
 
