@@ -3,6 +3,8 @@
 -- (datas em formatos mistos, canal/pagamento com grafias variadas, pedidos sem
 -- pagamento e itens sem produto) para exercitar a camada Silver.
 -- Apenas cria a funcao; a execucao esta em 06_seed_pedidos.sql.
+-- O search_path fica fixo na funcao (SET no fim): os nomes das tabelas no corpo
+-- resolvem sempre no schema do projeto, seja qual for a sessao que chama.
 SET search_path TO rds_erp_ecommerce;
 
 CREATE OR REPLACE FUNCTION gerar_dados_pedidos()
@@ -240,4 +242,5 @@ BEGIN
         END IF;
     END LOOP;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+SET search_path = rds_erp_ecommerce;

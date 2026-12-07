@@ -58,7 +58,7 @@ A função `gerar_dados_pedidos()` usa `random()` sem semente, então cada carga
 - **Volume pequeno:** o banco inteiro cabe em memória de uma Lambda com folga. Uma carga completa a cada execução seria viável; a extração incremental por watermark é uma decisão de **arquitetura e de boas práticas**, e não uma necessidade de volume.
 - **Arquivos Parquet pequenos:** com este volume, cada partição gerada terá poucos kB. Vale particionar por data de ingestão e não por data do pedido, para evitar milhares de arquivos minúsculos. Isso será decidido na Fase 3.
 - **Custo do Athena:** consultas varrem kB a poucos MB, o que fica muito abaixo do mínimo cobrado por consulta (10 MB). O limite de bytes por consulta no workgroup é uma proteção contra crescimento futuro.
-- **Testes de escala:** para exercitar o pipeline com mais volume, a função pode ser chamada várias vezes (`SELECT gerar_dados_pedidos();`). Cada chamada adiciona 500 pedidos e ~2.800 linhas de itens e pagamentos. Se isso virar um requisito, vale parametrizar a quantidade de pedidos.
+- **Testes de escala:** para exercitar o pipeline com mais volume, a função pode ser chamada várias vezes (`SELECT rds_erp_ecommerce.gerar_dados_pedidos();`). Cada chamada adiciona 500 pedidos e ~2.800 linhas de itens e pagamentos. Se isso virar um requisito, vale parametrizar a quantidade de pedidos.
 
 ## Como reproduzir a medição
 
