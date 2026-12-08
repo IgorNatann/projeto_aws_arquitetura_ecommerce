@@ -18,7 +18,7 @@ O código deve ser limpo, reaproveitável, performático e bem estruturado. **As
 | [`infra/sam/template.yaml`](../infra/sam/template.yaml) e [`infra/sam/lambda_extract/`](../infra/sam/lambda_extract/) | Padrão da stack e da Lambda de extração |
 | [`sql/athena/bronze/`](../sql/athena/bronze/) | Padrão das DDLs no Athena |
 
-O `src/pipeline/silver.py` é do desenho anterior (lia Parquet do Bronze e gravava quarentena). Use-o como referência, **não** como base: esta Silver substitui aquele desenho.
+O `src/pipeline/silver.py` do desenho anterior (lia Parquet do Bronze e gravava quarentena) foi substituído pela implementação deste prompt ([ADR 0011](../docs/adr/0011-silver-dirigida-por-configuracao.md)); o anterior está no histórico do git (tag `v0.3.2`).
 
 ## 3. Contexto
 

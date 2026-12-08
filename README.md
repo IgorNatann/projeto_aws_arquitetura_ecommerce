@@ -56,7 +56,7 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 | Extração ✅ | Lambda `lambda_extract_bronze` (VPC padrão) | Lê o RDS com as credenciais do Secrets Manager e grava um CSV por tabela, sem transformação |
 | Pouso (raw) ⏸ | S3 `amnz-s3-datalake-ecommerce/raw/` | Suspenso: isolado na bucket policy, com promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) |
 | Bronze ✅ | S3 `…/bronze/` | Destino atual da Lambda de extração: dados brutos em CSV, `s3:PutObject` só em `bronze/*` |
-| Silver | Lambda Silver + S3 `…/silver/` | Limpeza, tipagem, deduplicação e validações de Data Quality |
+| Silver | Lambda Silver + S3 `…/silver/` | Limpeza, tipagem, deduplicação, flags de negócio e log de qualidade, com regras em configuração e carga incremental ([ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)) |
 | Gold | Lambda Gold + S3 `…/gold/` | Modelo OLAP (fatos e dimensões) pronto para análise |
 | Consumo | Athena | Consultas SQL sobre a camada Gold |
 | Orquestração | Step Functions | Encadeia as etapas do pipeline, com retries e tratamento de falhas |
@@ -70,7 +70,7 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 - **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
 - **Ambiente local:** Docker e Docker Compose (OLTP simulado em PostgreSQL 18, a mesma versão do RDS)
 - **Lambda de extração (`infra/sam/lambda_extract/`):** `psycopg2-binary` 2.9.10 (driver PostgreSQL, empacotado pelo `sam build` via `requirements.txt`), `boto3` (já vem no runtime Python 3.12 da Lambda: S3 e Secrets Manager) e as bibliotecas padrão `csv`, `io`, `json` e `logging`. Lê as credenciais do banco no Secrets Manager e grava CSV no S3.
-- **Formato de dados (pipeline em `src/pipeline/`):** Parquet (pyarrow; pandas, pyarrow e pg8000 vêm da layer gerenciada AWS SDK for pandas)
+- **Lambda Silver (`src/pipeline/silver.py` + `silver_config.py`):** pandas e pyarrow da layer gerenciada AWS SDK for pandas 3.18.0; grava Parquet (snappy) particionado por `year`/`month`
 - **Qualidade e CI:** pre-commit (ruff, sqlfluff, gitleaks, Conventional Commits) e GitHub Actions; pytest
 
 ## Decisões de arquitetura
@@ -85,6 +85,8 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 | [0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md) | Adoção do RDS e do bucket criados no console |
 | [0008](docs/adr/0008-zona-de-pouso-raw.md) | Zona de pouso `raw/` isolada e promoção por contrato (suspensa pela 0009) |
 | [0009](docs/adr/0009-sam-no-lugar-do-terraform.md) | AWS SAM no lugar do Terraform |
+| [0010](docs/adr/0010-protecoes-e-pausa-do-rds.md) | Proteções do RDS pela CLI e pausa diária |
+| [0011](docs/adr/0011-silver-dirigida-por-configuracao.md) | Silver dirigida por configuração, incremental e com log de qualidade |
 
 Índice completo, com as decisões substituídas: [`docs/adr/`](docs/adr/README.md).
 
@@ -133,10 +135,11 @@ O runner executa tudo numa única transação e aborta se o banco já tiver sido
 **Andamento atual:**
 - **Primeiro deploy concluído (07/12/2026).** A stack `ecom-dp-extract` (Lambda e role, via SAM) leu o RDS e gravou 5 CSVs no `bronze/`, conferidos no S3. O RDS, o bucket, o segredo e o Interface Endpoint do Secrets Manager já existiam e ficam fora da stack.
 - **Troca para SAM:** o Terraform foi removido (a tag `pre-sam` guarda o estado anterior) e a infraestrutura é o `infra/sam/template.yaml` ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
-- **Código sem infraestrutura:** extração incremental, promoção por contrato, Silver com Data Quality, Gold em star schema, orquestração, views do Athena sobre a Gold e observabilidade foram validados localmente (moto, OLTP no Docker e DuckDB), mas ainda não estão no template.
+- **Silver (08/12/2026):** a Lambda `lambda_silver`, dirigida por configuração ([ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)), está no template e foi testada localmente (moto e OLTP no Docker). O database `silver` vem das DDLs em `sql/athena/silver/`. Falta o deploy ([#9](../../issues/9)).
+- **Código sem infraestrutura:** extração incremental, Gold em star schema, orquestração, views do Athena sobre a Gold e observabilidade foram validados localmente (moto, OLTP no Docker e DuckDB), mas ainda não estão no template.
 - **Bronze consultável (08/12/2026):** 5 tabelas externas no database `bronze` do Glue, criadas por DDL no Athena (`sql/athena/bronze/`). O **Glue Crawler está bloqueado na conta** (`CreateCrawler` retorna *Account is denied access*, também para o root), então o catálogo é mantido por DDL. Cada execução da Lambda grava arquivos novos e a tabela lê todos, de modo que reextrair duplica as linhas até a Silver deduplicar (hoje 3 execuções, 3× as linhas).
 - **Custo medido:** US$ 2,26 de uso bruto de 01 a 07/12, todo coberto por créditos; sobram US$ 157,56 ([detalhes](#custos)).
-- **Falta:** o acesso do dia a dia sem o `root` ([#37](../../issues/37)), a retenção do log group e um alerta de orçamento, e levar Silver e Gold para o template.
+- **Falta:** o acesso do dia a dia sem o `root` ([#37](../../issues/37)), a retenção do log group e um alerta de orçamento, o deploy da Silver ([#9](../../issues/9)) e levar a Gold para o template ([#10](../../issues/10)).
 
 Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta aplicar na AWS · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
@@ -152,7 +155,7 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 1 – Fonte | RDS PostgreSQL existente (fora da stack), allowlist de IP e carga por `apply_oltp.py` ([ADR 0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)) | ✅ | [#6](../../issues/6) |
 | 2 – Data lake | Bucket existente (uma pasta por camada), IAM de menor privilégio por prefixo e database `bronze` no Glue com 5 tabelas ✅; tabelas Silver e Gold ☁️ | 🔄 | [#7](../../issues/7) |
 | 3 – Extractor | Lambda RDS → `bronze/` (CSV, extração completa) implantada via SAM e validada no S3 ✅. Extração incremental ([ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)) e promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md), suspensa) seguem só como código ☁️ | ✅ | [#8](../../issues/8) |
-| 4 – Silver | Limpeza e Data Quality ([regras](docs/data-quality.md)) | ☁️ | [#9](../../issues/9) |
+| 4 – Silver | Lambda Silver dirigida por configuração no template, com log de qualidade ([regras](docs/data-quality.md), [ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)); falta o deploy | 🔄 | [#9](../../issues/9) |
 | 5 – Gold | Modelo dimensional (OLAP, [star schema](docs/modelo-dimensional.md)) | ☁️ | [#10](../../issues/10) |
 | 6 – Orquestração | Step Functions e agendamento | ☁️ | [#11](../../issues/11) |
 | 7 – Consumo | Consulta à Bronze no Athena ✅ (DDLs em [`sql/athena/bronze/`](sql/athena/bronze/)); views e [consultas de exemplo](docs/queries/README.md) sobre a Gold ☁️ | 🔄 | [#12](../../issues/12) |
@@ -223,13 +226,13 @@ Estimativa com preço de lista e 730 horas por mês, mantendo tudo ligado:
 ├── img/            # diagrama original do curso
 ├── sql/oltp/       # scripts de criação e carga do banco de origem (RDS PostgreSQL)
 ├── sql/aws/        # SQL só do RDS (usuários do Extractor e do engenheiro de dados)
-├── sql/athena/     # views do Athena
+├── sql/athena/     # DDLs do Athena (bronze/, silver/) e views
 ├── docker/oltp/    # imagem do OLTP local (Postgres + schema e carga embutidos)
 ├── compose.yaml    # sobe o OLTP local com um comando
 ├── docs/           # ADRs, Data Quality, modelo dimensional, observabilidade, consultas, volumetria
 ├── infra/sam/      # template.yaml (SAM) e lambda_extract/ (RDS -> S3, psycopg2 + boto3)
 ├── iam/            # guardrail do Free plan (policy IAM)
-├── src/pipeline/   # código das Lambdas (um pacote, um handler por função) e contratos de dados
+├── src/pipeline/   # Lambda Silver (silver.py + silver_config.py), limpeza, contratos e a Gold antiga (#10)
 ├── tests/          # testes automatizados (pytest)
 └── scripts/        # apply_oltp.py (carga), rds_acesso_ip.py (IP no RDS), rds_admin.py (bancos e senhas), athena_views.py
 ```
