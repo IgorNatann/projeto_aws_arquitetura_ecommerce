@@ -167,6 +167,8 @@ O runner executa tudo numa única transação e aborta se o banco já tiver sido
   - a retenção do log group da extração e um alerta de orçamento ([#13](../../issues/13));
   - levar a Gold para o template ([#10](../../issues/10)).
 
+**Melhorias de arquitetura** identificadas na retrospectiva de 08/12 (autenticação IAM do RDS, Gold em SQL no Athena, Iceberg, orquestração e outras): [`docs/melhorias-futuras.md`](docs/melhorias-futuras.md).
+
 Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta aplicar na AWS · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
 | Fase | Item | Status | Issue |

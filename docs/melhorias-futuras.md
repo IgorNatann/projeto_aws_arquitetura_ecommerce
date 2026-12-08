@@ -1,0 +1,127 @@
+# Melhorias futuras
+
+Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/12/2026, depois da Silver (`v0.4.0`). Cada item diz o que existe hoje, o que mudar, o ganho e o custo da mudança.
+
+**Como usar este documento:**
+- quando um item for decidido, ele vira uma issue e, se mudar a arquitetura, um ADR. Aqui fica só o link;
+- quando um item for concluído, marque ✅ e aponte o PR;
+- item novo entra com o mesmo formato.
+
+**Regra que vale para todos:** antes de adotar um serviço novo, confira a [lista do Free plan](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html) ([ADR 0006](adr/0006-conta-free-plan-e-acesso-iam.md)). O que cobra por hora consome créditos: avise o custo antes de criar.
+
+## Resumo
+
+| # | Melhoria | Ganho principal | Prioridade | Status | Issue |
+|---|---|---|---|---|---|
+| 1 | Alerta de orçamento e alarmes | Evita surpresa com os créditos | Alta | ⬜ | [#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13) |
+| 2 | Autenticação IAM do RDS no lugar do Secrets Manager | Elimina o Interface Endpoint (~US$ 22 por mês) e a senha guardada | Alta | ⬜ | [#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46), [#37](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/37) |
+| 3 | Acesso do dia a dia sem o root | Segurança e uma prática demonstrável | Alta | ⬜ | [#37](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/37) |
+| 4 | Gold em SQL no Athena | Menos código, e só paga o que lê | Média | ⬜ | [#10](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/10) |
+| 5 | Silver em tabelas Apache Iceberg | Upsert, atomicidade e histórico nativos | Média | ⬜ | — |
+| 6 | Orquestração começando por um agendamento simples | Pipeline automático com o mínimo de peças | Média | ⬜ | [#11](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/11) |
+| 7 | Extração incremental, sem perder as exclusões | Menos volume no Bronze | Baixa | ⬜ | [#8](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/8) |
+| 8 | Pendências menores (diagrama, retenção de log, nomes) | Documentação fiel ao que está implantado | Baixa | ⬜ | — |
+
+## 1. Alerta de orçamento e alarmes
+
+- **Hoje:** não há AWS Budget nem alarme. Os créditos (US$ 157,56 em 07/12, com expiração em 03/06/2027) só são acompanhados manualmente pelo Cost Explorer.
+- **Proposta:**
+  - um AWS Budget mensal com alerta por e-mail em 50%, 80% e 100% de um teto (por exemplo, US$ 45);
+  - um alarme de `Errors` por Lambda.
+  - O desenho completo já existe em [`observabilidade.md`](observabilidade.md).
+- **Ganho:** é o risco operacional mais concreto do projeto. Um recurso esquecido ligado consome os créditos sem aviso.
+- **Custo:** um budget só com alertas não é cobrado (os budgets com ações têm cobrança a partir do terceiro). Os alarmes custam centavos por mês.
+- **Free plan:** conferir AWS Budgets e SNS na lista antes de criar.
+
+## 2. Autenticação IAM do RDS no lugar do Secrets Manager
+
+- **Hoje:**
+  - a Lambda de extração roda na VPC e lê a senha do segredo `prod/dataretail_rds/postgres`;
+  - dentro da VPC ela não tem internet, então depende de um Interface Endpoint do Secrets Manager;
+  - o endpoint custa ~US$ 21,9 por mês (3 AZs), mais da metade do custo fixo e mais que o próprio RDS ([custos](custos.md)).
+- **Proposta:** usar a [autenticação IAM do RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html):
+  - a Lambda gera um token temporário assinando localmente com a própria role, sem chamada de rede;
+  - ela se conecta com esse token por TLS;
+  - o desenho antigo já tinha esse modo ([`db.py`](../src/pipeline/db.py), `DB_AUTH=iam`).
+- **Passos:**
+  1. Habilitar a autenticação IAM no RDS pela CLI, registrada em ADR (regra do [ADR 0010](adr/0010-protecoes-e-pausa-do-rds.md)).
+  2. Criar o usuário do banco com `GRANT rds_iam` e leitura no schema `rds_erp_ecommerce`.
+  3. Na role da Lambda, trocar `secretsmanager:GetSecretValue` por `rds-db:connect` nesse usuário.
+  4. Apagar o Interface Endpoint e manter o segredo só para administração, ou apagá-lo também (US$ 0,40 por mês).
+- **Ganho:** ~US$ 22 por mês a menos (a alternativa da #46, de deixar o endpoint em 1 AZ, economiza ~US$ 14,6) e nenhuma senha usada pela aplicação.
+- **Cuidados:**
+  - o token vale 15 minutos;
+  - o limite é de cerca de 200 conexões novas por segundo, irrelevante aqui;
+  - a conexão exige SSL com o certificado da AWS.
+- **Free plan:** não há serviço novo; é um recurso do RDS.
+
+## 3. Acesso do dia a dia sem o root
+
+- **Hoje:** o usuário IAM `engenheiro-dados-igor`, o grupo e o guardrail existem ([ADR 0006](adr/0006-conta-free-plan-e-acesso-iam.md)), mas algumas sessões ainda usam o root.
+- **Proposta:**
+  - usar o usuário IAM com `aws login` em todas as operações;
+  - reservar o root para as poucas tarefas que exigem a conta raiz;
+  - criar o usuário do banco `engenheiro-dados-igor`.
+- **Ganho:** segurança e uma prática que pode ser demonstrada no portfólio. Combina com o item 2, que já cria usuários de banco.
+
+## 4. Gold em SQL no Athena
+
+- **Hoje:** a Gold antiga é uma Lambda com pandas, escrita para o desenho com Terraform, com os testes suspensos.
+- **Proposta:** construir o modelo dimensional (fatos e dimensões) com SQL no próprio Athena, por uma destas vias:
+  - `CREATE TABLE AS SELECT` (CTAS) ou `INSERT INTO` agendados;
+  - views para o que for leve;
+  - [dbt-athena](https://docs.getdbt.com/docs/core/connect-data-platform/athena-setup), se o volume de modelos crescer: testes, documentação e linhagem de graça.
+- **Ganho:**
+  - o modelo dimensional é essencialmente SQL (joins e agregações). Escrevê-lo em pandas é mais código para manter;
+  - o Athena só cobra pelo que lê (US$ 5 por TB, com mínimo de 10 MB por consulta);
+  - a regra da EDA-008 (soma das parcelas contra o total, com tolerância de R$ 0,05) cabe numa consulta.
+- **Custo:** frações de centavo por execução. Os testes passam a rodar SQL, localmente pelo DuckDB, que o projeto já usa, ou contra o Athena.
+- **Decisão pendente:** registrar em ADR, porque substitui o desenho da Gold em Lambda.
+
+## 5. Silver em tabelas Apache Iceberg
+
+- **Hoje:** a Silver faz à mão o que um formato de tabela faz:
+  - upsert pela chave;
+  - regravação das partições afetadas;
+  - gravar o novo antes de apagar o antigo;
+  - watermark por tabela.
+  - Funciona e está testado ([ADR 0011](adr/0011-silver-dirigida-por-configuracao.md)), mas é código próprio para manter.
+- **Proposta:** tabelas [Iceberg no Athena](https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg.html), com:
+  - `MERGE INTO` para o upsert;
+  - transações atômicas;
+  - *time travel* (consultar a tabela como estava numa data);
+  - evolução de schema sem reescrever arquivos.
+  - A Lambda continuaria limpando os dados e gravaria numa tabela de staging, e o `MERGE INTO` faria o resto.
+- **Ganho:** menos código e mais garantias. Leitores nunca veem uma partição pela metade.
+- **Custo:**
+  - mesmo modelo de cobrança do Athena;
+  - a compactação (`OPTIMIZE`) e a limpeza de versões (`VACUUM`) passam a ser rotina.
+- **Quando fazer:** quando o volume ou a concorrência justificarem. Com kB de dados, a solução atual basta, e ter feito à mão é um bom material para explicar o problema que o Iceberg resolve.
+
+## 6. Orquestração começando por um agendamento simples
+
+- **Hoje:** as duas Lambdas são invocadas manualmente.
+- **Proposta, em duas etapas:**
+  1. **Agora:** um agendamento diário (EventBridge Scheduler) que invoca a extração, e a Silver encadeada em seguida, por destino assíncrono da Lambda ou por evento do S3.
+  2. **Com a Gold:** Step Functions (Standard) encadeando extração → Silver → Gold, com retries e alarme de falha. O desenho está na #11.
+- **Ganho:** pipeline automático sem acrescentar peças antes de precisar delas.
+- **Atenção:** a extração precisa do RDS ligado, e ele é pausado à noite ([ADR 0010](adr/0010-protecoes-e-pausa-do-rds.md)). O horário do agendamento deve respeitar a janela em que ele está no ar, ou o fluxo deve ligar o RDS, esperar e desligar.
+- **Free plan:** conferir o EventBridge Scheduler na lista. O Step Functions já está previsto (4.000 transições gratuitas por mês).
+
+## 7. Extração incremental, sem perder as exclusões
+
+- **Hoje:** cada execução faz `SELECT *` das 5 tabelas, e o Bronze guarda um snapshot completo por execução.
+- **Proposta:** extração por watermark ([ADR 0005](adr/0005-extracao-incremental-e-layout-do-bronze.md)) quando o volume crescer.
+- **Troca a considerar:**
+  - o snapshot completo **detecta exclusões** no RDS, porque a linha some do arquivo seguinte;
+  - o incremental por data de alteração não detecta;
+  - antes de migrar, decida como tratar a exclusão: *soft delete* na origem, um snapshot completo periódico ou CDC.
+- **Quando fazer:** só com volume que justifique. Hoje cada extração tem ~185 KiB.
+
+## 8. Pendências menores
+
+- [ ] **Diagrama:** [`img/arquitetura-atual.svg`](../img/arquitetura-atual.svg) ainda mostra a Silver e o database `silver` tracejados.
+- [ ] **Retenção do log group da extração:** declarar `/aws/lambda/lambda_extract_bronze` no template com 14 dias, como o da Silver. Hoje a retenção é infinita.
+- [ ] **Nome da pasta da Silver:** `lambda_extract_silver` sugere extração, mas a Silver transforma. Algo como `lambda_transform_silver` seria mais preciso, com o handler no template ajustado junto.
+- [ ] **Nome da stack:** `ecom-dp-extract` já tem a Silver. Renomear exige recriar a stack, então só vale numa reconstrução planejada.
+- [ ] **Gold antiga:** remover `gold.py` e os testes suspensos quando o item 4 for decidido.
