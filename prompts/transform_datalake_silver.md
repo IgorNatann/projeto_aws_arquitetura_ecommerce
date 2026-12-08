@@ -15,7 +15,7 @@ O código deve ser limpo, reaproveitável, performático e bem estruturado. **As
 | [`src/pipeline/contracts/silver.json`](../src/pipeline/contracts/silver.json) | **Fonte dos nomes e tipos** das colunas Silver (renomeação e tipagem). Não invente nomes diferentes |
 | [`src/pipeline/cleaning.py`](../src/pipeline/cleaning.py) e testes | Funções já testadas: datas em 4 formatos com ambiguidade, `'NULL'` em texto, e-mail, só dígitos, mapas de canal, pagamento e tipo de pessoa, e categoria canônica. **Reaproveite** em vez de reescrever |
 | [`docs/data-quality.md`](../docs/data-quality.md) | Regras de limpeza já decididas (ex.: data com barra ambígua = `MM/DD` em pedidos e pagamentos, `DD/MM` em cadastros) |
-| [`infra/sam/template.yaml`](../infra/sam/template.yaml) e [`infra/sam/lambda_extract/`](../infra/sam/lambda_extract/) | Padrão da stack e da Lambda de extração |
+| [`infra/sam/template.yaml`](../infra/sam/template.yaml) e [`src/pipeline/lambda_extract_bronze/`](../src/pipeline/lambda_extract_bronze/) | Padrão da stack e da Lambda de extração |
 | [`sql/athena/bronze/`](../sql/athena/bronze/) | Padrão das DDLs no Athena |
 
 O `src/pipeline/silver.py` do desenho anterior (lia Parquet do Bronze e gravava quarentena) foi substituído pela implementação deste prompt ([ADR 0011](../docs/adr/0011-silver-dirigida-por-configuracao.md)); o anterior está no histórico do git (tag `v0.3.2`).

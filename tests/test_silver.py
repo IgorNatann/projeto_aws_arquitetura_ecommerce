@@ -1,4 +1,4 @@
-"""Silver dirigida por configuracao (pipeline.silver), com S3 simulado pelo moto."""
+"""Silver dirigida por configuracao (lambda_extract_silver.silver), com S3 simulado pelo moto."""
 
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ import pandas as pd
 import pytest
 from moto import mock_aws
 
-from pipeline import s3io, silver
-from pipeline.silver_config import TABLE_CONFIG
+from pipeline import s3io
+from pipeline.lambda_extract_silver import silver
+from pipeline.lambda_extract_silver.silver_config import TABLE_CONFIG
 
 BUCKET = "lake-test"
 T1 = datetime(2026, 12, 8, 10, 0, 0)

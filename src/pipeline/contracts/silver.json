@@ -1,6 +1,6 @@
 {
   "layer": "silver",
-  "description": "Camada Silver (ADR 0011): dados limpos, tipados, deduplicados e com nomes de negocio. Fonte unica de nomes e tipos para o codigo (pipeline.silver) e para as DDLs do Athena (sql/athena/silver).",
+  "description": "Camada Silver (ADR 0011): dados limpos, tipados, deduplicados e com nomes de negocio. Fonte unica de nomes e tipos para o codigo (pipeline.lambda_extract_silver.silver) e para as DDLs do Athena (sql/athena/silver).",
   "tables": {
     "clientes": {
       "source": "erp_hp_clie",

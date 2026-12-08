@@ -69,8 +69,8 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 - **Infraestrutura como código:** AWS SAM / CloudFormation (`infra/sam/template.yaml`; `sam validate --lint`, `sam build`, `sam deploy`)
 - **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
 - **Ambiente local:** Docker e Docker Compose (OLTP simulado em PostgreSQL 18, a mesma versão do RDS)
-- **Lambda de extração (`infra/sam/lambda_extract/`):** `psycopg2-binary` 2.9.10 (driver PostgreSQL, empacotado pelo `sam build` via `requirements.txt`), `boto3` (já vem no runtime Python 3.12 da Lambda: S3 e Secrets Manager) e as bibliotecas padrão `csv`, `io`, `json` e `logging`. Lê as credenciais do banco no Secrets Manager e grava CSV no S3.
-- **Lambda Silver (`src/pipeline/silver.py` + `silver_config.py`):** pandas e pyarrow da layer gerenciada AWS SDK for pandas 3.18.0; grava Parquet (snappy) particionado por `year`/`month`
+- **Lambda de extração (`src/pipeline/lambda_extract_bronze/`):** `psycopg2-binary` 2.9.10 (driver PostgreSQL, empacotado pelo `sam build` via `requirements.txt`), `boto3` (já vem no runtime Python 3.12 da Lambda: S3 e Secrets Manager) e as bibliotecas padrão `csv`, `io`, `json` e `logging`. Lê as credenciais do banco no Secrets Manager e grava CSV no S3.
+- **Lambda Silver (`src/pipeline/lambda_extract_silver/`: `silver.py` + `silver_config.py`):** pandas e pyarrow da layer gerenciada AWS SDK for pandas 3.18.0; grava Parquet (snappy) particionado por `year`/`month`
 - **Qualidade e CI:** pre-commit (ruff, sqlfluff, gitleaks, Conventional Commits) e GitHub Actions; pytest
 
 ## Decisões de arquitetura
@@ -230,9 +230,9 @@ Estimativa com preço de lista e 730 horas por mês, mantendo tudo ligado:
 ├── docker/oltp/    # imagem do OLTP local (Postgres + schema e carga embutidos)
 ├── compose.yaml    # sobe o OLTP local com um comando
 ├── docs/           # ADRs, Data Quality, modelo dimensional, observabilidade, consultas, volumetria
-├── infra/sam/      # template.yaml (SAM) e lambda_extract/ (RDS -> S3, psycopg2 + boto3)
+├── infra/sam/      # template.yaml (SAM): as duas Lambdas, roles e log groups
 ├── iam/            # guardrail do Free plan (policy IAM)
-├── src/pipeline/   # Lambda Silver (silver.py + silver_config.py), limpeza, contratos e a Gold antiga (#10)
+├── src/pipeline/   # lambda_extract_bronze/ (RDS -> S3), lambda_extract_silver/ (Silver), limpeza, contratos e a Gold antiga (#10)
 ├── tests/          # testes automatizados (pytest)
 └── scripts/        # apply_oltp.py (carga), rds_acesso_ip.py (IP no RDS), rds_admin.py (bancos e senhas), athena_views.py
 ```

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from pipeline import contracts, silver
-from pipeline.silver_config import TABLE_CONFIG, TABLE_ORDER
+from pipeline import contracts
+from pipeline.lambda_extract_silver import silver
+from pipeline.lambda_extract_silver.silver_config import TABLE_CONFIG, TABLE_ORDER
 
 CONTRACT = contracts.load("silver")["tables"]
 

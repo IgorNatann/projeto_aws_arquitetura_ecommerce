@@ -43,7 +43,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: lambda_extract_bronze
-      CodeUri: lambda_extract/
+      CodeUri: ../../src/pipeline/lambda_extract_bronze/
       Handler: lambda_function.handler
       Environment:
         Variables:
@@ -64,7 +64,7 @@ Resources:
         - AWSSecretsManagerGetSecretValuePolicy:
             SecretArn: !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${SecretName}-*"
 
-  # Silver (ADR 0011): codigo em src/pipeline (pacote compartilhado com os testes),
+  # Silver (ADR 0011): codigo em src/pipeline/lambda_extract_silver (pacote compartilhado com os testes),
   # pandas e pyarrow pela layer gerenciada AWS SDK for pandas. Fora da VPC: nao acessa
   # o RDS, so o S3. Volume de kB: 512 MB e 120 s sobram para o upsert das particoes.
   LambdaSilver:
@@ -73,7 +73,7 @@ Resources:
       FunctionName: lambda_silver
       Description: Bronze (CSV) -> Silver (Parquet), dirigida por configuracao, incremental
       CodeUri: ../../src/
-      Handler: pipeline.silver.handler
+      Handler: pipeline.lambda_extract_silver.silver.handler
       Timeout: 120
       Layers:
         - !Ref PandasLayerArn

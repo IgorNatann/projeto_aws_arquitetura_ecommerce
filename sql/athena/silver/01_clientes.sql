@@ -1,4 +1,4 @@
--- Tabela clientes da Silver: Parquet gravado pela Lambda lambda_silver (pipeline.silver).
+-- Tabela clientes da Silver: Parquet gravado pela Lambda lambda_silver (pipeline.lambda_extract_silver.silver).
 -- Colunas e tipos iguais aos do contrato src/pipeline/contracts/silver.json (teste tests/test_athena_silver_ddl.py).
 CREATE EXTERNAL TABLE IF NOT EXISTS silver.clientes (
     id_cliente INT,

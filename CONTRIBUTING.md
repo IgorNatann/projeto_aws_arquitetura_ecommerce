@@ -16,7 +16,7 @@ docker compose up -d --build --wait      # OLTP local (Postgres 18 com carga, 12
 docker compose down -v                   # destrói o OLTP local
 ```
 
-A Lambda de extração (`infra/sam/lambda_extract/`) tem as próprias dependências em `requirements.txt` (`psycopg2-binary`; `boto3` já vem no runtime), separadas do `pyproject.toml`. O deploy usa a [SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) (`winget install Amazon.SAM-CLI`): `sam validate --lint --template infra/sam/template.yaml`, `sam build --template infra/sam/template.yaml` e `sam deploy --guided`.
+A Lambda de extração (`src/pipeline/lambda_extract_bronze/`) tem as próprias dependências em `requirements.txt` (`psycopg2-binary`; `boto3` já vem no runtime), separadas do `pyproject.toml`. O deploy usa a [SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) (`winget install Amazon.SAM-CLI`): `sam validate --lint --template infra/sam/template.yaml`, `sam build --template infra/sam/template.yaml` e `sam deploy --guided`.
 
 Ambientes: `.env.local` (Docker, descartável) e `.env` (AWS, real). Ambos são ignorados pelo git; os modelos são `.env.local.example` e `.env.example`. Na AWS, o login é `aws login` com o usuário IAM do projeto, e o IP da máquina precisa estar liberado no RDS (`uv run python scripts/rds_acesso_ip.py --nome <maquina>`). Detalhes em [`docs/acesso-a-conta.md`](docs/acesso-a-conta.md).
 
