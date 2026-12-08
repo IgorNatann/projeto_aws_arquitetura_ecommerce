@@ -35,58 +35,19 @@ Plataforma de dados **serverless** na AWS, construída como projeto de portfóli
 
 **Região:** US East (Ohio), `us-east-2`. **Conta:** Free plan, que nunca é convertido para o plano pago.
 
-### Arquitetura-alvo (diagrama do projeto)
+### Arquitetura atual
 
-![Arquitetura da plataforma de dados: RDS, Lambda Extractor, S3 Bronze, Silver e Gold, Athena, Step Functions, IAM, Glue, CloudWatch e SNS](img/data_plataform_architecture.png)
+![Arquitetura atual da plataforma: VPC com RDS, Lambda de extração e endpoints, Secrets Manager, S3 com bronze, silver e gold, Step Functions, Athena, IAM, Glue, CloudWatch, SNS, SAM, GitHub Actions e Docker](img/arquitetura-atual.png)
 
-Este é o desenho de referência do projeto, de ponta a ponta. A extração (RDS → Lambda → S3 Bronze) já está implantada; as demais camadas seguem planejadas. O diagrama **não mostra** peças que o projeto passou a usar e que existem na conta:
+Linha cheia é o que está **implantado e validado** (07/12/2026): RDS, Lambda de extração, os dois endpoints, o Secrets Manager, o bucket com `bronze/`, o IAM com o guardrail e o CloudWatch Logs. Linha tracejada é o **planejado**, com código em `src/pipeline/` e sem infraestrutura ainda. O diagrama editável está em [`img/arquitetura-atual.svg`](img/arquitetura-atual.svg).
 
-- **AWS Secrets Manager**, com o segredo das credenciais do RDS;
-- **VPC**, com o security group `default`, o **Interface Endpoint** do Secrets Manager e o **Gateway Endpoint** do S3 (sem NAT);
-- **AWS CloudFormation / SAM**, que declara e implanta a Lambda, com um bucket gerenciado do SAM para o pacote;
-- fora da AWS: **Docker** (OLTP local), **GitHub Actions** (CI) e **pre-commit**.
+A Lambda, declarada em `infra/sam/template.yaml`, roda na VPC do RDS, lê o segredo `prod/dataretail_rds/postgres` pelo Interface Endpoint e grava `bronze/<tabela>/<tabela>_AAAAMMDD_HHMMSS.csv` pelo Gateway Endpoint do S3. A zona de pouso `raw/` e a promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) estão suspensas. O RDS e o bucket foram criados pelo console, junto ao curso, e continuam fora da stack SAM ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
 
-Os diagramas abaixo, em Mermaid, já incluem essas peças.
+### Diagrama original do curso (referência)
 
-### Implantado hoje e planejado
+![Arquitetura original da plataforma de dados: RDS, Lambda Extractor, S3 Bronze, Silver e Gold, Athena, Step Functions, IAM, Glue, CloudWatch e SNS](img/data_plataform_architecture.png)
 
-```mermaid
-flowchart LR
-    rds[("RDS PostgreSQL 18<br/>OLTP do e-commerce")]
-    sm["Secrets Manager<br/>credenciais do RDS"]
-    subgraph vpc["VPC padrão (us-east-2)"]
-        ext["λ lambda_extract_bronze<br/>SAM · psycopg2 + boto3"]
-        vpce["Interface Endpoint<br/>Secrets Manager"]
-    end
-    bronze[("S3 bronze/<br/>1 CSV por tabela")]
-    ext -- "SELECT *" --> rds
-    ext --> vpce --> sm
-    ext -- "PutObject (Gateway Endpoint)" --> bronze
-```
-
-**Implantado hoje (07/12/2026).** Uma Lambda declarada em `infra/sam/template.yaml` roda na VPC do RDS, lê o segredo `prod/dataretail_rds/postgres` e grava `bronze/<tabela>/<tabela>_AAAAMMDD_HHMMSS.csv`. O RDS e o bucket continuam fora da stack.
-
-**Planejado** (código em `src/pipeline/`, sem infraestrutura ainda):
-
-```mermaid
-flowchart LR
-    bronze[("S3 bronze/")]
-    subgraph sfn["AWS Step Functions"]
-        direction LR
-        slv["λ Silver<br/>Data Quality"]
-        silver[("S3 silver/<br/>+ quarentena")]
-        gld["λ Gold<br/>star schema"]
-        gold[("S3 gold/")]
-        slv --> silver --> gld --> gold
-    end
-    bronze --> slv
-    gold --> athena["Athena<br/>views e consultas"] --> user(["Analista / BI"])
-    glue["Glue Data Catalog"] -.-> athena
-    sfn -. falhas e DQ .-> sns["SNS + CloudWatch<br/>alarmes, dashboard, budget"]
-```
-
-A zona de pouso `raw/` e a promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) estão suspensas: a Lambda grava direto em `bronze/`. O RDS e o bucket foram criados pelo console, junto ao curso, e continuam fora da stack SAM ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)). O data lake é um bucket único, com uma pasta por camada.
-
+O desenho de referência do curso. Ele **não mostra** o que o projeto passou a usar: o **Secrets Manager**, a **VPC** com o **Interface Endpoint** e o **Gateway Endpoint** (sem NAT), o **CloudFormation / SAM** e, fora da AWS, **Docker**, **GitHub Actions** e **pre-commit**. Todas essas peças estão no diagrama atual acima.
 ### Camadas
 
 | Camada | Serviço | Responsabilidade |

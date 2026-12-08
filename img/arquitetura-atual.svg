@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="990" viewBox="0 0 1500 990" font-family="Segoe UI, Arial, Helvetica, sans-serif">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1B2433"/></marker>
+<marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#98A2B3"/></marker>
+</defs>
+<rect width="1500" height="990" fill="#FFFFFF"/>
+<text x="750" y="30" font-size="20" font-weight="700" fill="#1B2433" text-anchor="middle">Plataforma de dados e-commerce na AWS: arquitetura atual</text>
+<rect x="20" y="44" width="1460" height="690" rx="6" fill="#FAFBFC" stroke="#8A94A3" stroke-width="1.8"/>
+<text x="36" y="68" font-size="14" font-weight="700" fill="#5F6B7A">AWS Cloud</text>
+<rect x="40" y="78" width="1420" height="640" rx="6" fill="none" stroke="#8A94A3" stroke-width="1.5" stroke-dasharray="8 6"/>
+<text x="56" y="100" font-size="13" font-weight="700" fill="#5F6B7A">us-east-2 · Ohio</text>
+<rect x="60" y="112" width="650" height="438" rx="8" fill="none" stroke="#248814" stroke-width="1.8"/>
+<text x="74" y="134" font-size="13" font-weight="700" fill="#248814">VPC padrão · security group default</text>
+<g opacity="1">
+<rect x="70" y="160" width="180" height="100" rx="10" fill="#FFFFFF" stroke="#C925D1" stroke-width="2.5"/>
+<rect x="82" y="172" width="44" height="44" rx="6" fill="#C925D1"/>
+<text x="104" y="202" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">DB</text>
+<text x="134" y="190" font-size="14" font-weight="700" fill="#1B2433">RDS PostgreSQL</text>
+<text x="134" y="208" font-size="11.5" fill="#5F6B7A">versão 18 · OLTP</text>
+<text x="134" y="224" font-size="11.5" fill="#5F6B7A">db.t4g.micro, público</text>
+<circle cx="234" cy="244" r="5" fill="#2E9E4F"/><text x="224" y="248" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
+</g>
+<g opacity="1">
+<rect x="310" y="160" width="210" height="100" rx="10" fill="#FFFFFF" stroke="#ED7100" stroke-width="2.5"/>
+<rect x="322" y="172" width="44" height="44" rx="6" fill="#ED7100"/>
+<text x="344" y="202" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">λ</text>
+<text x="374" y="190" font-size="14" font-weight="700" fill="#1B2433">Lambda de extração</text>
+<text x="374" y="208" font-size="11.5" fill="#5F6B7A">lambda_extract_bronze</text>
+<text x="374" y="224" font-size="11.5" fill="#5F6B7A">SAM · psycopg2 + boto3</text>
+<circle cx="504" cy="244" r="5" fill="#2E9E4F"/><text x="494" y="248" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
+</g>
+<g opacity="1">
+<rect x="540" y="160" width="160" height="100" rx="10" fill="#FFFFFF" stroke="#8C4FFF" stroke-width="2.5"/>
+<rect x="552" y="172" width="44" height="44" rx="6" fill="#8C4FFF"/>
+<text x="574" y="202" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">EP</text>
+<text x="604" y="190" font-size="14" font-weight="700" fill="#1B2433">Endpoint S3</text>
+<text x="604" y="208" font-size="11.5" fill="#5F6B7A">tipo Gateway</text>
+<text x="604" y="224" font-size="11.5" fill="#5F6B7A">gratuito</text>
+<circle cx="684" cy="244" r="5" fill="#2E9E4F"/><text x="674" y="248" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
+</g>
+<g opacity="1">
+<rect x="310" y="390" width="210" height="100" rx="10" fill="#FFFFFF" stroke="#8C4FFF" stroke-width="2.5"/>
+<rect x="322" y="402" width="44" height="44" rx="6" fill="#8C4FFF"/>
+<text x="344" y="432" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">EP</text>
+<text x="374" y="420" font-size="14" font-weight="700" fill="#1B2433">Endpoint Interface</text>
+<text x="374" y="438" font-size="11.5" fill="#5F6B7A">Secrets Manager</text>
+<text x="374" y="454" font-size="11.5" fill="#5F6B7A">3 AZs, cobra por hora</text>
+<circle cx="504" cy="474" r="5" fill="#2E9E4F"/><text x="494" y="478" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
+</g>
+<line x1="308" y1="210" x2="252" y2="210" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<text x="280" y="200" font-size="11.5" fill="#1B2433" text-anchor="middle" font-weight="600">SELECT *</text>
+<line x1="415" y1="262" x2="415" y2="388" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<text x="485" y="330" font-size="11.5" fill="#1B2433" text-anchor="middle" font-weight="600">GetSecretValue</text>
+<line x1="522" y1="210" x2="538" y2="210" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<g opacity="1">
+<rect x="310" y="590" width="210" height="100" rx="10" fill="#FFFFFF" stroke="#E7157B" stroke-width="2.5"/>
+<rect x="322" y="602" width="44" height="44" rx="6" fill="#E7157B"/>
+<text x="344" y="632" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">SM</text>
+<text x="374" y="620" font-size="14" font-weight="700" fill="#1B2433">Secrets Manager</text>
+<text x="374" y="638" font-size="11.5" fill="#5F6B7A">prod/dataretail_rds/</text>
+<text x="374" y="654" font-size="11.5" fill="#5F6B7A">postgres</text>
+<circle cx="504" cy="674" r="5" fill="#2E9E4F"/><text x="494" y="678" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
+</g>
+<line x1="415" y1="492" x2="415" y2="588" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="740" y="112" width="390" height="438" rx="8" fill="none" stroke="#7AA116" stroke-width="1.8"/>
+<text x="754" y="134" font-size="13" font-weight="700" fill="#7AA116">S3 · amnz-s3-datalake-ecommerce</text>
+<g opacity="1">
+<rect x="760" y="150" width="350" height="110" rx="10" fill="#FFFFFF" stroke="#7AA116" stroke-width="2.5"/>
+<rect x="772" y="162" width="44" height="44" rx="6" fill="#7AA116"/>
+<text x="794" y="192" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">S3</text>
+<text x="824" y="180" font-size="14" font-weight="700" fill="#1B2433">bronze/</text>
+<text x="824" y="198" font-size="11.5" fill="#5F6B7A">1 CSV por tabela (5 tabelas)</text>
+<text x="824" y="214" font-size="11.5" fill="#5F6B7A">gravado via endpoint S3 (PutObject)</text>
+<circle cx="1094" cy="244" r="5" fill="#2E9E4F"/><text x="1084" y="248" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
+</g>
+<g opacity="0.82">
+<rect x="760" y="290" width="350" height="110" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="772" y="302" width="44" height="44" rx="6" fill="#7AA116"/>
+<text x="794" y="332" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">S3</text>
+<text x="824" y="320" font-size="14" font-weight="700" fill="#1B2433">silver/</text>
+<text x="824" y="338" font-size="11.5" fill="#5F6B7A">limpeza, tipagem e Data Quality</text>
+<text x="824" y="354" font-size="11.5" fill="#5F6B7A">+ quarentena</text>
+<text x="1100" y="390" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+</g>
+<g opacity="0.82">
+<rect x="760" y="430" width="350" height="110" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="772" y="442" width="44" height="44" rx="6" fill="#7AA116"/>
+<text x="794" y="472" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">S3</text>
+<text x="824" y="460" font-size="14" font-weight="700" fill="#1B2433">gold/</text>
+<text x="824" y="478" font-size="11.5" fill="#5F6B7A">star schema: fatos e dimensões</text>
+<text x="1100" y="530" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+</g>
+<line x1="702" y1="205" x2="758" y2="205" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="1160" y="112" width="300" height="438" rx="8" fill="none" stroke="#98A2B3" stroke-width="1.8" stroke-dasharray="8 6"/>
+<text x="1174" y="134" font-size="13" font-weight="700" fill="#98A2B3">AWS Step Functions (planejado)</text>
+<g opacity="0.82">
+<rect x="1180" y="190" width="260" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="1192" y="202" width="44" height="44" rx="6" fill="#ED7100"/>
+<text x="1214" y="232" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">λ</text>
+<text x="1244" y="220" font-size="14" font-weight="700" fill="#1B2433">Lambda Silver</text>
+<text x="1244" y="238" font-size="11.5" fill="#5F6B7A">Data Quality</text>
+<text x="1430" y="280" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+</g>
+<g opacity="0.82">
+<rect x="1180" y="360" width="260" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="1192" y="372" width="44" height="44" rx="6" fill="#ED7100"/>
+<text x="1214" y="402" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">λ</text>
+<text x="1244" y="390" font-size="14" font-weight="700" fill="#1B2433">Lambda Gold</text>
+<text x="1244" y="408" font-size="11.5" fill="#5F6B7A">modelo OLAP</text>
+<text x="1430" y="450" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+</g>
+<line x1="1112" y1="215" x2="1178" y2="235" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
+<line x1="1178" y1="270" x2="1112" y2="320" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
+<line x1="1112" y1="365" x2="1178" y2="400" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
+<line x1="1178" y1="440" x2="1112" y2="480" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
+<g opacity="0.82">
+<rect x="760" y="620" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="772" y="632" width="44" height="44" rx="6" fill="#8C4FFF"/>
+<text x="794" y="662" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">AT</text>
+<text x="824" y="650" font-size="14" font-weight="700" fill="#1B2433">Amazon Athena</text>
+<text x="824" y="668" font-size="11.5" fill="#5F6B7A">camada de consumo</text>
+<text x="824" y="684" font-size="11.5" fill="#5F6B7A">views e consultas</text>
+<text x="950" y="710" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+</g>
+<line x1="860" y1="552" x2="860" y2="618" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
+<rect x="1230" y="620" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="1250" y="640" width="52" height="38" rx="3" fill="none" stroke="#5F6B7A" stroke-width="2.5"/><rect x="1268" y="680" width="16" height="6" fill="#5F6B7A"/>
+<text x="1316" y="664" font-size="14" font-weight="700" fill="#1B2433">Analista / BI</text><text x="1316" y="682" font-size="11.5" fill="#5F6B7A">relatórios</text>
+<line x1="962" y1="670" x2="1228" y2="670" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
+<text x="1095" y="660" font-size="11.5" fill="#98A2B3" text-anchor="middle" font-weight="600">consultas SQL</text>
+<rect x="40" y="756" width="440" height="150" rx="8" fill="none" stroke="#DD344C" stroke-width="1.8"/>
+<text x="54" y="778" font-size="13" font-weight="700" fill="#DD344C">Governança</text>
+<g opacity="1">
+<rect x="56" y="790" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#DD344C" stroke-width="2.5"/>
+<rect x="68" y="802" width="44" height="44" rx="6" fill="#DD344C"/>
+<text x="90" y="832" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">IAM</text>
+<text x="120" y="820" font-size="14" font-weight="700" fill="#1B2433">IAM</text>
+<text x="120" y="838" font-size="11.5" fill="#5F6B7A">usuário IAM do projeto</text>
+<text x="120" y="854" font-size="11.5" fill="#5F6B7A">guardrail Free plan</text>
+<circle cx="240" cy="874" r="5" fill="#2E9E4F"/><text x="230" y="878" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
+</g>
+<g opacity="0.82">
+<rect x="266" y="790" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="278" y="802" width="44" height="44" rx="6" fill="#8C4FFF"/>
+<text x="300" y="832" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">GL</text>
+<text x="330" y="820" font-size="14" font-weight="700" fill="#1B2433">Glue Data Catalog</text>
+<text x="330" y="838" font-size="11.5" fill="#5F6B7A">catálogo do Athena</text>
+<text x="456" y="880" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+</g>
+<rect x="500" y="756" width="440" height="150" rx="8" fill="none" stroke="#E7157B" stroke-width="1.8"/>
+<text x="514" y="778" font-size="13" font-weight="700" fill="#E7157B">Observabilidade</text>
+<g opacity="1">
+<rect x="516" y="790" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#E7157B" stroke-width="2.5"/>
+<rect x="528" y="802" width="44" height="44" rx="6" fill="#E7157B"/>
+<text x="550" y="832" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">CW</text>
+<text x="580" y="820" font-size="14" font-weight="700" fill="#1B2433">CloudWatch Logs</text>
+<text x="580" y="838" font-size="11.5" fill="#5F6B7A">/aws/lambda/</text>
+<text x="580" y="854" font-size="11.5" fill="#5F6B7A">lambda_extract_bronze</text>
+<circle cx="700" cy="874" r="5" fill="#2E9E4F"/><text x="690" y="878" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
+</g>
+<g opacity="0.82">
+<rect x="726" y="790" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="738" y="802" width="44" height="44" rx="6" fill="#E7157B"/>
+<text x="760" y="832" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">SN</text>
+<text x="790" y="820" font-size="14" font-weight="700" fill="#1B2433">SNS + alarmes</text>
+<text x="790" y="838" font-size="11.5" fill="#5F6B7A">falhas e Data Quality</text>
+<text x="916" y="880" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+</g>
+<rect x="960" y="756" width="500" height="150" rx="8" fill="none" stroke="#5F6B7A" stroke-width="1.8"/>
+<text x="974" y="778" font-size="13" font-weight="700" fill="#5F6B7A">Deploy e desenvolvimento</text>
+<rect x="976" y="790" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#ED7100" stroke-width="2.5"/><text x="990" y="810" font-size="13" font-weight="700" fill="#1B2433">AWS SAM · CloudFormation</text><text x="990" y="826" font-size="11" fill="#5F6B7A">stack ecom-dp-extract + bucket do SAM</text>
+<rect x="1216" y="790" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="1230" y="810" font-size="13" font-weight="700" fill="#1B2433">GitHub Actions</text><text x="1230" y="826" font-size="11" fill="#5F6B7A">CI: pre-commit, pytest, smoke test</text>
+<rect x="976" y="848" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="990" y="868" font-size="13" font-weight="700" fill="#1B2433">Docker + PostgreSQL 18</text><text x="990" y="884" font-size="11" fill="#5F6B7A">OLTP local para desenvolver e testar</text>
+<rect x="1216" y="848" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="1230" y="868" font-size="13" font-weight="700" fill="#1B2433">pre-commit · uv · pytest</text><text x="1230" y="884" font-size="11" fill="#5F6B7A">ruff, sqlfluff, gitleaks</text>
+<line x1="40" y1="945" x2="100" y2="945" stroke="#1B2433" stroke-width="2.5" marker-end="url(#ah)"/><text x="110" y="950" font-size="12.5" fill="#1B2433">implantado e validado em 07/12/2026</text>
+<line x1="400" y1="945" x2="460" y2="945" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/><text x="470" y="950" font-size="12.5" fill="#5F6B7A">planejado (código em src/pipeline/, sem infraestrutura ainda)</text>
+<text x="1460" y="950" font-size="12" fill="#5F6B7A" text-anchor="end">O RDS e o bucket ficam fora da stack SAM (ADR 0009)</text>
+</svg>
