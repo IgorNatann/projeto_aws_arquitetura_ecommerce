@@ -114,14 +114,14 @@
 <line x1="1178" y1="270" x2="1112" y2="320" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
 <line x1="1112" y1="365" x2="1178" y2="400" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
 <line x1="1178" y1="440" x2="1112" y2="480" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
-<g opacity="0.82">
-<rect x="760" y="620" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<g opacity="1">
+<rect x="760" y="620" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#8C4FFF" stroke-width="2.5"/>
 <rect x="772" y="632" width="44" height="44" rx="6" fill="#8C4FFF"/>
 <text x="794" y="662" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">AT</text>
 <text x="824" y="650" font-size="14" font-weight="700" fill="#1B2433">Amazon Athena</text>
-<text x="824" y="668" font-size="11.5" fill="#5F6B7A">camada de consumo</text>
-<text x="824" y="684" font-size="11.5" fill="#5F6B7A">views e consultas</text>
-<text x="950" y="710" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+<text x="824" y="668" font-size="11.5" fill="#5F6B7A">consulta bronze.* hoje</text>
+<text x="824" y="684" font-size="11.5" fill="#5F6B7A">gold e views: planejado</text>
+<circle cx="944" cy="704" r="5" fill="#2E9E4F"/><text x="934" y="708" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
 <line x1="860" y1="552" x2="860" y2="618" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
 <rect x="1230" y="620" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
@@ -140,13 +140,14 @@
 <text x="120" y="854" font-size="11.5" fill="#5F6B7A">guardrail Free plan</text>
 <circle cx="240" cy="874" r="5" fill="#2E9E4F"/><text x="230" y="878" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
-<g opacity="0.82">
-<rect x="266" y="790" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<g opacity="1">
+<rect x="266" y="790" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#8C4FFF" stroke-width="2.5"/>
 <rect x="278" y="802" width="44" height="44" rx="6" fill="#8C4FFF"/>
 <text x="300" y="832" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">GL</text>
 <text x="330" y="820" font-size="14" font-weight="700" fill="#1B2433">Glue Data Catalog</text>
-<text x="330" y="838" font-size="11.5" fill="#5F6B7A">catálogo do Athena</text>
-<text x="456" y="880" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+<text x="330" y="838" font-size="11.5" fill="#5F6B7A">database bronze</text>
+<text x="330" y="854" font-size="11.5" fill="#5F6B7A">5 tabelas via Athena</text>
+<circle cx="450" cy="874" r="5" fill="#2E9E4F"/><text x="440" y="878" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
 <rect x="500" y="756" width="440" height="150" rx="8" fill="none" stroke="#E7157B" stroke-width="1.8"/>
 <text x="514" y="778" font-size="13" font-weight="700" fill="#E7157B">Observabilidade</text>
