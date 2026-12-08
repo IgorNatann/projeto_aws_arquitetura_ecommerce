@@ -88,3 +88,17 @@ def list_keys(s3, location: str, prefix: str, suffix: str = "") -> list[str]:
 
 def exists(s3, location: str, key: str) -> bool:
     return bool(list_keys(s3, location, key))
+
+
+def get_bytes(s3, location: str, key: str) -> bytes:
+    bucket, full_key = _resolve(location, key)
+    return s3.get_object(Bucket=bucket, Key=full_key)["Body"].read()
+
+
+def delete_keys(s3, location: str, keys: list[str]) -> None:
+    """Apaga as chaves (relativas ao local) em lotes de ate 1000."""
+    bucket, prefix = split_location(location)
+    for start in range(0, len(keys), 1000):
+        batch = [{"Key": prefix + k} for k in keys[start : start + 1000]]
+        if batch:
+            s3.delete_objects(Bucket=bucket, Delete={"Objects": batch, "Quiet": True})
