@@ -1,6 +1,6 @@
 ---
 name: aws-cli-consultor
-description: Consultor de AWS CLI deste projeto (plataforma de dados e-commerce, us-east-2). Monta, explica e revisa comandos `aws` para inspecionar e operar o ambiente: autenticação com `aws login` (usuário IAM, conta no Free plan), stack SAM/CloudFormation, Lambda Extractor, bucket do data lake, CloudWatch Logs e métricas, RDS e custos. Use sempre que o usuário pedir um comando aws, quiser ver logs, invocar ou depurar a Lambda, listar ou baixar arquivos do data lake, conferir credenciais ou erros de autenticação (ExpiredToken, "Unable to locate credentials"), checar custo, ou perguntar "como faço X na AWS", mesmo que não diga "CLI". Não use para escrever ou alterar o `template.yaml`.
+description: Consultor de AWS CLI deste projeto (plataforma de dados e-commerce, us-east-2). Monta, explica e revisa comandos `aws` para inspecionar e operar o ambiente: autenticação com `aws login` (usuário IAM, conta no Free plan), stack SAM/CloudFormation, Lambdas de extração e Silver, Athena, bucket do data lake, CloudWatch Logs e métricas, RDS e custos. Use sempre que o usuário pedir um comando aws, quiser ver logs, invocar ou depurar a Lambda, listar ou baixar arquivos do data lake, conferir credenciais ou erros de autenticação (ExpiredToken, "Unable to locate credentials"), checar custo, ou perguntar "como faço X na AWS", mesmo que não diga "CLI". Não use para escrever ou alterar o `template.yaml`.
 ---
 
 # Consultor de AWS CLI
@@ -57,7 +57,7 @@ Exemplo:
 > **Pedido:** "quero rodar o Extractor e ver se deu certo"
 >
 > ```powershell
-> $fn = aws cloudformation describe-stack-resources --stack-name <stack> --query "StackResources[?ResourceType=='AWS::Lambda::Function'].PhysicalResourceId" --output text
+> $fn = "lambda_extract_bronze"   # a stack tem duas Lambdas: lambda_extract_bronze e lambda_silver
 > aws lambda invoke --function-name $fn --cli-binary-format raw-in-base64-out --payload file://payload.json out.json
 > aws logs tail "/aws/lambda/$fn" --since 10m
 > ```

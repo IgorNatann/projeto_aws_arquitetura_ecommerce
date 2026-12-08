@@ -1,6 +1,12 @@
 # Observabilidade e custo
 
 > **Status:** desenho de referência. Alarmes, dashboard, budget e tópico SNS eram declarados no Terraform, removido na [ADR 0009](adr/0009-sam-no-lugar-do-terraform.md) (a tag `pre-sam` guarda as definições). Ainda não existem no `template.yaml`; entram à medida que as Lambdas e o Step Functions forem adicionados à stack.
+>
+> **Já implantado (08/12/2026):**
+> - o log group `/aws/lambda/lambda_silver`, declarado no template com 14 dias de retenção;
+> - as métricas EMF da Silver (`FilesRead`, `RowsBronze`, `RowsRemoved`, `FieldsNullified` e `RowsSilver`, no namespace `EcomDataPlatform`), que aparecem no CloudWatch a partir da primeira execução.
+>
+> O log group da extração ainda tem retenção infinita ([#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13)).
 
 ## Logs
 
