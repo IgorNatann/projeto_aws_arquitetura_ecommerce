@@ -28,7 +28,7 @@ dim_cliente ── fato_pedidos ──┐
 - **Chaves naturais do ERP** nas dimensões (`id_cliente`, `id_produto`). As dimensões são SCD tipo 1 (estado atual), então uma chave substituta não acrescenta nada; histórico (SCD 2) exigiria `updated_at` na origem ([ADR 0005](adr/0005-extracao-incremental-e-layout-do-bronze.md)).
 - **`dim_tempo`** cobre anos completos, do primeiro ao último ano com pedidos ou pagamentos, para que filtros por mês ou trimestre não percam dias sem venda.
 - **Custo e margem são aproximações:** o ERP só guarda o custo atual do produto, então `custo_total` = quantidade × custo atual.
-- **Integridade:** itens sem produto e linhas órfãs já ficaram na quarentena da Silver ([Data Quality](data-quality.md)); a Gold só tem fatos com dimensões válidas.
+- **Integridade:** itens sem produto saem na Silver (registrados no log de qualidade); linhas órfãs chegam marcadas com flags (`cliente_inexistente`, `pedido_inexistente`, `produto_inexistente`), e a Gold só aceita fatos com dimensões válidas ([Data Quality](data-quality.md)).
 - **Reconstrução completa:** a Gold é regravada inteira a cada execução, um Parquet por tabela. Com milhares de linhas é mais simples e sempre consistente com a Silver. Se o volume crescer, os fatos podem ser particionados por `ano_mes` sem mudar as colunas.
 
 ## Conferências automatizadas

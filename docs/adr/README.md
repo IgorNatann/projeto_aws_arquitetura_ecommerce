@@ -14,6 +14,7 @@ Registro das decisões relevantes do projeto, no formato: contexto, decisão, al
 | [0008](0008-zona-de-pouso-raw.md) | Zona de pouso `raw/` isolada e promoção validada por contrato para o Bronze | Suspensa pela [0009](0009-sam-no-lugar-do-terraform.md) |
 | [0009](0009-sam-no-lugar-do-terraform.md) | AWS SAM no lugar do Terraform | Aceita |
 | [0010](0010-protecoes-e-pausa-do-rds.md) | Proteções do RDS pela CLI (sem autoescala de disco, proteção contra exclusão) e pausa diária dos serviços | Aceita |
+| [0011](0011-silver-dirigida-por-configuracao.md) | Silver dirigida por configuração (`TABLE_CONFIG`), incremental por watermark e com log de qualidade no lugar da quarentena | Aceita |
 
 ## Decisões em aberto
 
