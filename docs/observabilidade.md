@@ -4,7 +4,7 @@
 >
 > **Já implantado (08/12/2026):**
 > - o log group `/aws/lambda/lambda_silver`, declarado no template com 14 dias de retenção;
-> - as métricas EMF da Silver (`FilesRead`, `RowsBronze`, `RowsRemoved`, `FieldsNullified` e `RowsSilver`, no namespace `EcomDataPlatform`), que aparecem no CloudWatch a partir da primeira execução.
+> - as métricas EMF da Silver (`FilesRead`, `RowsBronze`, `RowsRemoved`, `FieldsNullified` e `RowsSilver`, no namespace `EcomDataPlatform`), publicadas desde a primeira execução (08/12).
 >
 > O log group da extração ainda tem retenção infinita ([#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13)).
 

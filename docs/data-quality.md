@@ -75,6 +75,8 @@ GROUP BY 1, 2, 3, 4 ORDER BY 1, 5 DESC;
 - **Retorno, por tabela:** `files_read`, `rows_bronze`, `rows_after_dedup`, `rows_removed_pk`, `rows_removed_fk`, `rows_removed_filter`, `fields_nullified` (por coluna e motivo), `date_parse_failures`, `ambiguous_dates`, `flags`, `rows_silver`, `unexpected_columns`, `s3_keys` e `dq_log_key`.
 - **CloudWatch:** métricas EMF no namespace `EcomDataPlatform` (`FilesRead`, `RowsBronze`, `RowsRemoved`, `FieldsNullified` e `RowsSilver` por `Entity`), sem dados pessoais.
 
+**Medido no RDS em 08/12/2026** (primeira execução na AWS): 1485 → 1480 itens, com os 5 removidos no log; 11 pedidos `sem_pagamento` (7 PAGO, 2 DEVOLVIDO, 1 CANCELADO e 1 PENDENTE); 194 `pedido_antes_do_cadastro`; 1 `desconto_maior_que_total`; 60 `parcelas_em_boleto`; 69 pedidos com data ambígua; 48 de 49 clientes com `documento_dv_invalido`; nenhuma chave duplicada.
+
 **Referência medida no OLTP do Docker** (as quantidades variam a cada carga do gerador):
 - 5 itens removidos;
 - 15 pedidos `sem_pagamento`;

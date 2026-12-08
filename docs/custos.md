@@ -77,10 +77,25 @@ O segundo `sam deploy` acrescentou 3 recursos à stack `ecom-dp-extract`, sem al
 
 **Custo fixo:** zero. A Silver roda **fora da VPC**: lê e grava no S3 pela rede pública da AWS e não usa o Interface Endpoint, o RDS nem o segredo. Ela não acrescenta nenhum custo por hora.
 
-**Por execução (estimado, a medir na linha `REPORT` da primeira execução):**
-- a Lambda cobra 0,5 GB × o tempo faturado. Com alguns segundos, fica em centésimos de milésimo de dólar;
-- o S3 cobra as listagens e leituras do `bronze/` e as gravações e exclusões do `silver/` (Parquet, watermarks e log de qualidade). São dezenas de requisições, abaixo de US$ 0,001;
-- o Athena cobra US$ 5 por TB lido, com mínimo de 10 MB por consulta, ou seja, ~US$ 0,00005 por consulta sobre a Silver, que tem kB.
+**Primeira execução (08/12/2026, 19:52 UTC), lida da linha `REPORT`:**
+
+```
+Duration: 5874.56 ms   Billed Duration: 8628 ms   Memory Size: 512 MB
+Max Memory Used: 215 MB   Init Duration: 2753.28 ms
+```
+
+O início a frio (2,75 s) vem da importação do pandas e do pyarrow da layer.
+
+| Item | Conta | USD |
+|---|---|---|
+| Lambda, tempo | 0,5 GB × 8,628 s = 4,314 GB-s × US$ 0,0000166667 | 0,000072 |
+| Lambda, requisição | 1 × US$ 0,20 por milhão | 0,0000002 |
+| S3, gravações e listagens | ~65 requisições: 54 objetos em `silver/`, mais watermarks e listagens, × US$ 0,005 por mil | ~0,00033 |
+| S3, leituras | ~15 `GET` × US$ 0,0004 por mil | ~0,000006 |
+| **Total da primeira execução** | | **~0,0004** |
+
+- **Execução sem arquivo novo** (a segunda, às 19:54): 273 ms faturados, sem início a frio. Só lê os watermarks, ~US$ 0,00005.
+- **Athena:** US$ 5 por TB lido, com mínimo de 10 MB por consulta. Sobre a Silver, que tem kB, é ~US$ 0,00005 por consulta. As 6 DDLs e as 10 consultas de validação custaram menos de US$ 0,001.
 
 ## Infraestrutura ligada (o custo que pesa)
 
