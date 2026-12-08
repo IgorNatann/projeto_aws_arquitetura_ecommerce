@@ -42,7 +42,7 @@ Capturas de tela que provam o que está descrito no [README](../../README.md) e 
 | 22 | `22-silver-invocacao.png` | Terminal, `aws lambda invoke` da Silver | Métricas por tabela (`rows_bronze`, `rows_silver`, flags) e a segunda execução com `files_read` zerado | A Silver é incremental e idempotente |
 | 23 | `23-athena-silver.png` | Console, Athena, database `silver` | As 6 tabelas e uma consulta ao `data_quality_log` | A Silver é consultável |
 
-Os prints 22 e 23 dependem da primeira execução da Silver.
+A primeira execução foi em 08/12/2026, e os prints 22 e 23 já podem ser tirados.
 
 Os prints 8, 14 e 15 sustentam os números de [`docs/custos.md`](../custos.md). Se o Cost Explorer ainda mostrar o dia do deploy incompleto, refaça o 14 no dia seguinte.
 
