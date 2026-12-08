@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Lambda Extract - Ingestão Bronze (RDS -> S3). O RDS e o bucket já existem e ficam fora da stack (ADR 0009).
+Description: Pipeline de dados - Extract (RDS -> S3 Bronze) e Silver (Bronze CSV -> Silver Parquet). O RDS e o bucket já existem e ficam fora da stack (ADR 0009, ADR 0011).
 
 Globals:
   Function:
@@ -25,6 +25,10 @@ Parameters:
     Type: List<AWS::EC2::Subnet::Id>
     Default: "subnet-03de2c36ca8613822,subnet-02dbb34e225808320,subnet-0725f022e59ef7f4d"
     Description: Subnets da VPC do RDS
+  PandasLayerArn:
+    Type: String
+    Default: "arn:aws:lambda:us-east-2:336392948345:layer:AWSSDKPandas-Python312:32"
+    Description: Layer gerenciada AWS SDK for pandas 3.18.0 (Python 3.12, x86_64)
   LambdaSecurityGroupId:
     Type: AWS::EC2::SecurityGroup::Id
     Default: "sg-09e6424d1f88ef146"
@@ -60,7 +64,57 @@ Resources:
         - AWSSecretsManagerGetSecretValuePolicy:
             SecretArn: !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${SecretName}-*"
 
+  # Silver (ADR 0011): codigo em src/pipeline (pacote compartilhado com os testes),
+  # pandas e pyarrow pela layer gerenciada AWS SDK for pandas. Fora da VPC: nao acessa
+  # o RDS, so o S3. Volume de kB: 512 MB e 120 s sobram para o upsert das particoes.
+  LambdaSilver:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: lambda_silver
+      Description: Bronze (CSV) -> Silver (Parquet), dirigida por configuracao, incremental
+      CodeUri: ../../src/
+      Handler: pipeline.silver.handler
+      Timeout: 120
+      Layers:
+        - !Ref PandasLayerArn
+      Environment:
+        Variables:
+          S3_BUCKET: !Ref S3Bucket
+      LoggingConfig:
+        LogGroup: !Ref LambdaSilverLogGroup
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: LerBronze
+              Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub "arn:${AWS::Partition}:s3:::${S3Bucket}/bronze/*"
+            - Sid: GravarSilver
+              Effect: Allow
+              Action:
+                - s3:GetObject
+                - s3:PutObject
+                - s3:DeleteObject
+              Resource: !Sub "arn:${AWS::Partition}:s3:::${S3Bucket}/silver/*"
+            - Sid: ListarCamadas
+              Effect: Allow
+              Action: s3:ListBucket
+              Resource: !Sub "arn:${AWS::Partition}:s3:::${S3Bucket}"
+              Condition:
+                StringLike:
+                  s3:prefix:
+                    - "bronze/*"
+                    - "silver/*"
+
+  LambdaSilverLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/lambda_silver
+      RetentionInDays: 14
+
 Outputs:
+  LambdaSilverName:
+    Value: !Ref LambdaSilver
   LambdaExtractName:
     Value: !Ref LambdaExtract
   LambdaExtractArn:
