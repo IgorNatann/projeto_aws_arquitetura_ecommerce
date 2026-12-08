@@ -79,3 +79,19 @@ def test_canonical_category_is_the_most_frequent_spelling():
         "ELET": "Eletrônicos",
         "CASA": "Casa e Decoração",  # empate: vence a grafia acentuada e capitalizada
     }
+
+
+@pytest.mark.parametrize(
+    ("digits", "expected"),
+    [
+        ("52998224725", True),  # CPF valido
+        ("52998224724", False),  # DV errado
+        ("00011122233", False),  # sequencia do OLTP sintetico (EDA-011)
+        ("11111111111", False),  # repetido
+        ("11222333000181", True),  # CNPJ valido
+        ("11222333000180", False),
+        ("123", False),
+    ],
+)
+def test_document_check_digits(digits, expected):
+    assert cleaning.document_check_digits_ok(digits) is expected

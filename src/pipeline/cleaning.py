@@ -126,6 +126,34 @@ def only_digits(value: Any) -> str | None:
     return digits or None
 
 
+DOCUMENT_LENGTH = {"PF": 11, "PJ": 14}
+_CNPJ_WEIGHTS = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+
+
+def document_check_digits_ok(digits: str) -> bool:
+    """Confere os digitos verificadores de um CPF (11) ou CNPJ (14) so com digitos.
+
+    Sequencias repetidas (``111.111.111-11``) sao invalidas por convencao da Receita.
+    """
+    if not digits.isdigit() or len(set(digits)) == 1:
+        return False
+    numbers = [int(ch) for ch in digits]
+    if len(numbers) == 11:
+        for size in (9, 10):
+            total = sum(n * (size + 1 - i) for i, n in enumerate(numbers[:size]))
+            if (total * 10) % 11 % 10 != numbers[size]:
+                return False
+        return True
+    if len(numbers) == 14:
+        for weights in (_CNPJ_WEIGHTS, [6, *_CNPJ_WEIGHTS]):
+            size = len(weights)
+            remainder = sum(n * w for n, w in zip(numbers[:size], weights, strict=True)) % 11
+            if (0 if remainder < 2 else 11 - remainder) != numbers[size]:
+                return False
+        return True
+    return False
+
+
 def canonical_categories(codes: list[Any], names: list[Any]) -> dict[str, str]:
     """Nome canonico de cada codigo de categoria: a grafia mais frequente.
 

@@ -1,97 +1,448 @@
 {
   "layer": "silver",
-  "description": "Dados limpos, tipados e deduplicados (uma linha por chave). Fonte unica de verdade para o codigo e para as tabelas do Glue.",
+  "description": "Camada Silver (ADR 0011): dados limpos, tipados, deduplicados e com nomes de negocio. Fonte unica de nomes e tipos para o codigo (pipeline.silver) e para as DDLs do Athena (sql/athena/silver).",
   "tables": {
     "clientes": {
       "source": "erp_hp_clie",
       "primary_key": "id_cliente",
+      "partition_date": null,
       "description": "Clientes (pessoa fisica e juridica)",
       "columns": [
-        {"name": "id_cliente", "type": "int", "comment": "cod_clie"},
-        {"name": "nome", "type": "string", "comment": "nm_clie"},
-        {"name": "email", "type": "string", "comment": "ds_email em minusculas; nulo se 'NULL' ou invalido"},
-        {"name": "documento", "type": "string", "comment": "CPF/CNPJ so com digitos; nulo se 'NULL'"},
-        {"name": "tipo_pessoa", "type": "string", "comment": "PF ou PJ (tp_pessoa)"},
-        {"name": "data_cadastro", "type": "date", "comment": "dt_cad convertida de texto"},
-        {"name": "uf", "type": "string", "comment": "cd_uf"},
-        {"name": "cidade", "type": "string", "comment": "nm_cidade"},
-        {"name": "ativo", "type": "boolean", "comment": "st_ativo = 1"},
-        {"name": "_run_id", "type": "string", "comment": "execucao que extraiu a linha"},
-        {"name": "_ingested_at", "type": "timestamp", "comment": "momento da extracao (UTC)"}
+        {
+          "name": "id_cliente",
+          "type": "int",
+          "comment": "cod_clie"
+        },
+        {
+          "name": "nome",
+          "type": "string",
+          "comment": "nm_clie"
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "comment": "ds_email em minusculas; nulo se 'NULL' ou invalido"
+        },
+        {
+          "name": "documento",
+          "type": "string",
+          "comment": "CPF/CNPJ so com digitos; nulo se 'NULL' ou tamanho incoerente com o tipo"
+        },
+        {
+          "name": "tipo_pessoa",
+          "type": "string",
+          "comment": "PF ou PJ (tp_pessoa)"
+        },
+        {
+          "name": "data_cadastro",
+          "type": "date",
+          "comment": "dt_cad convertida de texto (barra ambigua = DD/MM)"
+        },
+        {
+          "name": "uf",
+          "type": "string",
+          "comment": "cd_uf (27 UFs)"
+        },
+        {
+          "name": "cidade",
+          "type": "string",
+          "comment": "nm_cidade"
+        },
+        {
+          "name": "ativo",
+          "type": "boolean",
+          "comment": "st_ativo = 1"
+        },
+        {
+          "name": "documento_dv_invalido",
+          "type": "boolean",
+          "comment": "digito verificador do CPF/CNPJ nao confere (EDA-011)"
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "comment": "arquivo do Bronze de onde a linha veio"
+        },
+        {
+          "name": "_bronze_ts",
+          "type": "timestamp",
+          "comment": "timestamp da extracao (nome do arquivo do Bronze, UTC)"
+        },
+        {
+          "name": "_processed_at",
+          "type": "timestamp",
+          "comment": "execucao da Silver que gravou a linha (UTC)"
+        }
       ]
     },
     "produtos": {
       "source": "erp_it_prod",
       "primary_key": "id_produto",
-      "description": "Catalogo de produtos com categoria padronizada",
+      "partition_date": null,
+      "description": "Produtos",
       "columns": [
-        {"name": "id_produto", "type": "int", "comment": "cod_prod"},
-        {"name": "descricao", "type": "string", "comment": "ds_prod"},
-        {"name": "codigo_categoria", "type": "string", "comment": "cd_categ"},
-        {"name": "categoria", "type": "string", "comment": "ds_categ padronizada (grafia mais frequente do codigo)"},
-        {"name": "preco", "type": "decimal(12,2)", "comment": "vl_preco"},
-        {"name": "custo", "type": "decimal(12,2)", "comment": "vl_custo"},
-        {"name": "estoque", "type": "int", "comment": "qt_estq"},
-        {"name": "sku", "type": "string", "comment": "cd_sku"},
-        {"name": "data_cadastro", "type": "date", "comment": "dt_cad convertida de texto"},
-        {"name": "ativo", "type": "boolean", "comment": "st_ativo = 1"},
-        {"name": "_run_id", "type": "string", "comment": "execucao que extraiu a linha"},
-        {"name": "_ingested_at", "type": "timestamp", "comment": "momento da extracao (UTC)"}
-      ]
-    },
-    "pedidos": {
-      "source": "erp_ov_cabe",
-      "primary_key": "id_pedido",
-      "description": "Cabecalho dos pedidos",
-      "columns": [
-        {"name": "id_pedido", "type": "int", "comment": "nr_ov"},
-        {"name": "id_cliente", "type": "int", "comment": "cod_clie"},
-        {"name": "data_pedido", "type": "date", "comment": "dt_ov convertida de texto"},
-        {"name": "data_ambigua", "type": "boolean", "comment": "dt_ov em dd/mm ou mm/dd sem como distinguir (lida como mm/dd)"},
-        {"name": "valor_total", "type": "decimal(12,2)", "comment": "vl_tot (itens - desconto + frete)"},
-        {"name": "valor_desconto", "type": "decimal(12,2)", "comment": "vl_desc"},
-        {"name": "valor_frete", "type": "decimal(12,2)", "comment": "vl_frete"},
-        {"name": "status", "type": "string", "comment": "PAGO, CANCELADO, PENDENTE ou DEVOLVIDO"},
-        {"name": "canal", "type": "string", "comment": "WEBSITE ou APP_MOBILE (cd_canal padronizado)"},
-        {"name": "forma_pagamento", "type": "string", "comment": "PIX, CARTAO_CREDITO, CARTAO_DEBITO ou BOLETO"},
-        {"name": "data_pagamento", "type": "date", "comment": "dt_pgto convertida de texto"},
-        {"name": "parcelas", "type": "int", "comment": "nr_parcelas"},
-        {"name": "_run_id", "type": "string", "comment": "execucao que extraiu a linha"},
-        {"name": "_ingested_at", "type": "timestamp", "comment": "momento da extracao (UTC)"}
-      ]
-    },
-    "itens_pedido": {
-      "source": "erp_ov_item",
-      "primary_key": "id_item",
-      "description": "Itens dos pedidos",
-      "columns": [
-        {"name": "id_item", "type": "int", "comment": "id_item"},
-        {"name": "id_pedido", "type": "int", "comment": "nr_ov"},
-        {"name": "id_produto", "type": "int", "comment": "cod_prod"},
-        {"name": "quantidade", "type": "int", "comment": "qt_item"},
-        {"name": "valor_unitario", "type": "decimal(12,2)", "comment": "vl_unit no momento da venda"},
-        {"name": "valor_total", "type": "decimal(12,2)", "comment": "vl_tot_item"},
-        {"name": "valor_desconto", "type": "decimal(12,2)", "comment": "vl_desc_item"},
-        {"name": "sequencia", "type": "int", "comment": "nr_seq"},
-        {"name": "_run_id", "type": "string", "comment": "execucao que extraiu a linha"},
-        {"name": "_ingested_at", "type": "timestamp", "comment": "momento da extracao (UTC)"}
+        {
+          "name": "id_produto",
+          "type": "int",
+          "comment": "cod_prod"
+        },
+        {
+          "name": "descricao",
+          "type": "string",
+          "comment": "ds_prod"
+        },
+        {
+          "name": "codigo_categoria",
+          "type": "string",
+          "comment": "cd_categ"
+        },
+        {
+          "name": "categoria",
+          "type": "string",
+          "comment": "ds_categ padronizada (grafia mais frequente do codigo)"
+        },
+        {
+          "name": "preco",
+          "type": "decimal(12,2)",
+          "comment": "vl_preco; nulo se negativo"
+        },
+        {
+          "name": "custo",
+          "type": "decimal(12,2)",
+          "comment": "vl_custo; nulo se negativo"
+        },
+        {
+          "name": "estoque",
+          "type": "int",
+          "comment": "qt_estq"
+        },
+        {
+          "name": "sku",
+          "type": "string",
+          "comment": "cd_sku"
+        },
+        {
+          "name": "data_cadastro",
+          "type": "date",
+          "comment": "dt_cad convertida de texto"
+        },
+        {
+          "name": "ativo",
+          "type": "boolean",
+          "comment": "st_ativo = 1"
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "comment": "arquivo do Bronze de onde a linha veio"
+        },
+        {
+          "name": "_bronze_ts",
+          "type": "timestamp",
+          "comment": "timestamp da extracao (nome do arquivo do Bronze, UTC)"
+        },
+        {
+          "name": "_processed_at",
+          "type": "timestamp",
+          "comment": "execucao da Silver que gravou a linha (UTC)"
+        }
       ]
     },
     "pagamentos": {
       "source": "erp_fn_pgto",
       "primary_key": "id_pagamento",
-      "description": "Pagamentos (uma linha por parcela)",
+      "partition_date": "data_pagamento",
+      "description": "Pagamentos (parcelas) dos pedidos",
       "columns": [
-        {"name": "id_pagamento", "type": "int", "comment": "id_pgto"},
-        {"name": "id_pedido", "type": "int", "comment": "nr_ov"},
-        {"name": "forma_pagamento", "type": "string", "comment": "cd_pgto padronizado"},
-        {"name": "valor", "type": "decimal(12,2)", "comment": "vl_pgto (arredondado por parcela)"},
-        {"name": "data_pagamento", "type": "date", "comment": "dt_pgto convertida de texto"},
-        {"name": "status", "type": "string", "comment": "APROVADO, RECUSADO, PENDENTE ou ESTORNADO"},
-        {"name": "nsu", "type": "string", "comment": "cd_nsu"},
-        {"name": "parcela", "type": "int", "comment": "nr_parcela"},
-        {"name": "_run_id", "type": "string", "comment": "execucao que extraiu a linha"},
-        {"name": "_ingested_at", "type": "timestamp", "comment": "momento da extracao (UTC)"}
+        {
+          "name": "id_pagamento",
+          "type": "int",
+          "comment": "id_pgto"
+        },
+        {
+          "name": "id_pedido",
+          "type": "int",
+          "comment": "nr_ov"
+        },
+        {
+          "name": "forma_pagamento",
+          "type": "string",
+          "comment": "PIX, CARTAO_CREDITO, CARTAO_DEBITO ou BOLETO"
+        },
+        {
+          "name": "valor",
+          "type": "decimal(12,2)",
+          "comment": "vl_pgto (arredondado por parcela)"
+        },
+        {
+          "name": "data_pagamento",
+          "type": "date",
+          "comment": "dt_pgto convertida de texto (nula em recusados e pendentes)"
+        },
+        {
+          "name": "data_ambigua",
+          "type": "boolean",
+          "comment": "dt_pgto em dd/mm ou mm/dd sem como distinguir (lida como mm/dd)"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "comment": "APROVADO, RECUSADO, PENDENTE ou ESTORNADO"
+        },
+        {
+          "name": "nsu",
+          "type": "string",
+          "comment": "cd_nsu"
+        },
+        {
+          "name": "parcela",
+          "type": "int",
+          "comment": "nr_parcela"
+        },
+        {
+          "name": "parcela_em_boleto",
+          "type": "boolean",
+          "comment": "boleto com parcela > 1 (EDA-006)"
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "comment": "arquivo do Bronze de onde a linha veio"
+        },
+        {
+          "name": "_bronze_ts",
+          "type": "timestamp",
+          "comment": "timestamp da extracao (nome do arquivo do Bronze, UTC)"
+        },
+        {
+          "name": "_processed_at",
+          "type": "timestamp",
+          "comment": "execucao da Silver que gravou a linha (UTC)"
+        }
+      ]
+    },
+    "pedidos": {
+      "source": "erp_ov_cabe",
+      "primary_key": "id_pedido",
+      "partition_date": "data_pedido",
+      "description": "Cabecalho dos pedidos",
+      "columns": [
+        {
+          "name": "id_pedido",
+          "type": "int",
+          "comment": "nr_ov"
+        },
+        {
+          "name": "id_cliente",
+          "type": "int",
+          "comment": "cod_clie"
+        },
+        {
+          "name": "data_pedido",
+          "type": "date",
+          "comment": "dt_ov convertida de texto"
+        },
+        {
+          "name": "data_ambigua",
+          "type": "boolean",
+          "comment": "dt_ov em dd/mm ou mm/dd sem como distinguir (lida como mm/dd)"
+        },
+        {
+          "name": "valor_total",
+          "type": "decimal(12,2)",
+          "comment": "vl_tot (itens - desconto + frete)"
+        },
+        {
+          "name": "valor_desconto",
+          "type": "decimal(12,2)",
+          "comment": "vl_desc"
+        },
+        {
+          "name": "valor_frete",
+          "type": "decimal(12,2)",
+          "comment": "vl_frete"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "comment": "PAGO, CANCELADO, PENDENTE ou DEVOLVIDO"
+        },
+        {
+          "name": "canal",
+          "type": "string",
+          "comment": "WEBSITE ou APP_MOBILE (cd_canal padronizado)"
+        },
+        {
+          "name": "forma_pagamento",
+          "type": "string",
+          "comment": "PIX, CARTAO_CREDITO, CARTAO_DEBITO ou BOLETO"
+        },
+        {
+          "name": "data_pagamento",
+          "type": "date",
+          "comment": "dt_pgto convertida de texto"
+        },
+        {
+          "name": "parcelas",
+          "type": "int",
+          "comment": "nr_parcelas"
+        },
+        {
+          "name": "desconto_maior_que_total",
+          "type": "boolean",
+          "comment": "valor_desconto > valor_total (EDA-007)"
+        },
+        {
+          "name": "parcelas_em_boleto",
+          "type": "boolean",
+          "comment": "boleto com parcelas > 1 (EDA-006)"
+        },
+        {
+          "name": "sem_pagamento",
+          "type": "boolean",
+          "comment": "nenhuma linha em pagamentos (EDA-001, EDA-012)"
+        },
+        {
+          "name": "cliente_inexistente",
+          "type": "boolean",
+          "comment": "id_cliente ausente em clientes"
+        },
+        {
+          "name": "pedido_antes_do_cadastro",
+          "type": "boolean",
+          "comment": "data_pedido anterior a data_cadastro do cliente (EDA-005)"
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "comment": "arquivo do Bronze de onde a linha veio"
+        },
+        {
+          "name": "_bronze_ts",
+          "type": "timestamp",
+          "comment": "timestamp da extracao (nome do arquivo do Bronze, UTC)"
+        },
+        {
+          "name": "_processed_at",
+          "type": "timestamp",
+          "comment": "execucao da Silver que gravou a linha (UTC)"
+        }
+      ]
+    },
+    "itens_pedido": {
+      "source": "erp_ov_item",
+      "primary_key": "id_item",
+      "partition_date": null,
+      "description": "Itens dos pedidos (sem os itens sem produto, EDA-004)",
+      "columns": [
+        {
+          "name": "id_item",
+          "type": "int",
+          "comment": "id_item"
+        },
+        {
+          "name": "id_pedido",
+          "type": "int",
+          "comment": "nr_ov"
+        },
+        {
+          "name": "id_produto",
+          "type": "int",
+          "comment": "cod_prod"
+        },
+        {
+          "name": "quantidade",
+          "type": "int",
+          "comment": "qt_item (> 0)"
+        },
+        {
+          "name": "valor_unitario",
+          "type": "decimal(12,2)",
+          "comment": "vl_unit no momento da venda"
+        },
+        {
+          "name": "valor_total",
+          "type": "decimal(12,2)",
+          "comment": "vl_tot_item"
+        },
+        {
+          "name": "valor_desconto",
+          "type": "decimal(12,2)",
+          "comment": "vl_desc_item"
+        },
+        {
+          "name": "sequencia",
+          "type": "int",
+          "comment": "nr_seq"
+        },
+        {
+          "name": "pedido_inexistente",
+          "type": "boolean",
+          "comment": "id_pedido ausente em pedidos"
+        },
+        {
+          "name": "produto_inexistente",
+          "type": "boolean",
+          "comment": "id_produto ausente em produtos"
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "comment": "arquivo do Bronze de onde a linha veio"
+        },
+        {
+          "name": "_bronze_ts",
+          "type": "timestamp",
+          "comment": "timestamp da extracao (nome do arquivo do Bronze, UTC)"
+        },
+        {
+          "name": "_processed_at",
+          "type": "timestamp",
+          "comment": "execucao da Silver que gravou a linha (UTC)"
+        }
+      ]
+    },
+    "data_quality_log": {
+      "source": null,
+      "primary_key": null,
+      "partition_date": null,
+      "description": "Linhas removidas e campos anulados pela Silver (particoes table_name, year e month da execucao)",
+      "columns": [
+        {
+          "name": "run_timestamp",
+          "type": "timestamp",
+          "comment": "execucao da Silver (UTC)"
+        },
+        {
+          "name": "source_s3_key",
+          "type": "string",
+          "comment": "arquivo do Bronze lido"
+        },
+        {
+          "name": "row_original",
+          "type": "string",
+          "comment": "JSON da linha com os nomes Silver e os valores originais"
+        },
+        {
+          "name": "validation_step",
+          "type": "string",
+          "comment": "pk_null, dedup, date_parse, value_mapping, type_cast, format_validation, drop_null_fk ou validity_filter"
+        },
+        {
+          "name": "field_name",
+          "type": "string",
+          "comment": "campo que causou o registro (nulo em pk_null e dedup)"
+        },
+        {
+          "name": "field_value",
+          "type": "string",
+          "comment": "valor original do campo"
+        },
+        {
+          "name": "action_taken",
+          "type": "string",
+          "comment": "row_removed ou field_nullified"
+        }
       ]
     }
   }

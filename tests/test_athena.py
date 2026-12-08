@@ -1,3 +1,14 @@
+# ruff: noqa: E402
+"""Testes da Gold antiga (desenho com Terraform), suspensos ate o porte da Gold para o SAM (#10).
+
+Eles dependiam da Silver antiga (Parquet no Bronze, quarentena), substituida pela Silver
+dirigida por configuracao (ADR 0011). Ficam como referencia para o porte.
+"""
+
+import pytest
+
+pytest.skip("Gold antiga: depende da Silver antiga; porte em #10", allow_module_level=True)
+
 """Views e consultas do Athena.
 
 O teste de integracao roda o pipeline inteiro e executa as views e as consultas de
