@@ -1,0 +1,9 @@
+SELECT 'cabe.cod_clie sem cliente' AS chk, count(*) AS n FROM erp_ov_cabe c LEFT JOIN erp_hp_clie k ON c.cod_clie=k.cod_clie WHERE k.cod_clie IS NULL
+UNION ALL SELECT 'item.nr_ov sem pedido', count(*) FROM erp_ov_item i LEFT JOIN erp_ov_cabe c ON i.nr_ov=c.nr_ov WHERE c.nr_ov IS NULL
+UNION ALL SELECT 'item.cod_prod vazio', count(*) FROM erp_ov_item WHERE cod_prod=''
+UNION ALL SELECT 'item.cod_prod inexistente (nao vazio)', count(*) FROM erp_ov_item i LEFT JOIN erp_it_prod p ON i.cod_prod=p.cod_prod WHERE i.cod_prod<>'' AND p.cod_prod IS NULL
+UNION ALL SELECT 'pgto.nr_ov sem pedido', count(*) FROM erp_fn_pgto g LEFT JOIN erp_ov_cabe c ON g.nr_ov=c.nr_ov WHERE c.nr_ov IS NULL
+UNION ALL SELECT 'pedidos sem itens', count(*) FROM erp_ov_cabe c LEFT JOIN (SELECT DISTINCT nr_ov FROM erp_ov_item) i ON c.nr_ov=i.nr_ov WHERE i.nr_ov IS NULL
+UNION ALL SELECT 'pedidos sem pagamento', count(*) FROM erp_ov_cabe c LEFT JOIN (SELECT DISTINCT nr_ov FROM erp_fn_pgto) g ON c.nr_ov=g.nr_ov WHERE g.nr_ov IS NULL
+UNION ALL SELECT 'clientes sem pedido', count(*) FROM erp_hp_clie k LEFT JOIN (SELECT DISTINCT cod_clie FROM erp_ov_cabe) c ON k.cod_clie=c.cod_clie WHERE c.cod_clie IS NULL
+UNION ALL SELECT 'produtos sem item', count(*) FROM erp_it_prod p LEFT JOIN (SELECT DISTINCT cod_prod FROM erp_ov_item) i ON p.cod_prod=i.cod_prod WHERE i.cod_prod IS NULL
