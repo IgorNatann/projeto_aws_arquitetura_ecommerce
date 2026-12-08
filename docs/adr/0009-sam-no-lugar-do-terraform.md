@@ -10,7 +10,7 @@ O projeto seguia o curso e foi construído com Terraform. O curso não usa Terra
 
 ## Decisão
 
-- **AWS SAM (CloudFormation)** é a ferramenta de infraestrutura: `infra/sam/template.yaml`, com a Lambda em `infra/sam/lambda_extract/`; comandos `sam validate --lint`, `sam build` e `sam deploy`.
+- **AWS SAM (CloudFormation)** é a ferramenta de infraestrutura: `infra/sam/template.yaml`, com a Lambda em `infra/sam/lambda_extract/` (desde 2026-12-08 em `src/pipeline/lambda_extract_bronze/`, junto do código da Silver; [ADR 0011](0011-silver-dirigida-por-configuracao.md)); comandos `sam validate --lint`, `sam build` e `sam deploy`.
 - O **RDS** `database-erp-postgres-rds-pipeline` e o bucket `amnz-s3-datalake-ecommerce` continuam como estão, criados no console, e **ficam fora da stack**. O template só os referencia (parâmetros e variáveis de ambiente). Assim, apagar a stack nunca apaga dados reais.
 - **Bibliotecas da Lambda de extração:** `psycopg2-binary` 2.9.10 (empacotado pelo `sam build` a partir do `requirements.txt`) e `boto3` (já presente no runtime Python 3.12). Lê o segredo no Secrets Manager e grava CSV em `bronze/` do bucket. O código do `src/pipeline/` continua com `pg8000` e `pyarrow` (layer AWS SDK for pandas).
 - Todo o Terraform foi removido (módulos, ambientes e bootstrap de `infra/`, workflow, hooks e TFLint). A pasta `infra/` agora só tem `sam/`. O último commit com ele está na tag `pre-sam`.

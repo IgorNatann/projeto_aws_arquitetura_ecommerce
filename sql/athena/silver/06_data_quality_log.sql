@@ -1,4 +1,4 @@
--- Tabela data_quality_log da Silver: Parquet gravado pela Lambda lambda_silver (pipeline.silver).
+-- Tabela data_quality_log da Silver: Parquet gravado pela Lambda lambda_silver (pipeline.lambda_extract_silver.silver).
 -- Colunas e tipos iguais aos do contrato src/pipeline/contracts/silver.json (teste tests/test_athena_silver_ddl.py).
 -- Particoes table_name, year e month da EXECUCAO, por partition projection (sem MSCK REPAIR).
 CREATE EXTERNAL TABLE IF NOT EXISTS silver.data_quality_log (

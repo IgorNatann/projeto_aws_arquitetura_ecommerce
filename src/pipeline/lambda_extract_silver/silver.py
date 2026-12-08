@@ -32,7 +32,7 @@ from typing import Any
 import pandas as pd
 
 from pipeline import cleaning, contracts, metrics, s3io
-from pipeline.silver_config import TABLE_CONFIG, TABLE_ORDER
+from pipeline.lambda_extract_silver.silver_config import TABLE_CONFIG, TABLE_ORDER
 
 LAYER = "silver"
 LOG_TABLE = "data_quality_log"

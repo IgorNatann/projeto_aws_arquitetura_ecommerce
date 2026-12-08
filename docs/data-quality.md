@@ -1,6 +1,6 @@
 # Camada Silver e Data Quality
 
-A Lambda `lambda_silver` ([`src/pipeline/silver.py`](../src/pipeline/silver.py)) lê os CSVs novos do Bronze e grava Parquet em `silver/`. Os dados saem limpos, tipados, deduplicados e com nomes de negócio. As regras de cada tabela estão em [`silver_config.py`](../src/pipeline/silver_config.py), e nomes e tipos no contrato [`silver.json`](../src/pipeline/contracts/silver.json). As decisões estão no [ADR 0011](adr/0011-silver-dirigida-por-configuracao.md), e os problemas tratados vêm da [EDA do Bronze](eda/eda-bronze-2026-12-07.md).
+A Lambda `lambda_silver` ([`src/pipeline/lambda_extract_silver/silver.py`](../src/pipeline/lambda_extract_silver/silver.py)) lê os CSVs novos do Bronze e grava Parquet em `silver/`. Os dados saem limpos, tipados, deduplicados e com nomes de negócio. As regras de cada tabela estão em [`silver_config.py`](../src/pipeline/lambda_extract_silver/silver_config.py), e nomes e tipos no contrato [`silver.json`](../src/pipeline/contracts/silver.json). As decisões estão no [ADR 0011](adr/0011-silver-dirigida-por-configuracao.md), e os problemas tratados vêm da [EDA do Bronze](eda/eda-bronze-2026-12-07.md).
 
 ## Tabelas
 

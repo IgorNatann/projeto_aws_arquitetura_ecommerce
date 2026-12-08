@@ -13,8 +13,8 @@ A análise exploratória do Bronze ([EDA](../eda/eda-bronze-2026-12-07.md)) medi
 ## Decisão
 
 **Uma Lambda, regras em configuração.**
-- `lambda_silver` (handler `pipeline.silver.handler`) é um motor genérico de etapas: renomear, `'NULL'` em texto, chave nula, deduplicação, datas, domínios, valores canônicos, tipos, formatos, FK obrigatória, filtros, flags da linha e flags entre tabelas.
-- As diferenças entre tabelas ficam todas em [`silver_config.py`](../../src/pipeline/silver_config.py) (`TABLE_CONFIG`). As condições são estruturadas, sem `eval`.
+- `lambda_silver` (handler `pipeline.lambda_extract_silver.silver.handler`) é um motor genérico de etapas: renomear, `'NULL'` em texto, chave nula, deduplicação, datas, domínios, valores canônicos, tipos, formatos, FK obrigatória, filtros, flags da linha e flags entre tabelas.
+- As diferenças entre tabelas ficam todas em [`silver_config.py`](../../src/pipeline/lambda_extract_silver/silver_config.py) (`TABLE_CONFIG`). As condições são estruturadas, sem `eval`.
 - Nomes e tipos vêm do contrato [`silver.json`](../../src/pipeline/contracts/silver.json). Um teste garante que o config, o contrato e as DDLs do Athena não divergem.
 
 **Remover a linha é o último recurso.**
@@ -39,7 +39,7 @@ A análise exploratória do Bronze ([EDA](../eda/eda-bronze-2026-12-07.md)) medi
 - `{"full_refresh": true}` reconstrói tudo a partir do Bronze.
 
 **Infra e catálogo.**
-- O código fica em `src/pipeline/`, o mesmo pacote dos testes, e o template usa `CodeUri: ../../src`.
+- O código de cada Lambda fica numa pasta própria dentro de `src/pipeline/`: `lambda_extract_bronze/` (extração, com o próprio `requirements.txt` e `CodeUri` só da pasta) e `lambda_extract_silver/` (`silver.py` + `silver_config.py`). Os módulos compartilhados (`cleaning`, `s3io`, `metrics` e os contratos em `contracts/`) ficam na raiz do pacote, por isso a Silver usa `CodeUri: ../../src`.
 - pandas e pyarrow vêm da layer gerenciada AWS SDK for pandas (3.18.0).
 - A Lambda roda fora da VPC (sem custo de endpoint).
 - O IAM dá leitura em `bronze/*`, leitura, escrita e exclusão em `silver/*`, e listagem só nesses prefixos.

@@ -1,6 +1,6 @@
 """Configuracao da camada Silver: toda a diferenca entre tabelas vive aqui (ADR 0011).
 
-O motor (``pipeline.silver``) nao conhece nenhuma tabela pelo nome. Regra nova =
+O motor (``silver``, ao lado) nao conhece nenhuma tabela pelo nome. Regra nova =
 chave nova no config de uma tabela. Todas as chaves, exceto ``rename_cols``, usam
 os nomes Silver (pos-renomeacao), que sao os do contrato ``contracts/silver.json``.
 

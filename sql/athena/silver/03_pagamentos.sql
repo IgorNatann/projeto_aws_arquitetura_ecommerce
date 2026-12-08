@@ -1,4 +1,4 @@
--- Tabela pagamentos da Silver: Parquet gravado pela Lambda lambda_silver (pipeline.silver).
+-- Tabela pagamentos da Silver: Parquet gravado pela Lambda lambda_silver (pipeline.lambda_extract_silver.silver).
 -- Colunas e tipos iguais aos do contrato src/pipeline/contracts/silver.json (teste tests/test_athena_silver_ddl.py).
 -- Particionada por data_pagamento (year/month); sem data = year=0/month=00. Partition projection, sem MSCK REPAIR.
 CREATE EXTERNAL TABLE IF NOT EXISTS silver.pagamentos (

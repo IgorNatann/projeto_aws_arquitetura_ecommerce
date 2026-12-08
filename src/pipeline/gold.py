@@ -19,7 +19,8 @@ from typing import Any
 
 import pandas as pd
 
-from pipeline import contracts, metrics, s3io, silver
+from pipeline import contracts, metrics, s3io
+from pipeline.lambda_extract_silver import silver
 
 LAYER = "gold"
 MESES = (
