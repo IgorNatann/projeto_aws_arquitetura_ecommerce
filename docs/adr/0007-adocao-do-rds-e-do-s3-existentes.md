@@ -28,7 +28,7 @@ O banco é acessado da máquina de desenvolvimento pelo DBeaver. Recriar a arqui
 - O TLS é obrigatório: `rds.force_ssl` vem ligado por padrão no PostgreSQL 15+ do RDS, e o parameter group padrão foi mantido para evitar reboot.
 
 **Correções aplicadas pelo Terraform no RDS (em place, sem reboot):**
-- autoescala de disco desligada (`max_allocated_storage = 0`), porque 1000 GB sairia do Free plan;
+- autoescala de disco desligada (`max_allocated_storage = 0`), porque 1000 GB sairia do Free plan (aplicada pela CLI na [ADR 0010](0010-protecoes-e-pausa-do-rds.md));
 - proteção contra exclusão ligada e snapshot final no `destroy`, porque agora o banco guarda os dados do projeto e não é destruído entre as sessões;
 - autenticação IAM ligada, para o Extractor;
 - SG `default` removido do RDS, que fica só com o SG dedicado (menor privilégio).

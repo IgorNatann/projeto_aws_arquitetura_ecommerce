@@ -157,8 +157,9 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 6 – Orquestração | Step Functions e agendamento | ☁️ | [#11](../../issues/11) |
 | 7 – Consumo | Consulta à Bronze no Athena ✅ (DDLs em [`sql/athena/bronze/`](sql/athena/bronze/)); views e [consultas de exemplo](docs/queries/README.md) sobre a Gold ☁️ | 🔄 | [#12](../../issues/12) |
 | 8 – Observabilidade | Alarmes, SNS, dashboard e AWS Budget ([detalhes](docs/observabilidade.md)) | ☁️ | [#13](../../issues/13) |
-| 9 – CI/CD | Deploy com `sam deploy` (o workflow com OIDC do Terraform foi removido); faltam custos medidos e documentação final | 🔄 | [#14](../../issues/14) |
-| 9 – CI/CD | Primeiro deploy na AWS: concluído para a Lambda de extração; faltam as demais camadas | 🔄 | [#38](../../issues/38) |
+| 9 – CI/CD | Primeiro deploy na AWS: Lambda de extração via `sam deploy` e custos medidos ([custos](docs/custos.md)) | ✅ | [#38](../../issues/38) |
+| 9 – CI/CD | `sam validate --lint` no CI e deploy pelo GitHub (OIDC) | ⬜ | [#14](../../issues/14) |
+| Custos | RDS com disco fixo, proteção contra exclusão e pausa diária ([ADR 0010](docs/adr/0010-protecoes-e-pausa-do-rds.md)) ✅; reduzir o custo do Interface Endpoint ⬜ | 🔄 | [#46](../../issues/46) |
 
 > Regra do projeto: todo PR atualiza esta tabela e a seção "Andamento atual".
 
@@ -207,7 +208,8 @@ Estimativa com preço de lista e 730 horas por mês, mantendo tudo ligado:
 
 - O maior item é o **Interface Endpoint**, e não o RDS. Ele existe porque a Lambda roda na VPC e precisa alcançar o Secrets Manager sem NAT.
 - No ritmo de ~US$ 43 por mês, US$ 157,56 duram cerca de 3,7 meses, ou seja, os créditos acabam antes da expiração de 03/06/2027.
-- Opções, ainda não aplicadas: parar o RDS fora de uso (`aws rds stop-db-instance`, religa sozinho após 7 dias) e deixar o endpoint em uma só AZ (cerca de US$ 7,3 por mês).
+- **Aplicado ([ADR 0010](docs/adr/0010-protecoes-e-pausa-do-rds.md)):** o RDS é parado ao fim de cada dia de trabalho (`aws rds stop-db-instance`; religa sozinho após 7 dias), tem disco fixo em 20 GB (sem autoescala) e proteção contra exclusão.
+- **Pendente ([#46](../../issues/46)):** o endpoint não pausa. Deixá-lo em uma só AZ custaria cerca de US$ 7,3 por mês.
 - O S3 Gateway Endpoint é gratuito. Não há NAT Gateway.
 - O AWS Budget que o Terraform criava foi removido junto com ele, e hoje não há alerta de orçamento (pendente).
 ## Estrutura do repositório
