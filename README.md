@@ -6,30 +6,39 @@
 ![AWS SAM](https://img.shields.io/badge/AWS-SAM-FF9900?logo=amazonwebservices&logoColor=white)
 ![AWS Free plan](https://img.shields.io/badge/AWS-Free%20plan-FF9900?logo=amazonwebservices&logoColor=white)
 
-Plataforma de dados **serverless** na AWS, construída como projeto de portfólio de engenharia de dados. Hoje uma Lambda na VPC extrai os dados transacionais de um e-commerce (RDS PostgreSQL) e grava um CSV por tabela no Bronze do data lake (S3), com a infraestrutura declarada em AWS SAM. O desenho completo segue para as camadas Silver e Gold, um modelo dimensional consultável no Athena e orquestração por Step Functions, já com código e testes locais, mas ainda sem infraestrutura.
+Plataforma de dados **serverless** na AWS, construída como projeto de portfólio de engenharia de dados. Hoje uma Lambda na VPC extrai os dados transacionais de um e-commerce (RDS PostgreSQL) e grava um CSV por tabela no Bronze do data lake (S3). Uma segunda Lambda, a Silver, transforma esse Bronze em Parquet limpo e tipado, com as regras de qualidade em configuração. A infraestrutura é declarada em AWS SAM. O desenho completo segue para a camada Gold, um modelo dimensional consultável no Athena e orquestração por Step Functions, já com código e testes locais, mas ainda sem infraestrutura.
 
-> *English summary:* serverless data platform on AWS (Lambda, S3, Step Functions, Athena, Glue) currently deployed: a SAM-managed Lambda inside the VPC reads an e-commerce OLTP database (RDS PostgreSQL) with credentials from Secrets Manager and lands one CSV per table in the S3 Bronze layer (verified end to end). Silver (data quality), a star-schema Gold, Athena and Step Functions exist as tested code but are not deployed yet. Infrastructure as code with AWS SAM (the console-created RDS and bucket stay outside the stack), a Free plan guardrail, 110 automated tests and 9 architecture decision records.
+> *English summary:* serverless data platform on AWS (Lambda, S3, Step Functions, Athena, Glue). Deployed today: a SAM-managed Lambda inside the VPC reads an e-commerce OLTP database (RDS PostgreSQL) with credentials from Secrets Manager and lands one CSV per table in the S3 Bronze layer (verified end to end), and a config-driven Silver Lambda (incremental, idempotent, with an Athena-queryable data quality log) turns it into partitioned Parquet. A star-schema Gold and Step Functions exist as tested code but are not deployed yet. Infrastructure as code with AWS SAM (the console-created RDS and bucket stay outside the stack), a Free plan guardrail, 119 automated tests and 11 architecture decision records.
 
-**Status:** o primeiro deploy na AWS foi concluído em 07/12/2026: a Lambda de extração lê o RDS e grava 5 CSVs no `bronze/` (49 clientes, 30 produtos, 500 pedidos, 1485 itens e 1384 pagamentos). As demais camadas têm código testado localmente, mas ainda não têm infraestrutura. Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
+**Status:**
+- **07/12/2026:** primeiro deploy na AWS. A Lambda de extração lê o RDS e grava 5 CSVs no `bronze/` (49 clientes, 30 produtos, 500 pedidos, 1485 itens e 1384 pagamentos).
+- **08/12/2026:** a Lambda Silver foi implantada na mesma stack. Faltam as tabelas `silver` no Athena, a primeira execução e a validação.
+- A Gold e a orquestração têm código testado localmente, mas ainda não têm infraestrutura.
+
+Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
 
 ## Destaques técnicos
 
 - **Arquitetura medalhão serverless.** A Lambda de extração grava direto no Bronze. A zona de pouso isolada `raw/` com promoção por **contrato de dados** (schema, linhas e chave) tem código pronto, mas está suspensa ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md), [ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
 - **Extração:** a Lambda implantada faz uma extração completa (`SELECT *`) a cada execução. A extração incremental por watermark, com entrega *at-least-once* e deduplicação na Silver, está no código do pipeline, ainda não implantada ([ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)).
-- **Data Quality com quarentena.** As linhas inválidas vão para `_quarantine/` com o motivo, e acima do limite o pipeline para e notifica ([regras](docs/data-quality.md)).
+- **Silver dirigida por configuração.**
+  - Um motor genérico lê as regras das 5 tabelas de um `TABLE_CONFIG`.
+  - Remover linha é o último recurso: o campo inválido vira nulo e a inconsistência de negócio vira flag (`sem_pagamento`, `pedido_antes_do_cadastro` e outras).
+  - Toda remoção e toda anulação vão para um log de qualidade consultável no Athena.
+  - A carga é incremental por watermark e idempotente, regravando só as partições afetadas ([regras](docs/data-quality.md), [ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)).
 - **Modelo dimensional** (star schema) com fatos de pedidos, itens e pagamentos, tipado por contratos JSON que também geram as tabelas do Glue ([modelo](docs/modelo-dimensional.md)).
 - **AWS SAM** (`infra/sam/template.yaml`) como infraestrutura das Lambdas. O RDS e o bucket, que guardam dados reais, ficam fora da stack, então apagá-la nunca apaga dados ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
 - **Segurança e custo:**
   - IAM de menor privilégio por prefixo do S3;
-  - RDS com allowlist de IP; a Lambda lê as credenciais no Secrets Manager e só grava em `bronze/*`;
+  - RDS com allowlist de IP. A Lambda de extração lê as credenciais no Secrets Manager e só grava em `bronze/*`. A Silver roda fora da VPC, só lê `bronze/*` e só escreve em `silver/*`;
   - sem NAT: o Secrets Manager é alcançado por um Interface Endpoint e o S3 por um Gateway Endpoint (gratuito);
   - um **guardrail IAM** que impede a conta de sair do Free plan ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md)).
 - **Engenharia de software:**
-  - 110 testes com pytest, incluindo integração ponta a ponta contra o PostgreSQL 18 em Docker;
+  - 119 testes com pytest, incluindo integração ponta a ponta contra o PostgreSQL 18 em Docker e um teste que impede o config da Silver, o contrato e as DDLs do Athena de divergirem;
   - pre-commit com ruff, sqlfluff e gitleaks;
   - Conventional Commits e versões SemVer;
   - CI no GitHub Actions (pre-commit, testes e smoke test do OLTP) e deploy manual com `sam deploy`;
-  - [9 ADRs](docs/adr/README.md) com alternativas e consequências.
+  - [11 ADRs](docs/adr/README.md) com alternativas e consequências.
 
 ## Arquitetura
 
@@ -39,7 +48,7 @@ Plataforma de dados **serverless** na AWS, construída como projeto de portfóli
 
 ![Arquitetura atual da plataforma: VPC com RDS, Lambda de extração e endpoints, Secrets Manager, S3 com bronze, silver e gold, Step Functions, Athena, IAM, Glue, CloudWatch, SNS, SAM, GitHub Actions e Docker](img/arquitetura-atual.png)
 
-Linha cheia é o que está **implantado e validado** (07/12/2026): RDS, Lambda de extração, os dois endpoints, o Secrets Manager, o bucket com `bronze/`, o Glue com o database `bronze`, o Athena consultando a Bronze, o IAM com o guardrail e o CloudWatch Logs. Linha tracejada é o **planejado**, com código em `src/pipeline/` e sem infraestrutura ainda. O diagrama editável está em [`img/arquitetura-atual.svg`](img/arquitetura-atual.svg).
+Linha cheia é o que está **implantado e validado** (07/12/2026): RDS, Lambda de extração, os dois endpoints, o Secrets Manager, o bucket com `bronze/`, o Glue com o database `bronze`, o Athena consultando a Bronze, o IAM com o guardrail e o CloudWatch Logs. Linha tracejada é o **planejado**, com código em `src/pipeline/` e sem infraestrutura ainda. A Lambda Silver foi implantada em 08/12, depois do diagrama, e ainda aparece tracejada. O diagrama editável está em [`img/arquitetura-atual.svg`](img/arquitetura-atual.svg).
 
 A Lambda, declarada em `infra/sam/template.yaml`, roda na VPC do RDS, lê o segredo `prod/dataretail_rds/postgres` pelo Interface Endpoint e grava `bronze/<tabela>/<tabela>_AAAAMMDD_HHMMSS.csv` pelo Gateway Endpoint do S3. A zona de pouso `raw/` e a promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) estão suspensas. O RDS e o bucket foram criados pelo console, junto ao curso, e continuam fora da stack SAM ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
 
@@ -56,7 +65,7 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 | Extração ✅ | Lambda `lambda_extract_bronze` (VPC padrão) | Lê o RDS com as credenciais do Secrets Manager e grava um CSV por tabela, sem transformação |
 | Pouso (raw) ⏸ | S3 `amnz-s3-datalake-ecommerce/raw/` | Suspenso: isolado na bucket policy, com promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) |
 | Bronze ✅ | S3 `…/bronze/` | Destino atual da Lambda de extração: dados brutos em CSV, `s3:PutObject` só em `bronze/*` |
-| Silver | Lambda Silver + S3 `…/silver/` | Limpeza, tipagem, deduplicação, flags de negócio e log de qualidade, com regras em configuração e carga incremental ([ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)) |
+| Silver 🔄 | Lambda `lambda_silver` (fora da VPC) + S3 `…/silver/` | Limpeza, tipagem, deduplicação, flags de negócio e log de qualidade, com regras em configuração e carga incremental ([ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)) |
 | Gold | Lambda Gold + S3 `…/gold/` | Modelo OLAP (fatos e dimensões) pronto para análise |
 | Consumo | Athena | Consultas SQL sobre a camada Gold |
 | Orquestração | Step Functions | Encadeia as etapas do pipeline, com retries e tratamento de falhas |
@@ -65,7 +74,7 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 
 ## Stack
 
-- **Cloud:** AWS (Lambda, S3, RDS PostgreSQL, Secrets Manager, CloudFormation, IAM, CloudWatch Logs). Step Functions, Athena, Glue e SNS têm código em `src/pipeline/`, mas ainda não estão na stack
+- **Cloud:** AWS (Lambda, S3, RDS PostgreSQL, Secrets Manager, CloudFormation, IAM, CloudWatch Logs, Athena e Glue Data Catalog por DDL). Step Functions e SNS têm código em `src/pipeline/`, mas ainda não estão na stack
 - **Infraestrutura como código:** AWS SAM / CloudFormation (`infra/sam/template.yaml`; `sam validate --lint`, `sam build`, `sam deploy`)
 - **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
 - **Ambiente local:** Docker e Docker Compose (OLTP simulado em PostgreSQL 18, a mesma versão do RDS)
@@ -135,11 +144,19 @@ O runner executa tudo numa única transação e aborta se o banco já tiver sido
 **Andamento atual:**
 - **Primeiro deploy concluído (07/12/2026).** A stack `ecom-dp-extract` (Lambda e role, via SAM) leu o RDS e gravou 5 CSVs no `bronze/`, conferidos no S3. O RDS, o bucket, o segredo e o Interface Endpoint do Secrets Manager já existiam e ficam fora da stack.
 - **Troca para SAM:** o Terraform foi removido (a tag `pre-sam` guarda o estado anterior) e a infraestrutura é o `infra/sam/template.yaml` ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
-- **Silver (08/12/2026):** a Lambda `lambda_silver`, dirigida por configuração ([ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)), está no template e foi testada localmente (moto e OLTP no Docker). O database `silver` vem das DDLs em `sql/athena/silver/`. Falta o deploy ([#9](../../issues/9)).
+- **Silver implantada (08/12/2026):**
+  - A Lambda `lambda_silver`, dirigida por configuração ([ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)), foi testada localmente (moto e OLTP no Docker) e entrou na stack por `sam deploy`.
+  - O change set teve só 3 inclusões (função, role e log group com 14 dias); a extração não mudou.
+  - Cada Lambda tem uma pasta em `src/pipeline/` (`lambda_extract_bronze/` e `lambda_extract_silver/`).
+  - Faltam as tabelas `silver` no Athena (DDLs em `sql/athena/silver/`), a primeira execução e a validação ([#9](../../issues/9)).
 - **Código sem infraestrutura:** extração incremental, Gold em star schema, orquestração, views do Athena sobre a Gold e observabilidade foram validados localmente (moto, OLTP no Docker e DuckDB), mas ainda não estão no template.
-- **Bronze consultável (08/12/2026):** 5 tabelas externas no database `bronze` do Glue, criadas por DDL no Athena (`sql/athena/bronze/`). O **Glue Crawler está bloqueado na conta** (`CreateCrawler` retorna *Account is denied access*, também para o root), então o catálogo é mantido por DDL. Cada execução da Lambda grava arquivos novos e a tabela lê todos, de modo que reextrair duplica as linhas até a Silver deduplicar (hoje 3 execuções, 3× as linhas).
+- **Bronze consultável (08/12/2026):** 5 tabelas externas no database `bronze` do Glue, criadas por DDL no Athena (`sql/athena/bronze/`). O **Glue Crawler está bloqueado na conta** (`CreateCrawler` retorna *Account is denied access*, também para o root), então o catálogo é mantido por DDL. Cada execução da Lambda grava arquivos novos e a tabela lê todos, de modo que reextrair duplica as linhas na Bronze. A Silver deduplica. Hoje há um arquivo por tabela (extração de 08/12, 00:13 UTC).
 - **Custo medido:** US$ 2,26 de uso bruto de 01 a 07/12, todo coberto por créditos; sobram US$ 157,56 ([detalhes](#custos)).
-- **Falta:** o acesso do dia a dia sem o `root` ([#37](../../issues/37)), a retenção do log group e um alerta de orçamento, o deploy da Silver ([#9](../../issues/9)) e levar a Gold para o template ([#10](../../issues/10)).
+- **Falta:**
+  - executar e validar a Silver no Athena ([#9](../../issues/9));
+  - o acesso do dia a dia sem o `root` ([#37](../../issues/37));
+  - a retenção do log group da extração e um alerta de orçamento ([#13](../../issues/13));
+  - levar a Gold para o template ([#10](../../issues/10)).
 
 Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta aplicar na AWS · 🔄 em andamento · ⬜ pendente. O detalhe de cada item está nas [issues](../../issues).
 
@@ -155,12 +172,13 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 1 – Fonte | RDS PostgreSQL existente (fora da stack), allowlist de IP e carga por `apply_oltp.py` ([ADR 0007](docs/adr/0007-adocao-do-rds-e-do-s3-existentes.md)) | ✅ | [#6](../../issues/6) |
 | 2 – Data lake | Bucket existente (uma pasta por camada), IAM de menor privilégio por prefixo e database `bronze` no Glue com 5 tabelas ✅; tabelas Silver e Gold ☁️ | 🔄 | [#7](../../issues/7) |
 | 3 – Extractor | Lambda RDS → `bronze/` (CSV, extração completa) implantada via SAM e validada no S3 ✅. Extração incremental ([ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)) e promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md), suspensa) seguem só como código ☁️ | ✅ | [#8](../../issues/8) |
-| 4 – Silver | Lambda Silver dirigida por configuração no template, com log de qualidade ([regras](docs/data-quality.md), [ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)); falta o deploy | 🔄 | [#9](../../issues/9) |
+| 4 – Silver | Lambda Silver dirigida por configuração, com log de qualidade ([regras](docs/data-quality.md), [ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)), implantada via SAM em 08/12 ✅; tabelas no Athena, primeira execução e validação ⬜ | 🔄 | [#9](../../issues/9) |
 | 5 – Gold | Modelo dimensional (OLAP, [star schema](docs/modelo-dimensional.md)) | ☁️ | [#10](../../issues/10) |
 | 6 – Orquestração | Step Functions e agendamento | ☁️ | [#11](../../issues/11) |
 | 7 – Consumo | Consulta à Bronze no Athena ✅ (DDLs em [`sql/athena/bronze/`](sql/athena/bronze/)); views e [consultas de exemplo](docs/queries/README.md) sobre a Gold ☁️ | 🔄 | [#12](../../issues/12) |
 | 8 – Observabilidade | Alarmes, SNS, dashboard e AWS Budget ([detalhes](docs/observabilidade.md)) | ☁️ | [#13](../../issues/13) |
 | 9 – CI/CD | Primeiro deploy na AWS: Lambda de extração via `sam deploy` e custos medidos ([custos](docs/custos.md)) | ✅ | [#38](../../issues/38) |
+| 9 – CI/CD | Segundo deploy: Lambda Silver na mesma stack, change set só com inclusões | ✅ | [#9](../../issues/9) |
 | 9 – CI/CD | `sam validate --lint` no CI e deploy pelo GitHub (OIDC) | ⬜ | [#14](../../issues/14) |
 | Custos | RDS com disco fixo, proteção contra exclusão e pausa diária ([ADR 0010](docs/adr/0010-protecoes-e-pausa-do-rds.md)) ✅; reduzir o custo do Interface Endpoint ⬜ | 🔄 | [#46](../../issues/46) |
 
@@ -206,7 +224,7 @@ Estimativa com preço de lista e 730 horas por mês, mantendo tudo ligado:
 | RDS `db.t4g.micro` com 20 GB | Por hora ligada | ~17,4 |
 | IPv4 público do RDS | US$ 0,005 por hora | ~3,7 |
 | Secrets Manager | Por segredo | 0,40 |
-| Lambda, S3, CloudWatch Logs | Por uso | centavos |
+| Lambdas (extração e Silver), S3, Athena, CloudWatch Logs | Por uso; a Silver fica fora da VPC e não soma custo por hora | centavos |
 | **Total** | | **~43** |
 
 - O maior item é o **Interface Endpoint**, e não o RDS. Ele existe porque a Lambda roda na VPC e precisa alcançar o Secrets Manager sem NAT.

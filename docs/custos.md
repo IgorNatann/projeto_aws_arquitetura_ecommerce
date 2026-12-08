@@ -61,6 +61,27 @@ O que o Cost Explorer mostrou confere: a Lambda saiu como US$ 0, porque está de
 
 Os valores acima ignoram o nível gratuito da Lambda. Os CSVs não se sobrescrevem (cada execução grava arquivos novos com timestamp), então o armazenamento cresce a cada execução. Com 185 KiB por execução, 8.640 execuções somam cerca de 1,5 GB, o que custa centavos por mês no S3.
 
+## Deploy da Silver (08/12/2026)
+
+O segundo `sam deploy` acrescentou 3 recursos à stack `ecom-dp-extract`, sem alterar nada do que já existia:
+- `LambdaSilver`: a função `lambda_silver`;
+- `LambdaSilverRole`: a role da função;
+- `LambdaSilverLogGroup`: o log group, com retenção de 14 dias.
+
+| Item | Detalhe | Custo |
+|---|---|---|
+| Função, role e log group | Sem cobrança por existir | 0 |
+| Pacote da função | ~107 KB. O pandas e o pyarrow vêm da layer gerenciada AWS SDK for pandas, que não é cobrada | ~0 |
+| Bucket gerenciado do SAM | Mais um zip e o template novo | ~US$ 0,00001 |
+| **Total do deploy** | | **~US$ 0,0001** |
+
+**Custo fixo:** zero. A Silver roda **fora da VPC**: lê e grava no S3 pela rede pública da AWS e não usa o Interface Endpoint, o RDS nem o segredo. Ela não acrescenta nenhum custo por hora.
+
+**Por execução (estimado, a medir na linha `REPORT` da primeira execução):**
+- a Lambda cobra 0,5 GB × o tempo faturado. Com alguns segundos, fica em centésimos de milésimo de dólar;
+- o S3 cobra as listagens e leituras do `bronze/` e as gravações e exclusões do `silver/` (Parquet, watermarks e log de qualidade). São dezenas de requisições, abaixo de US$ 0,001;
+- o Athena cobra US$ 5 por TB lido, com mínimo de 10 MB por consulta, ou seja, ~US$ 0,00005 por consulta sobre a Silver, que tem kB.
+
 ## Infraestrutura ligada (o custo que pesa)
 
 A extração dura cerca de 1 segundo, mas o RDS e o endpoint cobram por hora, o mês inteiro, mesmo sem nenhuma execução.
@@ -80,7 +101,7 @@ Medido de 01 a 07/12: RDS US$ 1,79, VPC US$ 0,47 (IPv4 do RDS e o endpoint criad
 - **Aplicado em 08/12 ([ADR 0010](adr/0010-protecoes-e-pausa-do-rds.md)):** pausa diária do RDS ao fim do dia (`aws rds stop-db-instance`; religa sozinho após 7 dias). Parado, o RDS não cobra instância nem IPv4; o disco de 20 GB continua cobrando. O disco não cresce sozinho (autoescala desligada).
 - **Ainda não aplicadas:**
   - deixar o endpoint em uma só AZ (~US$ 7,3 por mês), em [#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46). O endpoint não pausa;
-  - declarar o log group no template com retenção de 14 dias, porque hoje a retenção é infinita (ainda vazio: 0 bytes).
+  - declarar o log group da extração no template com retenção de 14 dias, porque hoje a retenção é infinita. O da Silver já nasceu no template com 14 dias.
 - Não há alerta de orçamento. O AWS Budget que o Terraform criava foi removido junto com ele.
 
 ## Como reconferir
@@ -92,4 +113,5 @@ aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-08 --granul
 aws freetier get-account-plan-state --region us-east-1
 # Duração e memória de uma execução
 aws logs filter-log-events --region us-east-2 --log-group-name /aws/lambda/lambda_extract_bronze --filter-pattern REPORT
+aws logs filter-log-events --region us-east-2 --log-group-name /aws/lambda/lambda_silver --filter-pattern REPORT
 ```

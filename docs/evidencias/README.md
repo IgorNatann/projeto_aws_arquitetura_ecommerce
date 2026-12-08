@@ -1,4 +1,4 @@
-# Evidências do primeiro deploy
+# Evidências dos deploys
 
 Capturas de tela que provam o que está descrito no [README](../../README.md) e em [`docs/custos.md`](../custos.md). Salve cada imagem nesta pasta, em PNG, com o nome indicado. Região do console: **US East (Ohio), `us-east-2`**. Entre como `engenheiro-dados-igor`, nunca como root.
 
@@ -30,6 +30,19 @@ Capturas de tela que provam o que está descrito no [README](../../README.md) e 
 | 15 | `15-creditos.png` | Console, Billing → Credits (ou Free plan) | Créditos restantes e expiração | O saldo e o prazo |
 | 16 | `16-iam-guardrail.png` | Console, IAM → User groups → `data_aws_retail_rds` → Permissions | `AdministratorAccess` e `ecom-dp-free-plan-guardrail` | A conta não sai do Free plan |
 | 17 | `17-ci-verde.png` | GitHub, PR #40 → Checks | `pre-commit` e `oltp-docker` em verde | Os testes e a qualidade |
+
+## Deploy da Silver (08/12/2026)
+
+| # | Arquivo | Onde tirar | O que mostrar | Prova que |
+|---|---|---|---|---|
+| 18 | `18-sam-changeset-silver.png` | Terminal, `sam deploy` | Change set só com `Add` de `LambdaSilverLogGroup`, `LambdaSilverRole` e `LambdaSilver` | O segundo deploy não altera a extração nem toca no RDS e no bucket |
+| 19 | `19-cloudformation-recursos-silver.png` | Console, CloudFormation → `ecom-dp-extract` → Resources | 5 recursos, com a stack em `UPDATE_COMPLETE` | A stack tem as duas Lambdas |
+| 20 | `20-lambda-silver-configuracao.png` | Console, Lambda → `lambda_silver` → Code (Runtime settings e Layers) e Configuration | Handler `pipeline.lambda_extract_silver.silver.handler`, Python 3.12, 512 MB, 120 s, layer AWSSDKPandas-Python312 e **sem VPC** | A configuração que o template declara |
+| 21 | `21-lambda-silver-permissoes.png` | Console, Configuration → Permissions | Leitura em `bronze/*`, leitura, escrita e exclusão em `silver/*`, e listagem só nesses prefixos | Menor privilégio |
+| 22 | `22-silver-invocacao.png` | Terminal, `aws lambda invoke` da Silver | Métricas por tabela (`rows_bronze`, `rows_silver`, flags) e a segunda execução com `files_read` zerado | A Silver é incremental e idempotente |
+| 23 | `23-athena-silver.png` | Console, Athena, database `silver` | As 6 tabelas e uma consulta ao `data_quality_log` | A Silver é consultável |
+
+Os prints 22 e 23 dependem da primeira execução da Silver.
 
 Os prints 8, 14 e 15 sustentam os números de [`docs/custos.md`](../custos.md). Se o Cost Explorer ainda mostrar o dia do deploy incompleto, refaça o 14 no dia seguinte.
 
