@@ -13,6 +13,7 @@ Registro das decisões relevantes do projeto, no formato: contexto, decisão, al
 | [0007](0007-adocao-do-rds-e-do-s3-existentes.md) | Adoção do RDS público (allowlist de IP) e do bucket único existentes | Aceita |
 | [0008](0008-zona-de-pouso-raw.md) | Zona de pouso `raw/` isolada e promoção validada por contrato para o Bronze | Suspensa pela [0009](0009-sam-no-lugar-do-terraform.md) |
 | [0009](0009-sam-no-lugar-do-terraform.md) | AWS SAM no lugar do Terraform | Aceita |
+| [0010](0010-protecoes-e-pausa-do-rds.md) | Proteções do RDS pela CLI (sem autoescala de disco, proteção contra exclusão) e pausa diária dos serviços | Aceita |
 
 ## Decisões em aberto
 

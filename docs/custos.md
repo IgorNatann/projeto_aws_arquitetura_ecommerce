@@ -77,9 +77,9 @@ Medido de 01 a 07/12: RDS US$ 1,79, VPC US$ 0,47 (IPv4 do RDS e o endpoint criad
 
 - A execução custa cerca de **1 milionésimo** do que a infraestrutura ligada custa por mês.
 - No ritmo de ~US$ 43 por mês, os US$ 157,56 duram cerca de 3,7 meses, antes da expiração de 03/06/2027.
-- **Opções, ainda não aplicadas:**
-  - parar o RDS fora de uso (`aws rds stop-db-instance`, religa sozinho após 7 dias);
-  - deixar o endpoint em uma só AZ (~US$ 7,3 por mês);
+- **Aplicado em 08/12 ([ADR 0010](adr/0010-protecoes-e-pausa-do-rds.md)):** pausa diária do RDS ao fim do dia (`aws rds stop-db-instance`; religa sozinho após 7 dias). Parado, o RDS não cobra instância nem IPv4; o disco de 20 GB continua cobrando. O disco não cresce sozinho (autoescala desligada).
+- **Ainda não aplicadas:**
+  - deixar o endpoint em uma só AZ (~US$ 7,3 por mês), em [#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46). O endpoint não pausa;
   - declarar o log group no template com retenção de 14 dias, porque hoje a retenção é infinita (ainda vazio: 0 bytes).
 - Não há alerta de orçamento. O AWS Budget que o Terraform criava foi removido junto com ele.
 

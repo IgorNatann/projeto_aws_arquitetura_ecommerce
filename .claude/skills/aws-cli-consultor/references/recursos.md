@@ -65,11 +65,14 @@ Só retorna alarmes que estejam definidos no `template.yaml`.
 ### RDS
 ```powershell
 aws rds describe-db-instances --query "DBInstances[].{id:DBInstanceIdentifier,status:DBInstanceStatus,classe:DBInstanceClass}" --output table
+# Conferir as proteções da ADR 0010 (esperado: disco 20, max vazio = sem autoescala, protecao True)
+aws rds describe-db-instances --db-instance-identifier database-erp-postgres-rds-pipeline --query "DBInstances[0].{disco:AllocatedStorage,max:MaxAllocatedStorage,protecao:DeletionProtection}" --output table
 ```
+O RDS fica fora da stack: a configuração dele muda só pela CLI e com ADR ([ADR 0010](../../../../docs/adr/0010-protecoes-e-pausa-do-rds.md)). Nunca sugira `--no-deletion-protection` nem `--max-allocated-storage` acima de 20 sem uma decisão explícita.
 ```powershell
 uv run python scripts/rds_acesso_ip.py --listar             # Leitura: IPs liberados (admin:<nome>)
 uv run python scripts/rds_acesso_ip.py --nome trabalho      # Operação: libera o IP público atual
-aws rds stop-db-instance --db-instance-identifier database-erp-postgres-rds-pipeline    # Operação: poupa créditos
+aws rds stop-db-instance --db-instance-identifier database-erp-postgres-rds-pipeline    # Operação: pausa diária (ADR 0010)
 aws rds start-db-instance --db-instance-identifier database-erp-postgres-rds-pipeline
 ```
 O RDS é público, mas só aceita os IPs `admin:<nome>` e o SG da Lambda. As regras de IP ficam fora do stack, de propósito. A carga é feita da máquina local com `scripts/apply_oltp.py`, e a extração roda pela Lambda na VPC padrão ([ADR 0009](../../../../docs/adr/0009-sam-no-lugar-do-terraform.md)). Parado, o RDS religa sozinho depois de 7 dias.
