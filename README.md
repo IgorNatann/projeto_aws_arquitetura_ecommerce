@@ -6,9 +6,9 @@
 ![AWS SAM](https://img.shields.io/badge/AWS-SAM-FF9900?logo=amazonwebservices&logoColor=white)
 ![AWS Free plan](https://img.shields.io/badge/AWS-Free%20plan-FF9900?logo=amazonwebservices&logoColor=white)
 
-Plataforma de dados **serverless** na AWS, construída como projeto de portfólio de engenharia de dados. Hoje uma Lambda na VPC extrai os dados transacionais de um e-commerce (RDS PostgreSQL) e grava um CSV por tabela no Bronze do data lake (S3). Uma segunda Lambda, a Silver, transforma esse Bronze em Parquet limpo e tipado, com as regras de qualidade em configuração. A infraestrutura é declarada em AWS SAM. Uma terceira Lambda, a Gold, monta um star schema (fatos e dimensões) sobre a Silver, uma tabela por evento, consultável no Athena; ela está no template, mas ainda não foi publicada. A orquestração por Step Functions vem a seguir.
+Plataforma de dados **serverless** na AWS, construída como projeto de portfólio de engenharia de dados. Hoje uma Lambda na VPC extrai os dados transacionais de um e-commerce (RDS PostgreSQL) e grava um CSV por tabela no Bronze do data lake (S3). Uma segunda Lambda, a Silver, transforma esse Bronze em Parquet limpo e tipado, com as regras de qualidade em configuração. A infraestrutura é declarada em AWS SAM. Uma terceira Lambda, a Gold, monta um star schema (fatos e dimensões) sobre a Silver, uma tabela por evento, consultável no Athena. A orquestração por Step Functions vem a seguir.
 
-> *English summary:* serverless data platform on AWS (Lambda, S3, Step Functions, Athena, Glue). Deployed today: a SAM-managed Lambda inside the VPC reads an e-commerce OLTP database (RDS PostgreSQL) with credentials from Secrets Manager and lands one CSV per table in the S3 Bronze layer (verified end to end), and a config-driven Silver Lambda (incremental, idempotent, with an Athena-queryable data quality log) turns it into partitioned Parquet. A star-schema Gold Lambda (one table per event, catalog by versioned Athena DDL) is in the template but not deployed yet; Step Functions orchestration comes next. Infrastructure as code with AWS SAM (the console-created RDS and bucket stay outside the stack), a Free plan guardrail, 161 automated tests and 12 architecture decision records.
+> *English summary:* serverless data platform on AWS (Lambda, S3, Step Functions, Athena, Glue). Deployed today: a SAM-managed Lambda inside the VPC reads an e-commerce OLTP database (RDS PostgreSQL) with credentials from Secrets Manager and lands one CSV per table in the S3 Bronze layer (verified end to end), and a config-driven Silver Lambda (incremental, idempotent, with an Athena-queryable data quality log) turns it into partitioned Parquet. A star-schema Gold Lambda (one table per event, catalog by versioned Athena DDL) is deployed and reconciles with the Silver; Step Functions orchestration comes next. Infrastructure as code with AWS SAM (the console-created RDS and bucket stay outside the stack), a Free plan guardrail, 165 automated tests and 13 architecture decision records.
 
 **Status:**
 - **07/12/2026:** primeiro deploy na AWS. A Lambda de extração lê o RDS e grava 5 CSVs no `bronze/` (49 clientes, 30 produtos, 500 pedidos, 1485 itens e 1384 pagamentos).
@@ -17,7 +17,7 @@ Plataforma de dados **serverless** na AWS, construída como projeto de portfóli
   - 5 itens sem produto removidos e registrados no log de qualidade;
   - nenhuma chave duplicada;
   - uma segunda execução não leu nenhum arquivo.
-- A Gold ([modelo](docs/gold_model.md), [ADR 0012](docs/adr/0012-gold-star-schema-em-lambda.md)) tem código, testes e recurso no template, mas ainda não foi publicada. A orquestração ainda não tem infraestrutura.
+- A Gold ([modelo](docs/gold_model.md), [ADR 0012](docs/adr/0012-gold-star-schema-em-lambda.md)) está publicada: as 7 tabelas e as 2 views estão no Athena e fecham com a Silver. A orquestração ainda não tem infraestrutura.
 
 Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
 
@@ -165,7 +165,7 @@ O runner executa tudo numa única transação e aborta se o banco já tiver sido
 - **Falta:**
   - o acesso do dia a dia sem o `root` ([#37](../../issues/37));
   - a retenção do log group da extração e um alerta de orçamento ([#13](../../issues/13));
-  - publicar a Gold (`sam deploy`), rodar as DDLs de `sql/athena/gold/` e as views ([#10](../../issues/10)).
+  - encadear extração → Silver → Gold (orquestração, [#11](../../issues/11)).
 
 **Melhorias de arquitetura** identificadas na retrospectiva de 08/12 (autenticação IAM do RDS, Gold em SQL no Athena, Iceberg, orquestração e outras): [`docs/melhorias-futuras.md`](docs/melhorias-futuras.md).
 
@@ -184,9 +184,9 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 2 – Data lake | Bucket existente (uma pasta por camada), IAM de menor privilégio por prefixo e database `bronze` no Glue com 5 tabelas ✅; tabelas Silver e Gold ☁️ | 🔄 | [#7](../../issues/7) |
 | 3 – Extractor | Lambda RDS → `bronze/` (CSV, extração completa) implantada via SAM e validada no S3 ✅. Extração incremental ([ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)) e promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md), suspensa) seguem só como código ☁️ | ✅ | [#8](../../issues/8) |
 | 4 – Silver | Lambda Silver dirigida por configuração, com log de qualidade ([regras](docs/data-quality.md), [ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)), implantada via SAM, executada e validada no Athena em 08/12 | ✅ | [#9](../../issues/9) |
-| 5 – Gold | Star schema ([modelo](docs/gold_model.md), [ADR 0012](docs/adr/0012-gold-star-schema-em-lambda.md)): Lambda `lambda_gold` com 5 dimensões e 2 fatos, DDLs em [`sql/athena/gold/`](sql/athena/gold/) ✅; publicação ☁️ | 🔄 | [#10](../../issues/10) |
+| 5 – Gold | Star schema ([modelo](docs/gold_model.md), [ADR 0012](docs/adr/0012-gold-star-schema-em-lambda.md)): Lambda `lambda_gold` com 5 dimensões e 2 fatos, DDLs em [`sql/athena/gold/`](sql/athena/gold/), publicada em 09/12 e conciliada com a Silver ✅ | ✅ | [#10](../../issues/10) |
 | 6 – Orquestração | Step Functions e agendamento | ☁️ | [#11](../../issues/11) |
-| 7 – Consumo | Consulta à Bronze no Athena ✅ (DDLs em [`sql/athena/bronze/`](sql/athena/bronze/)); views e [consultas das perguntas de negócio](docs/queries/README.md) sobre a Gold, testadas no DuckDB ✅; no Athena ☁️ | 🔄 | [#12](../../issues/12) |
+| 7 – Consumo | Consulta à Bronze no Athena ✅ (DDLs em [`sql/athena/bronze/`](sql/athena/bronze/)); views e [consultas das perguntas de negócio](docs/queries/README.md) sobre a Gold, testadas no DuckDB e rodando no Athena ✅ | ✅ | [#12](../../issues/12) |
 | 8 – Observabilidade | Alarmes, SNS, dashboard e AWS Budget ([detalhes](docs/observabilidade.md)) | ☁️ | [#13](../../issues/13) |
 | 9 – CI/CD | Primeiro deploy na AWS: Lambda de extração via `sam deploy` e custos medidos ([custos](docs/custos.md)) | ✅ | [#38](../../issues/38) |
 | 9 – CI/CD | Segundo deploy: Lambda Silver na mesma stack, change set só com inclusões | ✅ | [#9](../../issues/9) |

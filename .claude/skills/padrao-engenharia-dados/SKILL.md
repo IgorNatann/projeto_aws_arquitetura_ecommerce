@@ -14,7 +14,7 @@ Este é o padrão que a codebase já segue, junto com o porquê de cada regra. U
   - Não remova nem enfraqueça o guardrail `ecom-dp-free-plan-guardrail`.
 - **O SAM é dono das Lambdas** ([ADR 0009](../../../docs/adr/0009-sam-no-lugar-do-terraform.md)): toda função, role e log group fica em `infra/sam/template.yaml`.
   - O RDS e o bucket `amnz-s3-datalake-ecommerce` ficam fora da stack, e o template só os referencia. Nunca os recrie.
-  - Valide com `sam validate --lint`. Não faça deploy sem o usuário pedir.
+  - Valide com `sam validate --lint`. Não faça deploy sem o usuário pedir; quando ele pedir, use `scripts/sam_deploy.py` (role de serviço e transformação local, [ADR 0013](../../../docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md)).
 - **Prefira o que escala a zero.** Lambda fora da VPC quando não precisa do RDS, sem NAT e sem Interface Endpoint. O catálogo vem de DDL, não de crawler. Antes de criar o que cobra por hora, diga o custo.
 - **IAM de menor privilégio por prefixo.** Cada Lambda lê a camada de entrada e grava só a própria: ações explícitas e `s3:ListBucket` com condição `s3:prefix`. Nada de `*` em ação ou recurso.
 

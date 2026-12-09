@@ -16,6 +16,7 @@ Registro das decisões relevantes do projeto, no formato: contexto, decisão, al
 | [0010](0010-protecoes-e-pausa-do-rds.md) | Proteções do RDS pela CLI (sem autoescala de disco, proteção contra exclusão) e pausa diária dos serviços | Aceita |
 | [0011](0011-silver-dirigida-por-configuracao.md) | Silver dirigida por configuração (`TABLE_CONFIG`), incremental por watermark e com log de qualidade no lugar da quarentena | Aceita |
 | [0012](0012-gold-star-schema-em-lambda.md) | Gold em star schema por Lambda (uma tabela por evento), com rateio corrigido e catálogo por DDL | Aceita |
+| [0013](0013-deploy-com-role-de-servico-e-traducao-local.md) | Deploy com role de serviço do CloudFormation e transformação do SAM local (o `sam deploy` falha com o `aws login`) | Aceita |
 
 ## Decisões em aberto
 
