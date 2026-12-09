@@ -121,6 +121,8 @@ Medido de 01 a 07/12: RDS US$ 1,79, VPC US$ 0,47 (IPv4 do RDS e o endpoint criad
 
 ## Como reconferir
 
+O relatório diário fica em [`custos/`](custos/), gerado por [`scripts/relatorio_custos.py`](../scripts/relatorio_custos.py) e pela skill `relatorio-custos`. O primeiro é o [relatório de 09/12/2026](custos/relatorio-custos-2026-12-09.md). À mão:
+
 ```bash
 # Custo por serviço (cada chamada do Cost Explorer custa US$ 0,01)
 aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-08 --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE
