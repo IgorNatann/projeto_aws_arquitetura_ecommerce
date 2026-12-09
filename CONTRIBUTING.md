@@ -19,10 +19,12 @@ docker compose down -v                   # destrói o OLTP local
 A Lambda de extração (`src/pipeline/lambda_extract_bronze/`) tem as próprias dependências em `requirements.txt` (`psycopg2-binary`; `boto3` já vem no runtime), separadas do `pyproject.toml`. O deploy usa a [SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) (`winget install Amazon.SAM-CLI`) e o script [`scripts/sam_deploy.py`](scripts/sam_deploy.py) ([ADR 0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md)):
 
 ```powershell
-uv run pytest; sam validate --lint --template infra/sam/template.yaml
-uv run python scripts/sam_deploy.py            # build, package, traduz o SAM e mostra o change set
-uv run python scripts/sam_deploy.py --execute  # aplica, com a role de servico ecom-dp-cfn-deploy
+uv run python scripts/pre_deploy.py                           # portao: testes das Lambdas, sam validate --lint e sam build
+uv run python scripts/sam_deploy.py --skip-build              # package, traduz o SAM e mostra o change set
+uv run python scripts/sam_deploy.py --skip-build --execute    # aplica, com a role de servico ecom-dp-cfn-deploy
 ```
+
+O portão para no primeiro erro, e o deploy só segue com ele verde. Os mesmos passos rodam no CI (jobs `testes das Lambdas` e `sam`), e os testes rodam também no hook `pre-push`.
 
 O `sam deploy` direto **não funciona** com a credencial do `aws login`: o CloudFormation falha em tudo o que faz em nome dela (ler o template no S3, rodar a transformação do SAM e validar parâmetros). O script traduz o SAM localmente, manda o template inline e usa a role de serviço. O `sam build` precisa de um Python 3.12 com pip no PATH; no Windows, `uv venv --seed --python 3.12 $env:TEMP\sam-py312` e ponha a pasta `Scripts` dele no PATH da sessão.
 

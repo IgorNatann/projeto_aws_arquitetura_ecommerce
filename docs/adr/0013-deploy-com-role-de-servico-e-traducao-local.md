@@ -67,7 +67,7 @@ aws iam put-role-policy --role-name ecom-dp-cfn-deploy --policy-name ecom-dp-cfn
 
 ## Consequências
 
-- **Rotina:** depois dos testes (`uv run pytest`) e do `sam validate --lint`, o deploy é `uv run python scripts/sam_deploy.py` (revisar o change set) e `uv run python scripts/sam_deploy.py --execute`. O `sam deploy` direto continua falhando com o `aws login`.
+- **Rotina:** o portão `uv run python scripts/pre_deploy.py` (testes das Lambdas, `sam validate --lint` e `sam build`), depois `uv run python scripts/sam_deploy.py --skip-build` (revisar o change set) e `--skip-build --execute`. O `sam deploy` direto continua falhando com o `aws login`.
 - **A stack passa a guardar o template já traduzido**, sem `Transform`. A fonte continua sendo o `template.yaml` em SAM. Um `sam deploy` com o root, se um dia for preciso, volta a enviar o SAM e funciona.
 - **A role fica associada à stack:** as próximas operações, incluindo rollback, usam a `ecom-dp-cfn-deploy`. Apagá-la ou retirar permissões dela pode travar a stack. Recurso novo de outro tipo exige ampliar a policy versionada e aplicá-la pela CLI (`put-role-policy`) no mesmo PR.
 - **Custo:** nenhum. IAM e CloudFormation não cobram.
