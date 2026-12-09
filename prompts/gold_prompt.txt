@@ -1,0 +1,120 @@
+#################### Lambda Gold ####################
+
+Prompt da aula "Construindo o Lambda da Gold", adaptado ao projeto: nomes do
+contrato da Silver (src/pipeline/contracts/silver.json), catalogo por DDL
+versionada (ADR 0011) e as decisoes de 09/12/2026 registradas no ADR 0012.
+O desenho completo das tabelas esta em docs/gold_model.md.
+
+Voce e um engenheiro de dados especialista responsavel por desenvolver a camada
+Gold de um Data Lake seguindo o padrao Star Schema.
+
+## Contexto do projeto
+
+Stack SAM `ecom-dp-extract` na regiao `us-east-2`, conta no Free plan.
+S3 bucket: `amnz-s3-datalake-ecommerce` (fora da stack, so referenciado).
+
+A camada Silver ja existe e grava Parquet em:
+s3://{bucket}/silver/{output_name}/            (clientes, produtos, itens_pedido)
+s3://{bucket}/silver/{output_name}/year=YYYY/month=MM/   (pedidos, pagamentos)
+
+Tabelas Silver disponiveis (nomes de negocio do contrato silver.json):
+- clientes      -> silver.clientes      (erp_hp_clie)
+- produtos      -> silver.produtos      (erp_it_prod)
+- pedidos       -> silver.pedidos       (erp_ov_cabe)
+- itens_pedido  -> silver.itens_pedido  (erp_ov_item)
+- pagamentos    -> silver.pagamentos    (erp_fn_pgto)
+
+Glue Database de destino: `gold`, criado por DDL (sql/athena/gold/00_database.sql).
+S3 path Gold: s3://{bucket}/gold/{tabela}/
+
+## Stack
+
+- Python 3.12 + pandas + PyArrow (layer gerenciada AWS SDK for pandas)
+- AWS Lambda (SAM), fora da VPC
+- AWS Glue Data Catalog por DDL versionada no Athena (sem crawler, sem Glue API)
+- AWS Athena
+
+## Modelagem alvo - Star Schema
+
+Nomes de tabela do curso; nomes de coluna da Silver do projeto.
+
+### Dimensoes
+- **dim_date** - gerada via codigo (2020 a 2030 por padrao, ajustavel no evento)
+  - date_key (int YYYYMMDD), full_date, year, quarter, month, month_name, day,
+    day_name, is_weekend, week_of_year, is_holiday, holiday_name, is_business_day
+- **dim_customer** - silver.clientes
+  - customer_key (= id_cliente), id_cliente, nome, tipo_pessoa, uf, cidade,
+    data_cadastro, ativo, possui_email, possui_documento, documento_dv_invalido
+  - sem e-mail e documento (dado pessoal que nenhuma pergunta usa)
+- **dim_product** - silver.produtos (sem estoque - historico vai para fact_inventory)
+  - product_key (= id_produto), id_produto, descricao, codigo_categoria,
+    categoria, sku, preco_atual, custo_atual, data_cadastro, ativo
+- **dim_canal** - distinct de canal em silver.pedidos
+  - canal_key (posicao no dominio da Silver), canal, nome_canal
+- **dim_pagamento** - distinct de forma_pagamento em silver.pedidos
+  - pagamento_key (posicao no dominio da Silver), forma_pagamento,
+    nome_forma_pagamento, parcelavel
+
+Toda dimensao tem o membro desconhecido com chave -1.
+
+### Fatos
+- **fact_sales** - silver.itens_pedido JOIN silver.pedidos WHERE status = 'PAGO'
+  - Grain: item de pedido pago (id_pedido + sequencia; chave id_item)
+  - Particionamento: year/month da data de pagamento
+  - Colunas: sale_key, date_key, product_key, customer_key, canal_key,
+    pagamento_key, id_pedido, sequencia, quantidade, valor_unitario,
+    valor_total, valor_desconto, desconto_rateado, frete_rateado,
+    receita_liquida, parcelas, calculo_inconsistente, sem_pagamento,
+    data_ambigua
+  - Rateio do desconto e do frete do pedido pela soma dos itens do pedido,
+    com a sobra de arredondamento no ultimo item (diferente da aula, que divide
+    o frete pelo total do pedido e ignora o desconto do cabecalho)
+  - receita_liquida = valor_total - valor_desconto - desconto_rateado
+- **fact_inventory** - silver.produtos ativos - APPEND a cada execucao
+  - Grain: produto x data de snapshot (data da extracao no Bronze)
+  - Particionamento: year/month da data de snapshot
+  - Colunas: inventory_key, date_key, product_key, estoque, custo_unitario,
+    preco_unitario, valor_estoque (estoque x custo)
+
+### Views (sql/athena/views/)
+- **fact_channel_performance** - fact_sales x dim_canal x dim_date por ano/mes
+- **fact_product_performance** - fact_sales x dim_product x dim_date por ano/mes
+
+## Estrutura obrigatoria do codigo
+
+src/pipeline/lambda_transform_gold/
+|-- lambda_function.py  # handler: le o evento, orquestra, devolve metricas
+|-- catalog.py          # catalogo das tabelas Gold: fontes, builder, escrita, particao
+|-- transform.py        # build_dim_*, build_fact_* (so pandas, zero imports AWS)
+`-- storage.py          # read_silver, save_gold (S3, via pipeline.s3io)
+
+## Principios obrigatorios
+
+1. **Parametrizado por evento:** cada invocacao recebe `{"table": "nome"}` e
+   processa exatamente uma tabela Gold - nunca tudo de uma vez.
+2. **Carrega apenas o necessario:** o catalogo mapeia cada tabela Gold as fontes
+   Silver que ela realmente precisa.
+3. **Estrategia de carga:**
+   - Dimensoes + fact_sales: full replace (grava o novo antes de apagar o antigo)
+   - fact_inventory: APPEND - nunca apaga particoes anteriores; um arquivo por
+     data de snapshot, entao rodar de novo no mesmo dia substitui so aquele dia
+4. **Catalogo:** DDL versionada em sql/athena/gold/ com partition projection,
+   igual ao contrato gold.json (teste automatizado). A Lambda nao chama a Glue API.
+5. **Sem alteracao de logica Silver:** a Gold apenas le a Silver, sem reprocessar
+   ou corrigir dados - toda limpeza e responsabilidade da Silver.
+6. **Schema PyArrow explicito** vindo do contrato gold.json (int, bigint,
+   decimal(12,2), date, boolean, string).
+7. **Metricas obrigatorias no retorno do handler:**
+   - table, rows_written, s3_keys, partitions (lista), run_ts
+   - e metrica EMF RowsGold por tabela no CloudWatch
+
+#################### Prompt original da aula (referencia) ####################
+
+Contexto: Stack SAM `datalake-alumart-dev`; Silver com nomes de origem
+(cod_clie, nr_ov, cd_status, vl_tot_item); Glue Database `gold` criado pela
+Lambda; estrutura lambda_transform_gold/ com lambda_function.py, transforms.py,
+storage.py e catalog.py (ensure_glue_table, register_glue_partitions).
+Principios: 1 tabela por evento; SOURCES por tabela; full replace nas
+dimensoes e na fact_sales, APPEND na fact_inventory; registro no Glue Catalog
+via API; Gold so le a Silver; schema PyArrow explicito; retorno com table,
+rows_written, s3_key, partitions e run_ts.

@@ -15,7 +15,7 @@ Levantamento de 09/12/2026, com o curso em 24%. Fontes: o [diagrama do curso](..
 
 | Tema | Curso | Projeto | Status |
 |---|---|---|---|
-| Onde roda a Gold | Lambda | Issue [#52](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/52) propõe dbt-athena; [melhorias futuras](melhorias-futuras.md) (item 4) propõe SQL no Athena | ❓ |
+| Onde roda a Gold | Lambda | Lambda `lambda_gold`, como no curso ([ADR 0012](adr/0012-gold-star-schema-em-lambda.md)); SQL no Athena ou dbt ficam como evolução ([melhorias futuras](melhorias-futuras.md), item 4, e #52) | ✅ Decidido em 09/12 |
 | Orquestração | Step Functions, que chama a Silver passando a configuração no payload | [Melhorias futuras](melhorias-futuras.md) (item 6) propõe começar por um agendamento do EventBridge Scheduler | ❓ |
 | Configuração da Silver | JSON no evento da Lambda (`table_configs` e `processing_order`) | No código ([`silver_config.py`](../src/pipeline/lambda_extract_silver/silver_config.py)); o evento só aceita `full_refresh` e `tables` ([ADR 0011](adr/0011-silver-dirigida-por-configuracao.md)) | ❓ |
 
@@ -39,7 +39,7 @@ Estes três pontos vêm antes dos outros, porque mudam a #52, as melhorias e o d
 | Nomes das colunas | Mantém os da origem (`cod_clie`, `nr_ov`, `cd_status`, `qt_item`) | Renomeia para nomes de negócio (`id_cliente`, `id_pedido`, `status`, `quantidade`) no contrato [`silver.json`](../src/pipeline/contracts/silver.json) | ✅ [ADR 0011](adr/0011-silver-dirigida-por-configuracao.md). Toda consulta e todo código das aulas precisa ser traduzido (tabela abaixo) |
 | Chave de `itens_pedido` | (`nr_ov`, `nr_seq`) | `id_item` | ❓ A consulta de unicidade confere as duas ([`03_unicidade_chaves.sql`](queries/silver/03_unicidade_chaves.sql)) |
 | Quantidade do item | Remove só `= 0`; a negativa fica, com a flag `fl_qt_negativa` | Remove `<= 0` e registra no log | ❓ A negativa some da Silver |
-| Cálculo do item | Flag `fl_calc_inconsistente` na Silver: `abs(vl_tot_item − (qt_item × vl_unit − vl_desc_item)) > 0,01` | Não existe na Silver; o [desenho da Gold](gold-modelagem.md) a calcula na Gold | ❓ A Gold da aula vai esperar essa flag |
+| Cálculo do item | Flag `fl_calc_inconsistente` na Silver: `abs(vl_tot_item − (qt_item × vl_unit − vl_desc_item)) > 0,01` | Não existe na Silver; a Gold calcula `calculo_inconsistente` ([modelo da Gold](gold_model.md)) | ✅ Calculada na Gold, item e pedido |
 | Pedido sem pagamento | `fl_sem_pgto` só para status `PAGO` | `sem_pagamento` em qualquer status: 11 pedidos em 08/12, 7 deles `PAGO` | ❓ As contagens não batem com as da aula |
 | Nome das flags | Prefixo `fl_` | Sem prefixo (`sem_pagamento`, `data_ambigua`) | ❓ |
 | Canais permitidos | 6: `WEBSITE`, `APP_MOBILE`, `WHATSAPP`, `MARKETPLACE`, `INSTAGRAM`, `LOJA_FISICA` | Só `WEBSITE` e `APP_MOBILE`; fora disso, nulo e registro no log | ⚠️ Hoje não perde nada, porque o OLTP do projeto só gera 2 canais. Com os dados do curso, 4 canais viram nulo. Ação: ampliar o domínio no `silver_config.py` e no contrato, no mesmo PR |
@@ -66,11 +66,14 @@ A lista completa, com as demais colunas, está no `rename_cols` de cada tabela d
 
 ## 5. Gold
 
-O detalhe está no [desenho da Gold](gold-modelagem.md). Em resumo:
+O detalhe está no [modelo da Gold](gold_model.md), e as decisões no [ADR 0012](adr/0012-gold-star-schema-em-lambda.md). Em resumo:
 
 | Tema | Curso | Projeto | Status |
 |---|---|---|---|
-| Rateio do frete | `frete × valor do item / valor total do pedido` | Pela soma dos itens do pedido, para fechar com o frete | ❓ Ver a seção 6 do desenho |
-| Desconto | Só o desconto do item | Rateia também o desconto do cabeçalho (o do item é zero, EDA-014) | ❓ Ver a seção 6 do desenho |
-| Dados pessoais na `dim_cliente` | Nome, e-mail, CPF/CNPJ | Só nome; e-mail e documento viram `possui_email` e `possui_documento` | ❓ |
-| Chaves | Surrogate keys (`customer_key`, `product_key`, `date_key`) | Seguidas no desenho novo; a Gold antiga usa a chave natural | ❓ Ver a seção 6 do desenho |
+| Nomes | `dim_customer`, `fact_sales`... com colunas do ERP (`cod_clie`, `vl_tot_item`) | Tabelas com os nomes do curso; colunas com os nomes da Silver (`id_cliente`, `valor_total`) | ✅ ADR 0012 |
+| Rateio do frete | `frete × valor do item / valor total do pedido` | Pela soma dos itens do pedido, para fechar com o frete | ✅ ADR 0012 |
+| Desconto | Só o desconto do item | Rateia também o desconto do cabeçalho (o do item é zero, EDA-014) | ✅ ADR 0012 |
+| Dados pessoais na `dim_customer` | Nome, e-mail, CPF/CNPJ | Só nome; e-mail e documento viram `possui_email` e `possui_documento` | ✅ |
+| Chaves | `customer_key = cod_clie`, `product_key = cod_prod`, `canal_key` e `pagamento_key` sequenciais | Iguais, com a sequência fixa pelo domínio da Silver e o membro `-1` | ✅ ADR 0012 |
+| Catálogo | `ensure_glue_table` e `register_glue_partitions` na Lambda | DDL versionada com *partition projection* ([`sql/athena/gold/`](../sql/athena/gold/)), sem Glue API | ✅ ADR 0012 |
+| `fact_inventory` | Data da execução | Data da extração no Bronze, um arquivo por dia | ✅ |

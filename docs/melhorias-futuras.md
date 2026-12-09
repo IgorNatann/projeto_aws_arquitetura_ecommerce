@@ -16,7 +16,7 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 | 1 | Alerta de orçamento e alarmes | Evita surpresa com os créditos | Alta | ⬜ | [#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13) |
 | 2 | Autenticação IAM do RDS no lugar do Secrets Manager | Elimina o Interface Endpoint (~US$ 22 por mês) e a senha guardada | Alta | ⬜ | [#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46), [#37](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/37) |
 | 3 | Acesso do dia a dia sem o root | Segurança e uma prática demonstrável | Alta | ⬜ | [#37](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/37) |
-| 4 | Gold em SQL no Athena | Menos código, e só paga o que lê | Média | ⬜ | [#10](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/10) |
+| 4 | Gold em SQL no Athena | Menos código, e só paga o que lê | Média | ⏸️ Gold em Lambda, como no curso ([ADR 0012](adr/0012-gold-star-schema-em-lambda.md)) | [#10](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/10) |
 | 5 | Silver em tabelas Apache Iceberg | Upsert, atomicidade e histórico nativos | Média | ⬜ | — |
 | 6 | Orquestração começando por um agendamento simples | Pipeline automático com o mínimo de peças | Média | ⬜ | [#11](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/11) |
 | 7 | Extração incremental, sem perder as exclusões | Menos volume no Bronze | Baixa | ⬜ | [#8](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/8) |
@@ -66,7 +66,7 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 
 ## 4. Gold em SQL no Athena
 
-- **Hoje:** a Gold antiga é uma Lambda com pandas, escrita para o desenho com Terraform, com os testes suspensos.
+- **Hoje:** a Gold é a Lambda `lambda_gold`, com pandas, como na aula ([ADR 0012](adr/0012-gold-star-schema-em-lambda.md)).
 - **Proposta:** construir o modelo dimensional (fatos e dimensões) com SQL no próprio Athena, por uma destas vias:
   - `CREATE TABLE AS SELECT` (CTAS) ou `INSERT INTO` agendados;
   - views para o que for leve;
@@ -76,7 +76,7 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
   - o Athena só cobra pelo que lê (US$ 5 por TB, com mínimo de 10 MB por consulta);
   - a regra da EDA-008 (soma das parcelas contra o total, com tolerância de R$ 0,05) cabe numa consulta.
 - **Custo:** frações de centavo por execução. Os testes passam a rodar SQL, localmente pelo DuckDB, que o projeto já usa, ou contra o Athena.
-- **Decisão pendente:** registrar em ADR, porque substitui o desenho da Gold em Lambda.
+- **Decisão (09/12/2026):** seguir o curso e fazer a Gold em Lambda (ADR 0012). Esta proposta fica como evolução, se o volume ou o número de modelos crescer.
 
 ## 5. Silver em tabelas Apache Iceberg
 
@@ -124,4 +124,4 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 - [ ] **Retenção do log group da extração:** declarar `/aws/lambda/lambda_extract_bronze` no template com 14 dias, como o da Silver. Hoje a retenção é infinita.
 - [ ] **Nome da pasta da Silver:** `lambda_extract_silver` sugere extração, mas a Silver transforma. Algo como `lambda_transform_silver` seria mais preciso, com o handler no template ajustado junto.
 - [ ] **Nome da stack:** `ecom-dp-extract` já tem a Silver. Renomear exige recriar a stack, então só vale numa reconstrução planejada.
-- [ ] **Gold antiga:** remover `gold.py` e os testes suspensos quando o item 4 for decidido.
+- [x] **Gold antiga:** `gold.py` e os testes suspensos removidos com a Gold nova (ADR 0012).
