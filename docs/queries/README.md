@@ -9,6 +9,27 @@ Consultas de exemplo sobre a Gold ([modelo dimensional](../modelo-dimensional.md
 | [`03_conciliacao_pagamentos.sql`](03_conciliacao_pagamentos.sql) | Quais pedidos pagos têm valor aprovado diferente do total? |
 | [`04_mix_pagamentos_por_trimestre.sql`](04_mix_pagamentos_por_trimestre.sql) | Qual a participação de cada forma de pagamento por trimestre? |
 
+## Validação de qualidade da Silver
+
+Consultas para conferir, no Athena, o que a Silver entregou ([regras](../data-quality.md)). Foram adaptadas da aula "Validação da Silver" do curso aos nomes do contrato [`silver.json`](../../src/pipeline/contracts/silver.json): `nr_ov` virou `id_pedido`, `cd_status` virou `status`, `cod_clie` virou `id_cliente` e assim por diante. Rodam no database `silver`, uma por vez no editor.
+
+| Consulta | Pergunta | Esperado |
+|---|---|---|
+| [`silver/01_log_qualidade.sql`](silver/01_log_qualidade.sql) | O que a Silver removeu ou anulou, por tabela e etapa? | Os itens removidos (EDA-004) e os campos anulados |
+| [`silver/02_pedidos_pagos_sem_pagamento.sql`](silver/02_pedidos_pagos_sem_pagamento.sql) | Há pedido `PAGO` sem linha em `pagamentos`? | Sim: achado conhecido da origem, marcado em `sem_pagamento` (EDA-001) |
+| [`silver/03_unicidade_chaves.sql`](silver/03_unicidade_chaves.sql) | As chaves das 5 tabelas são únicas? | `duplicados = 0` em todas |
+| [`silver/04_emails_invalidos.sql`](silver/04_emails_invalidos.sql) | Sobrou e-mail fora do formato? | `emails_invalidos = 0`: o inválido é anulado |
+| [`silver/05_quantidade_itens.sql`](silver/05_quantidade_itens.sql) | Há item com quantidade zero ou negativa? | `0` e `0`: o item é removido |
+| [`silver/06_pedidos_por_status.sql`](silver/06_pedidos_por_status.sql) | Como os pedidos se distribuem por status? | Só `PAGO`, `CANCELADO`, `PENDENTE` e `DEVOLVIDO` |
+| [`silver/07_pedidos_por_canal.sql`](silver/07_pedidos_por_canal.sql) | Como os pedidos se distribuem por canal? | Só `WEBSITE` e `APP_MOBILE` |
+
+**Diferenças em relação ao curso:**
+- **Regex do e-mail:** a consulta usa a mesma de [`cleaning.py`](../../src/pipeline/cleaning.py). A do curso marcava e-mails válidos como inválidos: no Athena a barra dentro das aspas não é escape.
+- **Quantidade:** o curso aceita a negativa e só a sinaliza; aqui o item com quantidade `<= 0` é removido e vai para o log.
+- **Log de qualidade:** a tabela `silver.data_quality_log` é criada por DDL ([`06_data_quality_log.sql`](../../sql/athena/silver/06_data_quality_log.sql)), sem crawler.
+
+`tests/test_silver_quality_queries.py` roda as 7 consultas no DuckDB sobre a Silver gerada pelos fixtures dos testes. Assim, uma coluna renomeada quebra o teste antes de quebrar a consulta no Athena.
+
 ## Views
 
 As views ficam em [`sql/athena/views/`](../../sql/athena/views) e são criadas (ou atualizadas) no database Gold por um script, depois que as tabelas existirem:
