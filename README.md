@@ -184,7 +184,7 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 2 – Data lake | Bucket existente (uma pasta por camada), IAM de menor privilégio por prefixo e database `bronze` no Glue com 5 tabelas ✅; tabelas Silver e Gold ☁️ | 🔄 | [#7](../../issues/7) |
 | 3 – Extractor | Lambda RDS → `bronze/` (CSV, extração completa) implantada via SAM e validada no S3 ✅. Extração incremental ([ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)) e promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md), suspensa) seguem só como código ☁️ | ✅ | [#8](../../issues/8) |
 | 4 – Silver | Lambda Silver dirigida por configuração, com log de qualidade ([regras](docs/data-quality.md), [ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)), implantada via SAM, executada e validada no Athena em 08/12 | ✅ | [#9](../../issues/9) |
-| 5 – Gold | Modelo dimensional (OLAP, [star schema](docs/modelo-dimensional.md)) | ☁️ | [#10](../../issues/10) |
+| 5 – Gold | Modelo dimensional (OLAP, star schema): [novo desenho a partir da Silver](docs/gold-modelagem.md), com `fato_vendas` e `dim_data`; o [desenho antigo](docs/modelo-dimensional.md) vale até o ADR | ☁️ | [#10](../../issues/10) |
 | 6 – Orquestração | Step Functions e agendamento | ☁️ | [#11](../../issues/11) |
 | 7 – Consumo | Consulta à Bronze no Athena ✅ (DDLs em [`sql/athena/bronze/`](sql/athena/bronze/)); views e [consultas de exemplo](docs/queries/README.md) sobre a Gold ☁️ | 🔄 | [#12](../../issues/12) |
 | 8 – Observabilidade | Alarmes, SNS, dashboard e AWS Budget ([detalhes](docs/observabilidade.md)) | ☁️ | [#13](../../issues/13) |
