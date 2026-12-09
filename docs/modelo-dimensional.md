@@ -1,5 +1,7 @@
 # Modelo dimensional (Gold)
 
+> **Desenho antigo.** A Gold vai ser refeita a partir da Silver atual, com `fato_vendas` no grão do item pago, surrogate keys e `dim_data` com feriados: veja [`gold-modelagem.md`](gold-modelagem.md). Este documento vale até o ADR da nova Gold.
+
 A Lambda Gold (`src/pipeline/gold.py`) monta um star schema a partir da Silver. O schema de cada tabela está em [`src/pipeline/contracts/gold.json`](../src/pipeline/contracts/gold.json), que também deve servir de base para as tabelas do Glue.
 
 ```
