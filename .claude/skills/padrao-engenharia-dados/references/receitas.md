@@ -48,4 +48,5 @@ Cada receita lista tudo o que muda no mesmo PR. Se um passo não se aplicar, dig
    - um `Output` com o nome da função.
 4. `sam validate --lint --template infra/sam/template.yaml`.
 5. Um ADR novo; a regra de IAM no `CLAUDE.md`; o README (arquitetura, roadmap e estrutura de pastas).
-6. Deploy (`sam build` e `sam deploy`) só quando o usuário pedir.
+6. Se o recurso novo for de um tipo que a stack ainda não tem, amplie `iam/cfn-deploy-role-policy.json` e aplique com `aws iam put-role-policy` (ADR 0013).
+7. Deploy só quando o usuário pedir: `uv run python scripts/sam_deploy.py` (revisar o change set) e `--execute`. O `sam deploy` direto falha com o `aws login`.

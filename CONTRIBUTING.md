@@ -16,7 +16,15 @@ docker compose up -d --build --wait      # OLTP local (Postgres 18 com carga, 12
 docker compose down -v                   # destrói o OLTP local
 ```
 
-A Lambda de extração (`src/pipeline/lambda_extract_bronze/`) tem as próprias dependências em `requirements.txt` (`psycopg2-binary`; `boto3` já vem no runtime), separadas do `pyproject.toml`. O deploy usa a [SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) (`winget install Amazon.SAM-CLI`): `sam validate --lint --template infra/sam/template.yaml`, `sam build --template infra/sam/template.yaml` e `sam deploy --guided`.
+A Lambda de extração (`src/pipeline/lambda_extract_bronze/`) tem as próprias dependências em `requirements.txt` (`psycopg2-binary`; `boto3` já vem no runtime), separadas do `pyproject.toml`. O deploy usa a [SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) (`winget install Amazon.SAM-CLI`) e o script [`scripts/sam_deploy.py`](scripts/sam_deploy.py) ([ADR 0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md)):
+
+```powershell
+uv run pytest; sam validate --lint --template infra/sam/template.yaml
+uv run python scripts/sam_deploy.py            # build, package, traduz o SAM e mostra o change set
+uv run python scripts/sam_deploy.py --execute  # aplica, com a role de servico ecom-dp-cfn-deploy
+```
+
+O `sam deploy` direto **não funciona** com a credencial do `aws login`: o CloudFormation falha em tudo o que faz em nome dela (ler o template no S3, rodar a transformação do SAM e validar parâmetros). O script traduz o SAM localmente, manda o template inline e usa a role de serviço. O `sam build` precisa de um Python 3.12 com pip no PATH; no Windows, `uv venv --seed --python 3.12 $env:TEMP\sam-py312` e ponha a pasta `Scripts` dele no PATH da sessão.
 
 Ambientes: `.env.local` (Docker, descartável) e `.env` (AWS, real). Ambos são ignorados pelo git; os modelos são `.env.local.example` e `.env.example`. Na AWS, o login é `aws login` com o usuário IAM do projeto, e o IP da máquina precisa estar liberado no RDS (`uv run python scripts/rds_acesso_ip.py --nome <maquina>`). Detalhes em [`docs/acesso-a-conta.md`](docs/acesso-a-conta.md).
 
@@ -66,7 +74,7 @@ Tipos aceitos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `buil
 
 - **Nunca** versionar credenciais, `.env` ou `samconfig.toml` (o `gitleaks` e o `.gitignore` ajudam, mas não substituem atenção).
 - A conta AWS fica sempre no **Free plan**: nada de AWS Organizations, IAM Identity Center, Control Tower ou serviços fora do Free plan ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md)).
-- A infraestrutura das Lambdas é declarada em `infra/sam/template.yaml` (SAM/CloudFormation) e implantada com `sam deploy` ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)). O RDS e o bucket nasceram no console e **não** pertencem à stack: o template só os referencia. Fora do template: o acesso à conta (usuário, grupo e guardrail, pela CLI) e as regras de IP de admin no RDS (`scripts/rds_acesso_ip.py`).
+- A infraestrutura das Lambdas é declarada em `infra/sam/template.yaml` (SAM/CloudFormation) e implantada com `sam deploy` ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)). O RDS e o bucket nasceram no console e **não** pertencem à stack: o template só os referencia. Fora do template: o acesso à conta (usuário, grupo e guardrail, pela CLI), a role de serviço do deploy (`ecom-dp-cfn-deploy`, em [`iam/`](iam/)) e as regras de IP de admin no RDS (`scripts/rds_acesso_ip.py`).
 - Mudança no schema do banco de origem exige atualizar `src/pipeline/contracts/bronze.json` no mesmo PR. Sem isso, a Lambda Bronze barra a promoção do `raw/` ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)).
 - No banco, o dia a dia é com o usuário `engenheiro-dados-igor` (mesmo nome do usuário IAM); o `root` fica para administração.
 - IAM com menor privilégio; evitar `*` em ações e recursos.
