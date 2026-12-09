@@ -1,0 +1,896 @@
+{
+  "chamadas_ce": [
+    {
+      "nome": "diario_servico_tipo_uso",
+      "operacao": "get_cost_and_usage",
+      "params": {
+        "Filter": {
+          "Not": {
+            "Dimensions": {
+              "Key": "RECORD_TYPE",
+              "Values": [
+                "Credit",
+                "Refund"
+              ]
+            }
+          }
+        },
+        "Granularity": "DAILY",
+        "GroupBy": [
+          {
+            "Key": "SERVICE",
+            "Type": "DIMENSION"
+          },
+          {
+            "Key": "USAGE_TYPE",
+            "Type": "DIMENSION"
+          }
+        ],
+        "Metrics": [
+          "UnblendedCost"
+        ],
+        "TimePeriod": {
+          "End": "2026-12-09",
+          "Start": "2026-12-01"
+        }
+      }
+    },
+    {
+      "nome": "mensal_tipo_registro",
+      "operacao": "get_cost_and_usage",
+      "params": {
+        "Granularity": "MONTHLY",
+        "GroupBy": [
+          {
+            "Key": "RECORD_TYPE",
+            "Type": "DIMENSION"
+          }
+        ],
+        "Metrics": [
+          "UnblendedCost"
+        ],
+        "TimePeriod": {
+          "End": "2026-12-09",
+          "Start": "2026-12-01"
+        }
+      }
+    },
+    {
+      "nome": "previsao_mes",
+      "operacao": "get_cost_forecast",
+      "params": {
+        "Filter": {
+          "Not": {
+            "Dimensions": {
+              "Key": "RECORD_TYPE",
+              "Values": [
+                "Credit",
+                "Refund"
+              ]
+            }
+          }
+        },
+        "Granularity": "MONTHLY",
+        "Metric": "UNBLENDED_COST",
+        "TimePeriod": {
+          "End": "2027-01-01",
+          "Start": "2026-12-09"
+        }
+      }
+    }
+  ],
+  "custos_diarios": [
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-03",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "USE1-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 0.17595555,
+      "periodo": "2026-12-03",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "InstanceUsage:db.t4g.micro"
+    },
+    {
+      "custo": 0.03399679,
+      "periodo": "2026-12-03",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "RDS:GP2-Storage"
+    },
+    {
+      "custo": 6e-08,
+      "periodo": "2026-12-03",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE1-USE2-AWS-Out-Bytes"
+    },
+    {
+      "custo": 0.000295,
+      "periodo": "2026-12-03",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "Requests-Tier1"
+    },
+    {
+      "custo": 3.84e-05,
+      "periodo": "2026-12-03",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "Requests-Tier2"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-03",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "Tables-Requests-Tier1"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-03",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USW2-Requests-Tier1"
+    },
+    {
+      "custo": 0.0,
+      "periodo": "2026-12-03",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USW2-USE1-AWS-Out-Bytes"
+    },
+    {
+      "custo": 8.334e-05,
+      "periodo": "2026-12-03",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE1-PublicIPv4:IdleAddress"
+    },
+    {
+      "custo": 0.05209028,
+      "periodo": "2026-12-03",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE1-PublicIPv4:InUseAddress"
+    },
+    {
+      "custo": 0.33986666,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "InstanceUsage:db.t4g.micro"
+    },
+    {
+      "custo": 0.06566644,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "RDS:GP2-Storage"
+    },
+    {
+      "custo": 6e-08,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE1-USE2-AWS-Out-Bytes"
+    },
+    {
+      "custo": 0.03856443,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-InstanceUsage:db.t4g.micro"
+    },
+    {
+      "custo": 0.00745113,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-RDS:GP2-Storage"
+    },
+    {
+      "custo": 9e-08,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-USE1-AWS-Out-Bytes"
+    },
+    {
+      "custo": 6e-05,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "Requests-Tier1"
+    },
+    {
+      "custo": 2e-06,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "Requests-Tier2"
+    },
+    {
+      "custo": 0.0,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "TimedStorage-ByteHrs"
+    },
+    {
+      "custo": 7e-05,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Requests-Tier1"
+    },
+    {
+      "custo": 1.16e-05,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Requests-Tier2"
+    },
+    {
+      "custo": 1e-05,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USW2-Requests-Tier1"
+    },
+    {
+      "custo": 0.00010556,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE1-PublicIPv4:IdleAddress"
+    },
+    {
+      "custo": 0.10630278,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE1-PublicIPv4:InUseAddress"
+    },
+    {
+      "custo": 0.00016667,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE2-PublicIPv4:IdleAddress"
+    },
+    {
+      "custo": 0.01147916,
+      "periodo": "2026-12-04",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE2-PublicIPv4:InUseAddress"
+    },
+    {
+      "custo": 1e-05,
+      "periodo": "2026-12-05",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "USE2-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 0.00235469,
+      "periodo": "2026-12-05",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "RDS:ChargedBackupUsage"
+    },
+    {
+      "custo": 0.384,
+      "periodo": "2026-12-05",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-InstanceUsage:db.t4g.micro"
+    },
+    {
+      "custo": 0.07419355,
+      "periodo": "2026-12-05",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-RDS:GP2-Storage"
+    },
+    {
+      "custo": 6e-08,
+      "periodo": "2026-12-05",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-USE1-AWS-Out-Bytes"
+    },
+    {
+      "custo": 1.5e-05,
+      "periodo": "2026-12-05",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "Requests-Tier1"
+    },
+    {
+      "custo": 3e-05,
+      "periodo": "2026-12-05",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Requests-Tier1"
+    },
+    {
+      "custo": 8e-07,
+      "periodo": "2026-12-05",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Requests-Tier2"
+    },
+    {
+      "custo": 0.12,
+      "periodo": "2026-12-05",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE2-PublicIPv4:InUseAddress"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-06",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "USE1-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 0.00280228,
+      "periodo": "2026-12-06",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "RDS:ChargedBackupUsage"
+    },
+    {
+      "custo": 0.384,
+      "periodo": "2026-12-06",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-InstanceUsage:db.t4g.micro"
+    },
+    {
+      "custo": 0.07419355,
+      "periodo": "2026-12-06",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-RDS:GP2-Storage"
+    },
+    {
+      "custo": 6e-08,
+      "periodo": "2026-12-06",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-USE1-AWS-Out-Bytes"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-06",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "Requests-Tier1"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-06",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Requests-Tier1"
+    },
+    {
+      "custo": 8e-07,
+      "periodo": "2026-12-06",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Requests-Tier2"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-06",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USW2-Requests-Tier1"
+    },
+    {
+      "custo": 0.0,
+      "periodo": "2026-12-06",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USW2-USE1-AWS-Out-Bytes"
+    },
+    {
+      "custo": 0.12,
+      "periodo": "2026-12-06",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE2-PublicIPv4:InUseAddress"
+    },
+    {
+      "custo": 0.03,
+      "periodo": "2026-12-07",
+      "servico": "AWS Cost Explorer",
+      "tipo_uso": "USE1-APIRequest"
+    },
+    {
+      "custo": 1.5e-05,
+      "periodo": "2026-12-07",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "USE1-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 0.0020725,
+      "periodo": "2026-12-07",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "USE2-AWSSecretsManager-Secrets"
+    },
+    {
+      "custo": 0.0002,
+      "periodo": "2026-12-07",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "USE2-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 0.0,
+      "periodo": "2026-12-07",
+      "servico": "AWS Step Functions",
+      "tipo_uso": "USE2-USE1-AWS-Out-Bytes"
+    },
+    {
+      "custo": 0.00209177,
+      "periodo": "2026-12-07",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "RDS:ChargedBackupUsage"
+    },
+    {
+      "custo": 0.384,
+      "periodo": "2026-12-07",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-InstanceUsage:db.t4g.micro"
+    },
+    {
+      "custo": 0.07419355,
+      "periodo": "2026-12-07",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-RDS:GP2-Storage"
+    },
+    {
+      "custo": 6e-08,
+      "periodo": "2026-12-07",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-USE1-AWS-Out-Bytes"
+    },
+    {
+      "custo": 2.5e-05,
+      "periodo": "2026-12-07",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "Requests-Tier1"
+    },
+    {
+      "custo": 9e-05,
+      "periodo": "2026-12-07",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Requests-Tier1"
+    },
+    {
+      "custo": 3.76e-05,
+      "periodo": "2026-12-07",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Requests-Tier2"
+    },
+    {
+      "custo": 4e-08,
+      "periodo": "2026-12-07",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-USE1-AWS-Out-Bytes"
+    },
+    {
+      "custo": 0.12,
+      "periodo": "2026-12-07",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE2-PublicIPv4:InUseAddress"
+    },
+    {
+      "custo": 0.15,
+      "periodo": "2026-12-07",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE2-VpcEndpoint-Hours"
+    },
+    {
+      "custo": 0.04,
+      "periodo": "2026-12-08",
+      "servico": "AWS Cost Explorer",
+      "tipo_uso": "USE1-APIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "APN1-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "APN2-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "APN3-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "APS1-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "APS2-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "APS3-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "CAN1-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "EU-AWSSecretsManager-APIRequests"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "EUC1-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "EUN1-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "EUW2-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "EUW3-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "SAE1-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "USE1-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 0.01290323,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "USE2-AWSSecretsManager-Secrets"
+    },
+    {
+      "custo": 2.5e-05,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "USE2-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "USW1-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 5e-06,
+      "periodo": "2026-12-08",
+      "servico": "AWS Secrets Manager",
+      "tipo_uso": "USW2-AWSSecretsManagerAPIRequest"
+    },
+    {
+      "custo": 0.00135,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Athena",
+      "tipo_uso": "USE2-DataScannedInTB"
+    },
+    {
+      "custo": 0.00195123,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "RDS:ChargedBackupUsage"
+    },
+    {
+      "custo": 0.2209911,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-InstanceUsage:db.t4g.micro"
+    },
+    {
+      "custo": 0.07374358,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-RDS:GP2-Storage"
+    },
+    {
+      "custo": 1.4e-07,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Relational Database Service",
+      "tipo_uso": "USE2-USE1-AWS-Out-Bytes"
+    },
+    {
+      "custo": 1.5e-05,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "Requests-Tier1"
+    },
+    {
+      "custo": 1.5e-05,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Requests-Annotation-Tier1"
+    },
+    {
+      "custo": 2.142245,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Requests-Tier1"
+    },
+    {
+      "custo": 0.000256,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Requests-Tier2"
+    },
+    {
+      "custo": 1e-05,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-Tables-Requests-Tier1"
+    },
+    {
+      "custo": 1.8e-07,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-TimedStorage-ByteHrs"
+    },
+    {
+      "custo": 2.1e-07,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Simple Storage Service",
+      "tipo_uso": "USE2-USE1-AWS-Out-Bytes"
+    },
+    {
+      "custo": 0.05066805,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE2-PublicIPv4:IdleAddress"
+    },
+    {
+      "custo": 0.06937778,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE2-PublicIPv4:InUseAddress"
+    },
+    {
+      "custo": 1.8e-07,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE2-VpcEndpoint-Bytes"
+    },
+    {
+      "custo": 0.72,
+      "periodo": "2026-12-08",
+      "servico": "Amazon Virtual Private Cloud",
+      "tipo_uso": "USE2-VpcEndpoint-Hours"
+    }
+  ],
+  "data_relatorio": "2026-12-09",
+  "erros": {
+    "ce.previsao_mes": "DataUnavailableException: Insufficient amount of historical data."
+  },
+  "free_tier": [
+    {
+      "limite": 20000.0,
+      "previsto": 661.3333333333333,
+      "servico": "AWS Key Management Service",
+      "tipo": "Always Free",
+      "tipo_uso": "KMS-Requests",
+      "unidade": "Requests",
+      "uso": 192.0
+    },
+    {
+      "limite": 1000.0,
+      "previsto": 13.777777777777777,
+      "servico": "AWS Service Catalog",
+      "tipo": "Always Free",
+      "tipo_uso": "USE2-SC-API-Calls",
+      "unidade": "API Calls",
+      "uso": 4.0
+    },
+    {
+      "limite": 10.0,
+      "previsto": 0.11574073888888889,
+      "servico": "AmazonCloudWatch",
+      "tipo": "Always Free",
+      "tipo_uso": "CW:MetricMonitorUsage",
+      "unidade": "Metrics",
+      "uso": 0.03360215
+    },
+    {
+      "limite": 5.0,
+      "previsto": 0.04569617,
+      "servico": "AmazonCloudWatch",
+      "tipo": "Always Free",
+      "tipo_uso": "DataProcessing-Bytes",
+      "unidade": "GB",
+      "uso": 0.01326663
+    },
+    {
+      "limite": 1000000.0,
+      "previsto": 916.2222222222223,
+      "servico": "AWS Glue",
+      "tipo": "Always Free",
+      "tipo_uso": "Catalog-Request",
+      "unidade": "Request",
+      "uso": 266.0
+    },
+    {
+      "limite": 5.0,
+      "previsto": 0.0013896955555555556,
+      "servico": "AmazonCloudWatch",
+      "tipo": "Always Free",
+      "tipo_uso": "TimedStorage-ByteHrs",
+      "unidade": "GB-Mo",
+      "uso": 0.00040346
+    },
+    {
+      "limite": 1000000.0,
+      "previsto": 68.88888888888889,
+      "servico": "AmazonCloudWatch",
+      "tipo": "Always Free",
+      "tipo_uso": "CW:Requests",
+      "unidade": "Requests",
+      "uso": 20.0
+    },
+    {
+      "limite": 400000.0,
+      "previsto": 19.307833333333335,
+      "servico": "AWS Lambda",
+      "tipo": "Always Free",
+      "tipo_uso": "Lambda-GB-Second",
+      "unidade": "Lambda-GB-Second",
+      "uso": 5.6055
+    },
+    {
+      "limite": 1000000.0,
+      "previsto": 17.22222222222222,
+      "servico": "AWS Lambda",
+      "tipo": "Always Free",
+      "tipo_uso": "Request",
+      "unidade": "Request",
+      "uso": 5.0
+    },
+    {
+      "limite": 1000000.0,
+      "previsto": 13.777777777777777,
+      "servico": "Amazon Simple Queue Service",
+      "tipo": "Always Free",
+      "tipo_uso": "Requests",
+      "unidade": "Requests",
+      "uso": 4.0
+    },
+    {
+      "limite": 1000000.0,
+      "previsto": 10.333333333333332,
+      "servico": "Amazon Simple Notification Service",
+      "tipo": "Always Free",
+      "tipo_uso": "USE2-Requests-Tier1",
+      "unidade": "Requests",
+      "uso": 3.0
+    },
+    {
+      "limite": 1000000.0,
+      "previsto": 6.888888888888888,
+      "servico": "Amazon Simple Notification Service",
+      "tipo": "Always Free",
+      "tipo_uso": "Requests-Tier1",
+      "unidade": "Requests",
+      "uso": 2.0
+    },
+    {
+      "limite": 1000000.0,
+      "previsto": 1.7222218433333334,
+      "servico": "AWS Glue",
+      "tipo": "Always Free",
+      "tipo_uso": "Catalog-Storage",
+      "unidade": "Obj-Month",
+      "uso": 0.49999989
+    }
+  ],
+  "gerado_em": "2026-12-09T23:12:27+00:00",
+  "inventario": {
+    "endpoints": [
+      {
+        "azs": 0,
+        "estado": "available",
+        "id": "vpce-05db4a67dfa8abdc7",
+        "servico": "com.amazonaws.us-east-2.s3",
+        "tipo": "Gateway"
+      },
+      {
+        "azs": 3,
+        "estado": "available",
+        "id": "vpce-0d32afe90635258b5",
+        "servico": "com.amazonaws.us-east-2.secretsmanager",
+        "tipo": "Interface"
+      }
+    ],
+    "eventos_rds": [
+      {
+        "data": "2026-12-04T21:34:40.868000+00:00",
+        "mensagem": "DB instance restarted"
+      },
+      {
+        "data": "2026-12-04T21:35:22.174000+00:00",
+        "mensagem": "DB instance created"
+      },
+      {
+        "data": "2026-12-08T02:03:44.185000+00:00",
+        "mensagem": "DB instance stopped"
+      },
+      {
+        "data": "2026-12-08T12:08:26.260000+00:00",
+        "mensagem": "DB instance restarted"
+      },
+      {
+        "data": "2026-12-08T12:08:43.004000+00:00",
+        "mensagem": "DB instance started"
+      }
+    ],
+    "ipv4_publicos": [
+      {
+        "associado": true,
+        "gerenciado_por": "rds"
+      }
+    ],
+    "log_groups": [
+      {
+        "bytes": 3459,
+        "nome": "/aws/lambda/lambda_extract_bronze",
+        "retencao_dias": null
+      },
+      {
+        "bytes": 3086,
+        "nome": "/aws/lambda/lambda_silver",
+        "retencao_dias": 14
+      }
+    ],
+    "nat": [],
+    "rds": [
+      {
+        "classe": "db.t4g.micro",
+        "disco_gb": 20,
+        "disco_max_gb": null,
+        "id": "database-erp-postgres-rds-pipeline",
+        "multi_az": false,
+        "protecao_exclusao": true,
+        "publico": true,
+        "status": "available",
+        "tipo_disco": "gp2"
+      }
+    ]
+  },
+  "orcamentos": [
+    {
+      "gasto_previsto": null,
+      "gasto_real": 6.73,
+      "limite": 10.0,
+      "nome": "Cost Budget DataRetail",
+      "periodo": "MONTHLY"
+    }
+  ],
+  "periodo": {
+    "fim_exclusivo": "2026-12-09",
+    "inicio": "2026-12-01"
+  },
+  "plano": {
+    "creditos_restantes": 153.270243,
+    "expira_em": "2027-06-03T11:49:49.622000+00:00",
+    "status": "ACTIVE",
+    "tipo": "FREE"
+  },
+  "previsao_ce": null,
+  "registros_mensais": [
+    {
+      "custo": -6.09020902,
+      "periodo": "2026-12-01",
+      "tipo": "Credit"
+    },
+    {
+      "custo": 6.09020898,
+      "periodo": "2026-12-01",
+      "tipo": "Usage"
+    }
+  ],
+  "requisicoes_ce": 3,
+  "usou_ce": true
+}

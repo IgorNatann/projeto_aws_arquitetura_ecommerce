@@ -8,6 +8,7 @@ Skills que o Claude Code carrega ao trabalhar neste repositório. Cada pasta tem
 |---|---|
 | [`aws-cli-consultor`](aws-cli-consultor/SKILL.md) | Monta e revisa comandos `aws` para operar o ambiente: autenticação, Lambda Extractor, data lake, logs, RDS e custos. Classifica cada comando por risco e respeita o stack SAM (`template.yaml`) como dono da infraestrutura. |
 | [`padrao-engenharia-dados`](padrao-engenharia-dados/SKILL.md) | Padrão de desenvolvimento da plataforma: responsabilidade de cada camada, contratos, configuração no lugar de código, idempotência, estrutura de uma Lambda, qualidade de dados, catálogo por DDL, testes, observabilidade e checklist de revisão, com [receitas](padrao-engenharia-dados/references/receitas.md) para as mudanças comuns. |
+| [`relatorio-custos`](relatorio-custos/SKILL.md) | Gera e analisa o relatório diário de custos (FinOps) com `scripts/relatorio_custos.py`: gasto por serviço, mês e dia, créditos do Free plan, direcionadores, previsão, anomalias e recomendações, comparando com o dia anterior. Somente leitura; 3 chamadas do Cost Explorer (US$ 0,03) por execução. Explica como agendar no Agendador de Tarefas do Windows. |
 
 ## Skills da AWS (Agent Toolkit for AWS)
 
