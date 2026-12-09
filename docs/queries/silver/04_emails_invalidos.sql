@@ -4,10 +4,10 @@
 -- '^[^\@]+@[\w\.]+\.[\w]+$', marca e-mails validos como invalidos: no Athena a barra
 -- dentro das aspas nao e escape, entao [\w] casa "\" e "w", e nao letras.
 SELECT
-    COUNT(*) AS total_clientes,
-    COUNT(email) AS total_com_email,
-    COUNT(*) - COUNT(email) AS total_sem_email,
-    SUM(
+    count(*) AS total_clientes,
+    count(email) AS total_com_email,
+    count(*) - count(email) AS total_sem_email,
+    sum(
         CASE
             WHEN email IS NOT NULL
                 AND NOT regexp_like(email, '^[^@\s]+@[^@\s]+\.[a-z]{2,}$')
