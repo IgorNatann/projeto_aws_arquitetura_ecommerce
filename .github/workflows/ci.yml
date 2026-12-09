@@ -23,8 +23,39 @@ jobs:
         env:
           # No push da main o checkout esta na propria main; o hook so vale na maquina local.
           SKIP: no-commit-to-branch
-      - name: Testes
-        run: uv run pytest
+
+  lambdas:
+    name: testes das Lambdas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Instalar dependencias
+        run: uv sync --locked
+      # Extracao, Silver e Gold com moto (S3) e DuckDB (Athena local); a integracao com o
+      # OLTP do Docker roda no job oltp-docker.
+      - name: Testes unitarios e de ponta a ponta (sem AWS)
+        run: uv run pytest -m "not integration"
+
+  sam:
+    name: sam (validate e build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+      # Sem credenciais da AWS: --lint valida o template localmente (cfn-lint), e o build so
+      # empacota o codigo. Pega erro de template e de dependencia antes do sam deploy.
+      - name: Validar o template
+        run: sam validate --lint --template infra/sam/template.yaml --region us-east-2
+      - name: Build
+        run: sam build --template infra/sam/template.yaml
 
   oltp-docker:
     name: oltp-docker (smoke test)
