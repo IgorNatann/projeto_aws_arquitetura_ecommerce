@@ -7,6 +7,7 @@ Skills que o Claude Code carrega ao trabalhar neste repositório. Cada pasta tem
 | Skill | Para quê |
 |---|---|
 | [`aws-cli-consultor`](aws-cli-consultor/SKILL.md) | Monta e revisa comandos `aws` para operar o ambiente: autenticação, Lambda Extractor, data lake, logs, RDS e custos. Classifica cada comando por risco e respeita o stack SAM (`template.yaml`) como dono da infraestrutura. |
+| [`padrao-engenharia-dados`](padrao-engenharia-dados/SKILL.md) | Padrão de desenvolvimento da plataforma: responsabilidade de cada camada, contratos, configuração no lugar de código, idempotência, estrutura de uma Lambda, qualidade de dados, catálogo por DDL, testes, observabilidade e checklist de revisão, com [receitas](padrao-engenharia-dados/references/receitas.md) para as mudanças comuns. |
 
 ## Skills da AWS (Agent Toolkit for AWS)
 
