@@ -1,11 +1,11 @@
 """Cria ou atualiza as views do Athena a partir de sql/athena/views/.
 
-Uso (credenciais da AWS no shell; valores padrao do ambiente dev):
-    uv run python scripts/athena_views.py
-    uv run python scripts/athena_views.py --workgroup ecom-dp-dev --database ecom_dp_dev_gold
+Uso (credenciais da AWS no shell, via ``aws login``):
+    uv run python scripts/athena_views.py --dry-run
+    uv run python scripts/athena_views.py --workgroup primary --database gold
 
 As views sao ``CREATE OR REPLACE``: rodar de novo e seguro. As tabelas que elas
-usam precisam existir no Glue Data Catalog (ainda nao declaradas no template.yaml).
+usam vem das DDLs de ``sql/athena/gold/`` (ADR 0012), que precisam rodar antes.
 """
 
 from __future__ import annotations
@@ -50,8 +50,8 @@ def run_query(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--workgroup", default="ecom-dp-dev")
-    parser.add_argument("--database", default="ecom_dp_dev_gold")
+    parser.add_argument("--workgroup", default="primary")
+    parser.add_argument("--database", default="gold")
     parser.add_argument("--region", default="us-east-2")
     parser.add_argument("--dry-run", action="store_true", help="so lista as views")
     args = parser.parse_args(argv)
