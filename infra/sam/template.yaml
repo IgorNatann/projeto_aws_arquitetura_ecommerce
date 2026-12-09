@@ -112,7 +112,54 @@ Resources:
       LogGroupName: /aws/lambda/lambda_silver
       RetentionInDays: 14
 
+  # Lambda Gold (ADR 0012): uma tabela do star schema por evento {"table": "<tabela>"}.
+  # Fora da VPC, como a Silver: so le silver/ e grava gold/, sem RDS e sem custo de endpoint.
+  LambdaGold:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: lambda_gold
+      Description: Silver (Parquet) -> Gold (star schema), uma tabela por evento
+      CodeUri: ../../src/
+      Handler: pipeline.lambda_transform_gold.lambda_function.handler
+      Layers:
+        - !Ref PandasLayerArn
+      Environment:
+        Variables:
+          S3_BUCKET: !Ref S3Bucket
+      LoggingConfig:
+        LogGroup: !Ref LambdaGoldLogGroup
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: LerSilver
+              Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub "arn:${AWS::Partition}:s3:::${S3Bucket}/silver/*"
+            - Sid: GravarGold
+              Effect: Allow
+              Action:
+                - s3:PutObject
+                - s3:DeleteObject
+              Resource: !Sub "arn:${AWS::Partition}:s3:::${S3Bucket}/gold/*"
+            - Sid: ListarCamadas
+              Effect: Allow
+              Action: s3:ListBucket
+              Resource: !Sub "arn:${AWS::Partition}:s3:::${S3Bucket}"
+              Condition:
+                StringLike:
+                  s3:prefix:
+                    - "silver/*"
+                    - "gold/*"
+
+  LambdaGoldLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/lambda_gold
+      RetentionInDays: 14
+
 Outputs:
+  LambdaGoldName:
+    Value: !Ref LambdaGold
   LambdaSilverName:
     Value: !Ref LambdaSilver
   LambdaExtractName:
