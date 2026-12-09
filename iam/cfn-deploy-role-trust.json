@@ -1,0 +1,12 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SoOCloudFormationDestaConta",
+      "Effect": "Allow",
+      "Principal": {"Service": "cloudformation.amazonaws.com"},
+      "Action": "sts:AssumeRole",
+      "Condition": {"StringEquals": {"aws:SourceAccount": "208340744876"}}
+    }
+  ]
+}
