@@ -27,6 +27,7 @@ oltp = [
 ]
 # Scripts de operacao na maquina local: o extra crt habilita as credenciais do `aws login`.
 ops = [
+    "aws-sam-translator>=1.100",
     "boto3[crt]>=1.40",
 ]
 
