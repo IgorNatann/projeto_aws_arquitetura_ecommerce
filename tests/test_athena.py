@@ -1,34 +1,27 @@
-# ruff: noqa: E402
-"""Testes da Gold antiga (desenho com Terraform), suspensos ate o porte da Gold para o SAM (#10).
+"""Views e consultas do Athena sobre a Gold (sql/athena/views e docs/queries/gold).
 
-Eles dependiam da Silver antiga (Parquet no Bronze, quarentena), substituida pela Silver
-dirigida por configuracao (ADR 0011). Ficam como referencia para o porte.
+O teste de ponta a ponta gera a Gold com a Lambda Gold sobre a Silver dos fixtures de
+test_silver e roda as views e as consultas no DuckDB: um "Athena local" que pega erro de
+coluna, de join e de sintaxe sem custo e sem conta AWS. Diferencas de dialeto com o
+Athena (Trino) ainda podem existir.
 """
 
-import pytest
+from __future__ import annotations
 
-pytest.skip("Gold antiga: depende da Silver antiga; porte em #10", allow_module_level=True)
-
-"""Views e consultas do Athena.
-
-O teste de integracao roda o pipeline inteiro e executa as views e as consultas de
-exemplo no DuckDB sobre o Parquet da Gold: e um "Athena local" que pega erro de
-coluna, de join e de sintaxe sem custo e sem conta AWS.
-"""
-
+from decimal import Decimal
 from pathlib import Path
 
-import boto3
 import pytest
-from moto import mock_aws
 
 import athena_views
-from pipeline import bronze, contracts, db, extractor, gold, silver
-from test_silver import BRONZE, RAW, SILVER, T1
+from pipeline import contracts
+from pipeline.lambda_extract_silver import silver
+from pipeline.lambda_transform_gold import lambda_function
+from test_gold_lambda import gold_table
+from test_silver import BUCKET, T1, load_all, s3  # noqa: F401
 
-GOLD = "gold-test"
 REPO_ROOT = Path(__file__).resolve().parent.parent
-QUERIES = sorted((REPO_ROOT / "docs" / "queries").glob("*.sql"))
+QUERIES = sorted((REPO_ROOT / "docs" / "queries" / "gold").glob("*.sql"))
 
 
 class StubAthena:
@@ -47,8 +40,7 @@ class StubAthena:
 
 def test_views_are_discovered_in_order():
     names = [p.name for p in athena_views.discover_views()]
-    assert names == sorted(names)
-    assert names[0].startswith("01_vw_")
+    assert names == ["01_fact_channel_performance.sql", "02_fact_product_performance.sql"]
 
 
 def test_run_query_waits_until_success():
@@ -65,45 +57,58 @@ def test_run_query_raises_on_failure():
 
 def test_dry_run_lists_views(capsys):
     assert athena_views.main(["--dry-run"]) == 0
-    assert "vw_vendas_mensais" in capsys.readouterr().out
+    assert "fact_channel_performance" in capsys.readouterr().out
 
 
-@pytest.mark.integration
-def test_views_and_example_queries_run_on_the_gold(seeded_database, tmp_path):
+@pytest.fixture
+def duck(s3):  # noqa: F811
     duckdb = pytest.importorskip("duckdb")
-    with mock_aws():
-        s3 = boto3.client("s3", region_name="us-east-2")
-        for bucket in (RAW, BRONZE, SILVER, GOLD):
-            s3.create_bucket(
-                Bucket=bucket, CreateBucketConfiguration={"LocationConstraint": "us-east-2"}
-            )
-        conn = db.connect(db.settings_from_env(seeded_database))
-        try:
-            landed = extractor.run(conn, s3, RAW, "run-1", T1)
-        finally:
-            conn.close()
-        manifest = bronze.run(s3, RAW, BRONZE, landed)
-        silver.run(s3, BRONZE, SILVER, manifest)
-        gold.run(s3, SILVER, GOLD, "run-1")
-        for table in contracts.load("gold")["tables"]:
-            path = tmp_path / f"{table}.parquet"
-            path.write_bytes(s3.get_object(Bucket=GOLD, Key=gold.gold_key(table))["Body"].read())
-
-    duck = duckdb.connect()
+    load_all(s3)
+    silver.run_silver(s3, BUCKET, now=T1)
+    connection = duckdb.connect()
+    connection.execute("CREATE SCHEMA gold")
     for table in contracts.load("gold")["tables"]:
-        parquet = (tmp_path / f"{table}.parquet").as_posix()
-        # DDL nao aceita parametros; nome e caminho vem do contrato e do tmp_path do pytest.
-        duck.execute(f"CREATE VIEW {table} AS SELECT * FROM read_parquet('{parquet}')")  # noqa: S608
+        event = {"table": table, "start_year": 2024, "end_year": 2024}
+        lambda_function.run_gold(s3, BUCKET, event, now=T1)
+        connection.from_df(gold_table(s3, table)).create(f"gold.{table}")
     for view in athena_views.discover_views():
-        duck.execute(view.read_text(encoding="utf-8"))
-        name = view.stem[3:]
-        assert duck.execute(f"SELECT count(*) FROM {name}").fetchone()[0] > 0, name  # noqa: S608
-    for query in QUERIES:
-        rows = duck.execute(query.read_text(encoding="utf-8")).fetchall()
-        assert rows, query.name
+        connection.execute(view.read_text(encoding="utf-8"))
+    return connection
 
-    receita_view = duck.execute("SELECT sum(receita) FROM vw_vendas_mensais").fetchone()[0]
-    receita_fato = duck.execute(
-        "SELECT sum(valor_total) FROM fato_pedidos WHERE status = 'PAGO'"
+
+def run(duck, name: str) -> list[tuple]:
+    (path,) = (q for q in QUERIES if q.stem.endswith(name))
+    return duck.execute(path.read_text(encoding="utf-8")).fetchall()
+
+
+def test_every_question_has_a_query():
+    assert [q.name[:2] for q in QUERIES] == [f"{i:02d}" for i in range(1, 8)]
+
+
+def test_queries_answer_the_business_questions(duck):
+    # Gold dos fixtures: item 1 (pedido 100, 04/03/2024, segunda, receita 45,00) e
+    # item 5 (pedido 101, 02/05/2024, quinta, produto inexistente, receita -10,00).
+    assert run(duck, "tamanho_do_negocio") == [(2, 2, 2, Decimal("105.00"), Decimal("35.00"), 17.5)]
+    assert [r[:2] + r[3:] for r in run(duck, "receita_mensal")] == [
+        (2024, 3, 1, Decimal("45.00")),
+        (2024, 5, 1, Decimal("-10.00")),
+    ]
+    assert [r[:3] for r in run(duck, "canal_mes_a_mes")] == [
+        ("APP_MOBILE", 2024, 3),
+        ("APP_MOBILE", 2024, 5),
+    ]
+    assert run(duck, "top_produtos")[0][:2] == ("Notebook", "Eletrônicos")
+    assert run(duck, "top_clientes")[0][:2] == (1, "Ana")
+    assert {r[1] for r in run(duck, "sazonalidade")} == {3, 5}
+    assert {r[0] for r in run(duck, "fim_de_semana_vs_dia_util")} == {"dia util"}
+
+
+def test_views_reconcile_with_the_fact(duck):
+    receita = "SELECT sum(receita_liquida) FROM gold."
+    fato = duck.execute(receita + "fact_sales").fetchone()[0]
+    assert duck.execute(receita + "fact_channel_performance").fetchone()[0] == fato
+    assert duck.execute(receita + "fact_product_performance").fetchone()[0] == fato
+    margem = duck.execute(
+        "SELECT margem_bruta FROM gold.fact_product_performance WHERE id_produto = 1"
     ).fetchone()[0]
-    assert receita_view == receita_fato
+    assert margem == Decimal("45.00") - Decimal("2000.00")  # custo atual do notebook

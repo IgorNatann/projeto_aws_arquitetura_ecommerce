@@ -1,13 +1,18 @@
 # Consultas no Athena
 
-Consultas de exemplo sobre a Gold ([modelo dimensional](../modelo-dimensional.md)). Elas eram publicadas como *saved queries* pelo Terraform (removido, ADR 0009) e rodam no workgroup e no database da Gold quando estes existirem.
+## Perguntas de negócio sobre a Gold
+
+Uma consulta por pergunta do [modelo da Gold](../gold_model.md) (seção 4). Rodam no database `gold`, depois das DDLs de [`sql/athena/gold/`](../../sql/athena/gold/) e das views.
 
 | Consulta | Pergunta |
 |---|---|
-| [`01_top_produtos.sql`](01_top_produtos.sql) | Quais os 10 produtos com maior receita e margem? |
-| [`02_vendas_por_uf.sql`](02_vendas_por_uf.sql) | Como se distribuem receita e ticket médio por estado e tipo de cliente? |
-| [`03_conciliacao_pagamentos.sql`](03_conciliacao_pagamentos.sql) | Quais pedidos pagos têm valor aprovado diferente do total? |
-| [`04_mix_pagamentos_por_trimestre.sql`](04_mix_pagamentos_por_trimestre.sql) | Qual a participação de cada forma de pagamento por trimestre? |
+| [`gold/01_tamanho_do_negocio.sql`](gold/01_tamanho_do_negocio.sql) | Qual o tamanho do negócio (pedidos, itens, clientes, receita e ticket médio)? |
+| [`gold/02_receita_mensal.sql`](gold/02_receita_mensal.sql) | Como a receita evolui mês a mês? |
+| [`gold/03_canal_mes_a_mes.sql`](gold/03_canal_mes_a_mes.sql) | Algum canal está crescendo ou caindo em relação ao mês anterior? |
+| [`gold/04_top_produtos.sql`](gold/04_top_produtos.sql) | Quais os 10 produtos com maior receita e margem? |
+| [`gold/05_top_clientes.sql`](gold/05_top_clientes.sql) | Quais os 10 clientes com maior receita? |
+| [`gold/06_sazonalidade.sql`](gold/06_sazonalidade.sql) | Quais meses e trimestres vendem mais? |
+| [`gold/07_fim_de_semana_vs_dia_util.sql`](gold/07_fim_de_semana_vs_dia_util.sql) | Fim de semana, feriado ou dia útil: qual vende mais por dia? |
 
 ## Validação de qualidade da Silver
 
@@ -32,17 +37,17 @@ Consultas para conferir, no Athena, o que a Silver entregou ([regras](../data-qu
 
 ## Views
 
-As views ficam em [`sql/athena/views/`](../../sql/athena/views) e são criadas (ou atualizadas) no database Gold por um script, depois que as tabelas existirem:
+As views ficam em [`sql/athena/views/`](../../sql/athena/views) e são criadas (ou atualizadas) no database `gold` por um script, depois que as tabelas existirem:
 
 ```powershell
-uv run python scripts/athena_views.py      # --workgroup e --database têm os valores do dev como padrão
+uv run python scripts/athena_views.py --dry-run   # lista as views
+uv run python scripts/athena_views.py             # workgroup primary, database gold
 ```
 
 | View | Conteúdo |
 |---|---|
-| `vw_vendas_mensais` | Pedidos, unidades, receita e ticket médio por mês e canal |
-| `vw_receita_por_categoria` | Receita, custo e margem bruta por mês e categoria |
-| `vw_resumo_clientes` | Pedidos, receita, primeiro e último pedido por cliente (base para RFM) |
+| `gold.fact_channel_performance` | Pedidos, itens, clientes únicos, receita bruta e líquida, desconto, frete, ticket médio e % de desconto por mês e canal |
+| `gold.fact_product_performance` | Pedidos, itens, receita bruta e líquida, desconto, frete, ticket médio por item e margem bruta por mês e produto |
 
 ## Custo e limites
 
@@ -51,4 +56,4 @@ uv run python scripts/athena_views.py      # --workgroup e --database têm os va
 
 ## Testes sem AWS
 
-`tests/test_athena.py` roda o pipeline contra o OLTP do Docker e executa todas as views e consultas no DuckDB sobre o Parquet da Gold. Isso pega erros de coluna, join e sintaxe sem custo; diferenças de dialeto entre DuckDB e Athena (Trino) ainda podem existir, então a primeira execução no Athena é a validação final.
+`tests/test_athena.py` gera a Gold com a Lambda Gold sobre a Silver dos fixtures de teste e executa as views e as 7 consultas no DuckDB, conferindo os resultados. Isso pega erros de coluna, join e sintaxe sem custo; diferenças de dialeto entre DuckDB e Athena (Trino) ainda podem existir, então a primeira execução no Athena é a validação final.
