@@ -5,11 +5,11 @@ SELECT
     p.id_pedido,
     p.status,
     p.sem_pagamento,
-    COUNT(pg.id_pedido) AS qtd_pagamentos
+    count(pg.id_pedido) AS qtd_pagamentos
 FROM silver.pedidos p
 LEFT JOIN silver.pagamentos pg
     ON p.id_pedido = pg.id_pedido
 WHERE p.status = 'PAGO'
 GROUP BY p.id_pedido, p.status, p.sem_pagamento
-HAVING COUNT(pg.id_pedido) = 0
+HAVING count(pg.id_pedido) = 0
 ORDER BY p.id_pedido;
