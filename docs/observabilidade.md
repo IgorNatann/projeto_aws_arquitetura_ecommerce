@@ -1,48 +1,67 @@
 # Observabilidade e custo
 
-> **Status:** desenho de referência. Alarmes, dashboard, budget e tópico SNS eram declarados no Terraform, removido na [ADR 0009](adr/0009-sam-no-lugar-do-terraform.md) (a tag `pre-sam` guarda as definições). Ainda não existem no `template.yaml`; entram à medida que as Lambdas e o Step Functions forem adicionados à stack.
->
-> **Já implantado (08/12/2026):**
-> - o log group `/aws/lambda/lambda_silver`, declarado no template com 14 dias de retenção;
-> - as métricas EMF da Silver (`FilesRead`, `RowsBronze`, `RowsRemoved`, `FieldsNullified` e `RowsSilver`, no namespace `EcomDataPlatform`), publicadas desde a primeira execução (08/12).
->
-> O log group da extração ainda tem retenção infinita ([#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13)).
+> **Status:** parte implantada e parte em desenho.
+> - **Implantado (08 e 09/12/2026):**
+>   - os log groups `/aws/lambda/lambda_silver` e `/aws/lambda/lambda_gold`, declarados no template com 14 dias de retenção;
+>   - as métricas EMF da Silver e da Gold, publicadas a cada execução.
+> - **Desenho:** alarmes, tópico SNS, dashboard e budget entram no `template.yaml` junto com o Step Functions ([#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13)).
+>   - No desenho com Terraform, removido na [ADR 0009](adr/0009-sam-no-lugar-do-terraform.md), esses recursos já eram declarados. A tag `pre-sam` guarda as definições, com o prefixo `ecom-dp-dev-` nos nomes.
+>   - A prioridade e o custo estão em [melhorias futuras](melhorias-futuras.md#1-alerta-de-orçamento-e-alarmes).
 
 ## Logs
 
-| Origem | Log group | Retenção |
-|---|---|---|
-| Lambdas | `/aws/lambda/ecom-dp-dev-<função>` | 14 dias (`log_retention_days`) |
-| Step Functions | `/aws/vendedlogs/states/ecom-dp-dev-pipeline` (nível `ERROR`, sem dados da execução) | 14 dias |
+| Origem | Log group | Retenção | Situação |
+|---|---|---|---|
+| Lambda de extração | `/aws/lambda/lambda_extract_bronze` | Infinita (criado pela própria Lambda) | Implantado; declarar no template com 14 dias está pendente |
+| Lambda Silver | `/aws/lambda/lambda_silver` | 14 dias (`AWS::Logs::LogGroup` no template) | Implantado |
+| Lambda Gold | `/aws/lambda/lambda_gold` | 14 dias (`AWS::Logs::LogGroup` no template) | Implantado |
+| Step Functions | `/aws/vendedlogs/states/<máquina de estados>`, nível `ERROR`, sem dados da execução | 14 dias | Desenho |
 
-Os log groups serão criados pelo template (`AWS::Logs::LogGroup`), então as Lambdas não precisam de `logs:CreateLogGroup` e nada fica com retenção infinita.
+Os log groups novos nascem no template. Assim as Lambdas não precisam de `logs:CreateLogGroup`, e nada fica com retenção infinita.
 
 ## Métricas próprias
 
-A Bronze, a Silver e a Gold publicam métricas no namespace `EcomDataPlatform` por Embedded Metric Format: uma linha JSON no log vira métrica, sem chamada de API. A Bronze publica `ContractViolations` (arquivos do `raw/` fora do contrato, [ADR 0008](adr/0008-zona-de-pouso-raw.md)) e `RowsPromoted` por tabela. A Silver e a Gold publicam as métricas de [Data Quality](data-quality.md).
+As métricas usam o Embedded Metric Format (`pipeline.metrics`), no namespace `EcomDataPlatform`: uma linha JSON no log vira métrica, sem chamada de API.
 
-## Alarmes
+| Lambda | Métricas | Dimensões | Situação |
+|---|---|---|---|
+| Silver | `FilesRead`, `RowsBronze`, `RowsRemoved`, `FieldsNullified`, `RowsSilver` | `Layer`, `Entity` (tabela Silver) | Implantado |
+| Gold | `RowsGold` (linhas gravadas) | `Layer`, `Entity` (tabela Gold) | Implantado |
+| Extração | Nenhuma. O log registra as linhas gravadas por tabela | — | — |
 
-Todos notificam o tópico SNS `ecom-dp-dev-alerts`.
+O significado de cada métrica da Silver está em [Data Quality](data-quality.md).
+
+## Alarmes (desenho)
+
+Todos notificam um tópico SNS de alertas.
 
 | Alarme | Condição |
 |---|---|
-| `<função>-errors` (4: extractor, bronze, silver, gold) | `Errors >= 1` em 5 minutos em qualquer Lambda (avisa também quando volta ao normal). Uma violação de contrato na Bronze cai aqui, porque a função falha de propósito. |
-| `ecom-dp-dev-pipeline-executionsfailed`, `-executionstimedout`, `-executionsaborted` | Qualquer execução do Step Functions nesses estados |
-| `ecom-dp-dev-data-quality-failed` | Métrica `DQFailed` da Silver = 1 (quarentena acima do limite) |
+| `<função>-errors`, um por Lambda (extração, Silver e Gold) | `Errors >= 1` em 5 minutos. Avisa também quando volta ao normal |
+| Execução do Step Functions com falha, timeout ou abortada | Qualquer execução nesses estados |
+| Qualidade da Silver | `RowsRemoved` ou `FieldsNullified` acima de um limite por tabela, a definir com o histórico das execuções |
 
-Além dos alarmes, o próprio Step Functions publica no SNS a causa da falha ou o caminho do relatório de Data Quality.
+A Silver não falha por causa de dados ruins. Ela anula o campo, cria a flag ou remove a linha e registra no log de qualidade ([ADR 0011](adr/0011-silver-dirigida-por-configuracao.md)). Por isso, o alarme de qualidade olha as métricas, e não os erros da função.
 
 ## Notificação por e-mail
 
-Passe o e-mail como parâmetro do template (`AlertEmail`, via `sam deploy --parameter-overrides`; nunca versionado). Depois do deploy, a AWS envia um e-mail de confirmação; a assinatura só vale após o clique no link.
+O e-mail entra como parâmetro do template (`AlertEmail`, via `sam deploy --parameter-overrides`) e nunca é versionado. Depois do deploy, a AWS envia um e-mail de confirmação, e a assinatura só vale depois do clique no link.
 
-O tópico não usa criptografia SSE: a chave gerenciada `aws/sns` impede que o CloudWatch e o Budgets publiquem nele, e uma chave própria (CMK) custaria USD 1/mês. As mensagens não contêm dados do negócio.
+O tópico não usa criptografia SSE:
+- a chave gerenciada `aws/sns` impede que o CloudWatch e o Budgets publiquem nele;
+- uma chave própria (CMK) custaria US$ 1 por mês;
+- as mensagens não contêm dados do negócio.
 
-## Dashboard
+## Dashboard (desenho)
 
-`ecom-dp-dev` no CloudWatch (link no output `dashboard_url`): execuções do pipeline, erros e duração das Lambdas, quarentena por entidade e linhas gravadas na Gold.
+Um dashboard no CloudWatch com:
+- as execuções do pipeline;
+- os erros e a duração das Lambdas;
+- as linhas removidas e os campos anulados por tabela da Silver;
+- as linhas gravadas na Gold.
 
-## Budget
+## Budget (desenho)
 
-`ecom-dp-dev-mensal`: orçamento mensal da conta inteira (`monthly_budget_usd`, padrão USD 10), com alerta em 80% do gasto real e 100% do previsto, para o SNS e o e-mail. O filtro é a conta, e não a tag `Project`, porque filtrar por tag exige ativar *cost allocation tags* no Billing.
+Um orçamento mensal da conta inteira, com alerta por e-mail em 50%, 80% e 100% de um teto, por exemplo US$ 45 ([melhorias futuras](melhorias-futuras.md#1-alerta-de-orçamento-e-alarmes)).
+- O filtro é a conta, e não a tag `Project`, porque filtrar por tag exige ativar *cost allocation tags* no Billing.
+- O desenho com Terraform usava US$ 10, com alerta em 80% do gasto real e em 100% do previsto. Ficou baixo para os ~US$ 43 por mês da infraestrutura ligada ([custos](custos.md)).

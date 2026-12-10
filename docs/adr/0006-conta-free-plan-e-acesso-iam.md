@@ -17,7 +17,7 @@ O acesso à conta era feito pelo usuário root.
 
 **Regra:** nenhum recurso, script ou instrução do projeto usa um serviço fora do Free plan ou uma ação que converta a conta. Antes de adotar um serviço novo, conferir a lista de serviços do Free plan. A regra também está no [`CLAUDE.md`](../../CLAUDE.md), para os agentes de código.
 
-**Guardrail técnico:** a policy gerenciada `ecom-dp-free-plan-guardrail` ([`infra/iam/free-plan-guardrail.json`](../../infra/iam/free-plan-guardrail.json)) nega explicitamente:
+**Guardrail técnico:** a policy gerenciada `ecom-dp-free-plan-guardrail` ([`iam/free-plan-guardrail.json`](../../iam/free-plan-guardrail.json); estava em `infra/iam/` até a [ADR 0009](0009-sam-no-lugar-do-terraform.md)) nega explicitamente:
 
 - as ações que convertem a conta: `freetier:UpgradeAccountPlan`, `organizations:CreateOrganization`, `organizations:AcceptHandshake`, `controltower:*`, `artifact:AcceptAgreement` e `artifact:AcceptNdaForAgreement`;
 - compromissos de longo prazo: Savings Plans, instâncias reservadas (EC2, RDS, ElastiCache, DynamoDB, OpenSearch, Redshift), Capacity Blocks e assinaturas do Marketplace;
@@ -27,7 +27,7 @@ Uma negação explícita vence o `AdministratorAccess`, então o guardrail vale 
 
 **Identidade do dia a dia:** usuário IAM `engenheiro-dados-igor` no grupo `data_aws_retail_rds`. O grupo tem `AdministratorAccess` (o bootstrap cria roles IAM e o provedor OIDC) e o guardrail. O usuário não tem access key: a CLI, o Terraform e os SDKs usam `aws login`, que troca o login do console (com MFA) por credenciais temporárias renovadas por até 12 h. O root fica reservado para tarefas que só ele faz.
 
-**Gestão:** o grupo, o usuário e a policy foram criados pela AWS CLI, com os comandos em [`infra/README.md`](../../infra/README.md#acesso-a-conta). Eles ficam fora do Terraform porque protegem a própria conta de onde o Terraform roda: um `terraform destroy` não pode removê-los.
+**Gestão:** o grupo, o usuário e a policy foram criados pela AWS CLI, com os comandos hoje em [`docs/acesso-a-conta.md`](../acesso-a-conta.md) (antes no `infra/README.md`, removido na [ADR 0009](0009-sam-no-lugar-do-terraform.md)). Eles ficam fora do Terraform porque protegem a própria conta de onde o Terraform roda: um `terraform destroy` não pode removê-los.
 
 ## Alternativas consideradas
 

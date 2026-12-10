@@ -63,6 +63,15 @@
 <circle cx="504" cy="674" r="5" fill="#2E9E4F"/><text x="494" y="678" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
 <line x1="415" y1="492" x2="415" y2="588" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<g opacity="0.82">
+<rect x="60" y="590" width="230" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="72" y="602" width="44" height="44" rx="6" fill="#E7157B"/>
+<text x="94" y="632" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">SF</text>
+<text x="124" y="620" font-size="14" font-weight="700" fill="#1B2433">Step Functions</text>
+<text x="124" y="638" font-size="11.5" fill="#5F6B7A">extração → Silver → Gold</text>
+<text x="124" y="654" font-size="11.5" fill="#5F6B7A">agendado, com retries</text>
+<text x="280" y="680" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+</g>
 <rect x="740" y="112" width="390" height="438" rx="8" fill="none" stroke="#7AA116" stroke-width="1.8"/>
 <text x="754" y="134" font-size="13" font-weight="700" fill="#7AA116">S3 · amnz-s3-datalake-ecommerce</text>
 <g opacity="1">
@@ -74,56 +83,59 @@
 <text x="824" y="214" font-size="11.5" fill="#5F6B7A">gravado via endpoint S3 (PutObject)</text>
 <circle cx="1094" cy="244" r="5" fill="#2E9E4F"/><text x="1084" y="248" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
-<g opacity="0.82">
-<rect x="760" y="290" width="350" height="110" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<g opacity="1">
+<rect x="760" y="290" width="350" height="110" rx="10" fill="#FFFFFF" stroke="#7AA116" stroke-width="2.5"/>
 <rect x="772" y="302" width="44" height="44" rx="6" fill="#7AA116"/>
 <text x="794" y="332" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">S3</text>
 <text x="824" y="320" font-size="14" font-weight="700" fill="#1B2433">silver/</text>
-<text x="824" y="338" font-size="11.5" fill="#5F6B7A">limpeza, tipagem e Data Quality</text>
-<text x="824" y="354" font-size="11.5" fill="#5F6B7A">+ quarentena</text>
-<text x="1100" y="390" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+<text x="824" y="338" font-size="11.5" fill="#5F6B7A">Parquet por year/month (5 tabelas)</text>
+<text x="824" y="354" font-size="11.5" fill="#5F6B7A">+ data_quality_log e watermarks</text>
+<circle cx="1094" cy="384" r="5" fill="#2E9E4F"/><text x="1084" y="388" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
-<g opacity="0.82">
-<rect x="760" y="430" width="350" height="110" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<g opacity="1">
+<rect x="760" y="430" width="350" height="110" rx="10" fill="#FFFFFF" stroke="#7AA116" stroke-width="2.5"/>
 <rect x="772" y="442" width="44" height="44" rx="6" fill="#7AA116"/>
 <text x="794" y="472" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">S3</text>
 <text x="824" y="460" font-size="14" font-weight="700" fill="#1B2433">gold/</text>
-<text x="824" y="478" font-size="11.5" fill="#5F6B7A">star schema: fatos e dimensões</text>
-<text x="1100" y="530" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+<text x="824" y="478" font-size="11.5" fill="#5F6B7A">star schema: 5 dimensões e 2 fatos</text>
+<text x="824" y="494" font-size="11.5" fill="#5F6B7A">Parquet, uma pasta por tabela</text>
+<circle cx="1094" cy="524" r="5" fill="#2E9E4F"/><text x="1084" y="528" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
 <line x1="702" y1="205" x2="758" y2="205" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
-<rect x="1160" y="112" width="300" height="438" rx="8" fill="none" stroke="#98A2B3" stroke-width="1.8" stroke-dasharray="8 6"/>
-<text x="1174" y="134" font-size="13" font-weight="700" fill="#98A2B3">AWS Step Functions (planejado)</text>
-<g opacity="0.82">
-<rect x="1180" y="190" width="260" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="1160" y="112" width="300" height="438" rx="8" fill="none" stroke="#ED7100" stroke-width="1.8"/>
+<text x="1174" y="134" font-size="13" font-weight="700" fill="#ED7100">Transformação · fora da VPC</text>
+<g opacity="1">
+<rect x="1180" y="190" width="260" height="100" rx="10" fill="#FFFFFF" stroke="#ED7100" stroke-width="2.5"/>
 <rect x="1192" y="202" width="44" height="44" rx="6" fill="#ED7100"/>
 <text x="1214" y="232" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">λ</text>
 <text x="1244" y="220" font-size="14" font-weight="700" fill="#1B2433">Lambda Silver</text>
-<text x="1244" y="238" font-size="11.5" fill="#5F6B7A">Data Quality</text>
-<text x="1430" y="280" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+<text x="1244" y="238" font-size="11.5" fill="#5F6B7A">lambda_silver · SAM</text>
+<text x="1244" y="254" font-size="11.5" fill="#5F6B7A">regras em config · pandas</text>
+<circle cx="1424" cy="274" r="5" fill="#2E9E4F"/><text x="1414" y="278" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
-<g opacity="0.82">
-<rect x="1180" y="360" width="260" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<g opacity="1">
+<rect x="1180" y="360" width="260" height="100" rx="10" fill="#FFFFFF" stroke="#ED7100" stroke-width="2.5"/>
 <rect x="1192" y="372" width="44" height="44" rx="6" fill="#ED7100"/>
 <text x="1214" y="402" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">λ</text>
 <text x="1244" y="390" font-size="14" font-weight="700" fill="#1B2433">Lambda Gold</text>
-<text x="1244" y="408" font-size="11.5" fill="#5F6B7A">modelo OLAP</text>
-<text x="1430" y="450" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+<text x="1244" y="408" font-size="11.5" fill="#5F6B7A">lambda_gold · SAM</text>
+<text x="1244" y="424" font-size="11.5" fill="#5F6B7A">uma tabela por evento</text>
+<circle cx="1424" cy="444" r="5" fill="#2E9E4F"/><text x="1414" y="448" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
-<line x1="1112" y1="215" x2="1178" y2="235" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
-<line x1="1178" y1="270" x2="1112" y2="320" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
-<line x1="1112" y1="365" x2="1178" y2="400" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
-<line x1="1178" y1="440" x2="1112" y2="480" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
+<line x1="1112" y1="215" x2="1178" y2="235" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="1178" y1="270" x2="1112" y2="320" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="1112" y1="365" x2="1178" y2="400" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="1178" y1="440" x2="1112" y2="480" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
 <g opacity="1">
 <rect x="760" y="620" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#8C4FFF" stroke-width="2.5"/>
 <rect x="772" y="632" width="44" height="44" rx="6" fill="#8C4FFF"/>
 <text x="794" y="662" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">AT</text>
 <text x="824" y="650" font-size="14" font-weight="700" fill="#1B2433">Amazon Athena</text>
-<text x="824" y="668" font-size="11.5" fill="#5F6B7A">consulta bronze.* hoje</text>
-<text x="824" y="684" font-size="11.5" fill="#5F6B7A">gold e views: planejado</text>
+<text x="824" y="668" font-size="11.5" fill="#5F6B7A">bronze, silver e gold</text>
+<text x="824" y="684" font-size="11.5" fill="#5F6B7A">2 views + perguntas</text>
 <circle cx="944" cy="704" r="5" fill="#2E9E4F"/><text x="934" y="708" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
-<line x1="860" y1="552" x2="860" y2="618" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/>
+<line x1="860" y1="552" x2="860" y2="618" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
 <rect x="1230" y="620" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
 <rect x="1250" y="640" width="52" height="38" rx="3" fill="none" stroke="#5F6B7A" stroke-width="2.5"/><rect x="1268" y="680" width="16" height="6" fill="#5F6B7A"/>
 <text x="1316" y="664" font-size="14" font-weight="700" fill="#1B2433">Analista / BI</text><text x="1316" y="682" font-size="11.5" fill="#5F6B7A">relatórios</text>
@@ -136,7 +148,7 @@
 <rect x="68" y="802" width="44" height="44" rx="6" fill="#DD344C"/>
 <text x="90" y="832" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">IAM</text>
 <text x="120" y="820" font-size="14" font-weight="700" fill="#1B2433">IAM</text>
-<text x="120" y="838" font-size="11.5" fill="#5F6B7A">usuário IAM do projeto</text>
+<text x="120" y="838" font-size="11.5" fill="#5F6B7A">usuário IAM, root à parte</text>
 <text x="120" y="854" font-size="11.5" fill="#5F6B7A">guardrail Free plan</text>
 <circle cx="240" cy="874" r="5" fill="#2E9E4F"/><text x="230" y="878" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
@@ -145,8 +157,8 @@
 <rect x="278" y="802" width="44" height="44" rx="6" fill="#8C4FFF"/>
 <text x="300" y="832" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">GL</text>
 <text x="330" y="820" font-size="14" font-weight="700" fill="#1B2433">Glue Data Catalog</text>
-<text x="330" y="838" font-size="11.5" fill="#5F6B7A">database bronze</text>
-<text x="330" y="854" font-size="11.5" fill="#5F6B7A">5 tabelas via Athena</text>
+<text x="330" y="838" font-size="11.5" fill="#5F6B7A">bronze, silver e gold</text>
+<text x="330" y="854" font-size="11.5" fill="#5F6B7A">18 tabelas por DDL</text>
 <circle cx="450" cy="874" r="5" fill="#2E9E4F"/><text x="440" y="878" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
 <rect x="500" y="756" width="440" height="150" rx="8" fill="none" stroke="#E7157B" stroke-width="1.8"/>
@@ -156,8 +168,8 @@
 <rect x="528" y="802" width="44" height="44" rx="6" fill="#E7157B"/>
 <text x="550" y="832" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">CW</text>
 <text x="580" y="820" font-size="14" font-weight="700" fill="#1B2433">CloudWatch Logs</text>
-<text x="580" y="838" font-size="11.5" fill="#5F6B7A">/aws/lambda/</text>
-<text x="580" y="854" font-size="11.5" fill="#5F6B7A">lambda_extract_bronze</text>
+<text x="580" y="838" font-size="11.5" fill="#5F6B7A">logs das 3 Lambdas</text>
+<text x="580" y="854" font-size="11.5" fill="#5F6B7A">métricas EMF</text>
 <circle cx="700" cy="874" r="5" fill="#2E9E4F"/><text x="690" y="878" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
 <g opacity="0.82">
@@ -170,11 +182,11 @@
 </g>
 <rect x="960" y="756" width="500" height="150" rx="8" fill="none" stroke="#5F6B7A" stroke-width="1.8"/>
 <text x="974" y="778" font-size="13" font-weight="700" fill="#5F6B7A">Deploy e desenvolvimento</text>
-<rect x="976" y="790" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#ED7100" stroke-width="2.5"/><text x="990" y="810" font-size="13" font-weight="700" fill="#1B2433">AWS SAM · CloudFormation</text><text x="990" y="826" font-size="11" fill="#5F6B7A">stack ecom-dp-extract + bucket do SAM</text>
-<rect x="1216" y="790" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="1230" y="810" font-size="13" font-weight="700" fill="#1B2433">GitHub Actions</text><text x="1230" y="826" font-size="11" fill="#5F6B7A">CI: pre-commit, pytest, smoke test</text>
+<rect x="976" y="790" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#ED7100" stroke-width="2.5"/><text x="990" y="810" font-size="13" font-weight="700" fill="#1B2433">AWS SAM · CloudFormation</text><text x="990" y="826" font-size="11" fill="#5F6B7A">stack ecom-dp-extract + role de deploy</text>
+<rect x="1216" y="790" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="1230" y="810" font-size="13" font-weight="700" fill="#1B2433">GitHub Actions</text><text x="1230" y="826" font-size="11" fill="#5F6B7A">CI: testes, sam validate e build</text>
 <rect x="976" y="848" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="990" y="868" font-size="13" font-weight="700" fill="#1B2433">Docker + PostgreSQL 18</text><text x="990" y="884" font-size="11" fill="#5F6B7A">OLTP local para desenvolver e testar</text>
 <rect x="1216" y="848" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="1230" y="868" font-size="13" font-weight="700" fill="#1B2433">pre-commit · uv · pytest</text><text x="1230" y="884" font-size="11" fill="#5F6B7A">ruff, sqlfluff, gitleaks</text>
-<line x1="40" y1="945" x2="100" y2="945" stroke="#1B2433" stroke-width="2.5" marker-end="url(#ah)"/><text x="110" y="950" font-size="12.5" fill="#1B2433">implantado e validado em 07/12/2026</text>
-<line x1="400" y1="945" x2="460" y2="945" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/><text x="470" y="950" font-size="12.5" fill="#5F6B7A">planejado (código em src/pipeline/, sem infraestrutura ainda)</text>
+<line x1="40" y1="945" x2="100" y2="945" stroke="#1B2433" stroke-width="2.5" marker-end="url(#ah)"/><text x="110" y="950" font-size="12.5" fill="#1B2433">implantado e validado (07 a 09/12/2026)</text>
+<line x1="400" y1="945" x2="460" y2="945" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/><text x="470" y="950" font-size="12.5" fill="#5F6B7A">planejado (sem infraestrutura ainda)</text>
 <text x="1460" y="950" font-size="12" fill="#5F6B7A" text-anchor="end">O RDS e o bucket ficam fora da stack SAM (ADR 0009)</text>
 </svg>
