@@ -125,7 +125,7 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 
 ## 8. Pendências menores
 
-- [x] **Diagrama:** [`img/arquitetura-atual.svg`](../img/arquitetura-atual.svg) e o PNG mostram a Silver e a Gold implantadas (10/12/2026).
+- [x] **Diagrama:** [`img/arquitetura-atual.svg`](../img/arquitetura-atual.svg) e o PNG mostram a Silver e a Gold implantadas e a extração com autenticação IAM, sem Secrets Manager nem Interface Endpoint (10/12/2026).
 - [ ] **Retenção do log group da extração:** declarar `/aws/lambda/lambda_extract_bronze` no template com 14 dias, como o da Silver. Hoje a retenção é infinita.
 - [ ] **Nome da pasta da Silver:** `lambda_extract_silver` sugere extração, mas a Silver transforma. Algo como `lambda_transform_silver` seria mais preciso, com o handler no template ajustado junto.
 - [ ] **Nome da stack:** `ecom-dp-extract` já tem a Silver e a Gold. Renomear exige recriar a stack, então só vale numa reconstrução planejada.
