@@ -36,7 +36,7 @@ O RDS continua fora da stack SAM. Mudanças de configuração do RDS são feitas
 |---|---|---|
 | RDS | `aws rds stop-db-instance --db-instance-identifier database-erp-postgres-rds-pipeline` | Parado, não cobra instância nem IPv4 público; o disco (20 GB) continua cobrando. A AWS religa sozinho depois de 7 dias. A proteção contra exclusão não impede parar. |
 | Lambda | Nada a fazer | Só cobra quando executa. |
-| Interface Endpoint do Secrets Manager | **Não pausa**: só existe ou não existe | Cobra por hora em cada AZ. Reduzir o custo exige apagar e recriar, ou deixar numa AZ só (pendente, [#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46)). |
+| Interface Endpoint do Secrets Manager | **Não pausa**: só existe ou não existe | Cobra por hora em cada AZ. Reduzir o custo exige apagar e recriar, ou deixar numa AZ só ([#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46)). **Apagado em 10/12/2026** ([ADR 0014](0014-autenticacao-iam-do-rds-na-extracao.md)). |
 
 No dia seguinte: `aws rds start-db-instance --db-instance-identifier database-erp-postgres-rds-pipeline`, e só depois rodar a extração.
 

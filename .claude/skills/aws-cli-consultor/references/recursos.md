@@ -12,8 +12,8 @@ Região: `us-east-2`. `<conta>` é o account id (`aws sts get-caller-identity --
 | Catálogo do Athena | databases `bronze` (5 tabelas), `silver` (6, pelas DDLs de `sql/athena/silver/`) e `gold` (7 tabelas e 2 views, de `sql/athena/gold/` e `sql/athena/views/`); workgroup `primary`; resultados em `s3://amnz-s3-datalake-ecommerce/athena-results/` | `aws glue get-tables --database-name silver` |
 | Bucket do data lake | `amnz-s3-datalake-ecommerce` (criado no console, fora do stack; a Lambda grava em `bronze/`) | fixo |
 | RDS | `database-erp-postgres-rds-pipeline`, PostgreSQL 18 `db.t4g.micro`, público com allowlist de IP; schema `rds_erp_ecommerce` no banco `postgres` (criado no console, fora do stack) | fixo |
-| Segredo do RDS | `prod/dataretail_rds/postgres` (Secrets Manager; chaves `username`, `password`, `host`, `port`; o banco vem de `DB_NAME`) | fixo; nunca imprimir o valor |
-| Rede da Lambda | VPC padrão, 3 subnets, SG `default` (autorreferenciado, também no RDS e no Interface Endpoint do Secrets Manager) | `template.yaml` |
+| Segredo do RDS | `prod/dataretail_rds/postgres` (Secrets Manager; chaves `username`, `password`, `host`, `port`). Só para administração: desde 10/12/2026 a extração entra como `etl_reader` com token IAM ([ADR 0014](../../../../docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)) | fixo; nunca imprimir o valor |
+| Rede da Lambda | VPC padrão, 3 subnets, SG `default` (autorreferenciado, também no RDS). Sem Interface Endpoint desde 10/12/2026 (ADR 0014); o S3 vai pelo Gateway Endpoint | `template.yaml` |
 | Acesso à conta | Usuário `engenheiro-dados-igor` (dia a dia, `aws login`), grupo `data_aws_retail_rds`, policy `ecom-dp-free-plan-guardrail`. O root da conta e o usuário mestre `root` do RDS são só para administração | CLI, ADR 0006 ([`docs/acesso-a-conta.md`](../../../../docs/acesso-a-conta.md#identidades-em-uso)) |
 | Deploy | Role de serviço `ecom-dp-cfn-deploy` (fora do stack), via `scripts/sam_deploy.py` | ADR 0013 |
 

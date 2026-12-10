@@ -10,6 +10,7 @@ A stack `ecom-dp-extract` tem três Lambdas: a extração (`lambda_extract_bronz
    ```
    Causas típicas:
    - Timeout ou falha de conexão com o RDS: o RDS está parado (`aws rds start-db-instance`), ainda não foi carregado (`scripts/apply_oltp.py`), o SG da função não alcança o RDS ou o Secrets Manager (a Lambda precisa do SG `default` e das subnets da VPC do RDS), ou o segredo `prod/dataretail_rds/postgres` mudou. Não imprima o valor do segredo.
+   - Com a autenticação IAM ([ADR 0014](../../../../docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)): `PAM authentication failed for user "etl_reader"` indica autenticação IAM desligada no RDS, usuário sem `rds_iam` ou `DbiResourceId` errado no template (`aws rds describe-db-instances --query "DBInstances[0].[IAMDatabaseAuthenticationEnabled,DbiResourceId]"`); erro de certificado indica `global-bundle.pem` ausente no pacote.
    - `AccessDenied` no S3: a role da função só grava em `bronze/*` (`s3:PutObject`); outro prefixo é negado. Corrija no `template.yaml` e rode `sam deploy`, não na CLI.
    - `Task timed out`: veja `Timeout` e `MemorySize` no comando acima. O ajuste também é feito no `template.yaml`.
 
