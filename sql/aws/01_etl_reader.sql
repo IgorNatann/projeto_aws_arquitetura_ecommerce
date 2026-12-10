@@ -1,6 +1,6 @@
--- AWS (RDS) - usuario de leitura da extracao, autenticado por IAM (sem senha).
--- Nao usado hoje: a autenticacao IAM esta desligada no RDS e a Lambda entra com o
--- usuario do segredo (docs/acesso-a-conta.md). Volta com a melhoria 2 (IAM auth).
+-- AWS (RDS) - usuario de leitura da Lambda de extracao, autenticado por IAM (sem senha).
+-- A Lambda gera um token do RDS e entra com ele (ADR 0014). Exige a autenticacao IAM
+-- ligada na instancia (aws rds modify-db-instance --enable-iam-database-authentication).
 -- Idempotente: aplicado por scripts/apply_oltp.py --aws (rodar de novo nao muda nada).
 -- Nao roda no Docker: o papel rds_iam so existe no RDS.
 DO $$

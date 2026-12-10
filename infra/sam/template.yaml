@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Pipeline de dados - Extract (RDS -> S3 Bronze) e Silver (Bronze CSV -> Silver Parquet). O RDS e o bucket já existem e ficam fora da stack (ADR 0009, ADR 0011).
+Description: Pipeline de dados - extração (RDS -> S3 Bronze, auth IAM no RDS), Silver (Bronze CSV -> Parquet) e Gold (star schema). O RDS e o bucket já existem e ficam fora da stack (ADR 0009, 0011, 0012 e 0014).
 
 Globals:
   Function:
@@ -9,10 +9,22 @@ Globals:
     Runtime: python3.12
 
 Parameters:
-  SecretName:
+  DbHost:
     Type: String
-    Default: "prod/dataretail_rds/postgres"
-    Description: Segredo do RDS no Secrets Manager (username, password, host, port)
+    Default: "database-erp-postgres-rds-pipeline.c5880a8qqzou.us-east-2.rds.amazonaws.com"
+    Description: Endpoint do RDS (dentro da VPC, resolve para o IP privado)
+  DbPort:
+    Type: Number
+    Default: 5432
+    Description: Porta do PostgreSQL
+  DbUser:
+    Type: String
+    Default: "etl_reader"
+    Description: Usuario so de leitura com o papel rds_iam (sql/aws/01_etl_reader.sql)
+  DbiResourceId:
+    Type: String
+    Default: "db-V67FK3BG3PC3NZYIXG5Q5B4TAQ"
+    Description: DbiResourceId do RDS, usado no ARN rds-db:connect (aws rds describe-db-instances)
   DbName:
     Type: String
     Default: "postgres"
@@ -32,7 +44,7 @@ Parameters:
   LambdaSecurityGroupId:
     Type: AWS::EC2::SecurityGroup::Id
     Default: "sg-09e6424d1f88ef146"
-    Description: SG default da VPC (autorreferenciado; o RDS e o endpoint do Secrets Manager também o usam)
+    Description: SG default da VPC (autorreferenciado; o RDS também o usa)
 
 Resources:
 
@@ -47,7 +59,9 @@ Resources:
       Handler: lambda_function.handler
       Environment:
         Variables:
-          SECRET_NAME: !Ref SecretName
+          DB_HOST: !Ref DbHost
+          DB_PORT: !Ref DbPort
+          DB_USER: !Ref DbUser
           DB_NAME: !Ref DbName
           S3_BUCKET: !Ref S3Bucket
       VpcConfig:
@@ -61,8 +75,13 @@ Resources:
               Effect: Allow
               Action: s3:PutObject
               Resource: !Sub "arn:${AWS::Partition}:s3:::${S3Bucket}/bronze/*"
-        - AWSSecretsManagerGetSecretValuePolicy:
-            SecretArn: !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${SecretName}-*"
+        # Auth IAM no RDS (ADR 0014): so o usuario do banco DbUser, desta instancia.
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: ConectarNoRdsComIam
+              Effect: Allow
+              Action: rds-db:connect
+              Resource: !Sub "arn:${AWS::Partition}:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:${DbiResourceId}/${DbUser}"
 
   # Silver (ADR 0011): codigo em src/pipeline/lambda_extract_silver (pacote compartilhado com os testes),
   # pandas e pyarrow pela layer gerenciada AWS SDK for pandas. Fora da VPC: nao acessa

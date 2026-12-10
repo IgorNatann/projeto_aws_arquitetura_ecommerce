@@ -22,6 +22,8 @@ build/
 !.env.local.example
 *.pem
 *.key
+# Excecao: CAs publicas do RDS, empacotadas com a Lambda de extracao (ADR 0014)
+!src/pipeline/lambda_extract_bronze/global-bundle.pem
 
 # Artefatos de build das Lambdas
 *.zip

@@ -14,6 +14,16 @@ def test_parameters_keep_the_current_value_unless_overridden():
     ]
 
 
+def test_parameters_new_ones_use_the_default_and_removed_ones_are_not_sent():
+    # Template novo tem DbHost (novo) e nao tem mais SecretName (estava na stack).
+    assert sam_deploy.parameters(["DbName", "DbHost"], {}, ["SecretName", "DbName"]) == [
+        {"ParameterKey": "DbName", "UsePreviousValue": True},
+    ]
+    assert sam_deploy.parameters(["DbHost"], {"DbHost": "h"}, ["SecretName"]) == [
+        {"ParameterKey": "DbHost", "ParameterValue": "h"},
+    ]
+
+
 def test_parse_overrides():
     assert sam_deploy.parse_overrides(["A=1", "B=x=y"]) == {"A": "1", "B": "x=y"}
     with pytest.raises(SystemExit, match="Chave=Valor"):
