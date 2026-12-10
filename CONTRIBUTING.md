@@ -56,7 +56,7 @@ git tag -a v0.2.0 -m "feat: <título do PR> (#n)"
 git push origin v0.2.0
 ```
 
-A versão fica em `0.x` enquanto houver fase sem deploy (☁️). A `v1.0.0` marca a plataforma inteira aplicada na AWS (todas as fases ✅).
+A versão fica em `0.x` enquanto houver fase sem deploy (☁️, 🔄 ou ⬜). A `v1.0.0` marca a plataforma inteira aplicada na AWS (todas as fases ✅).
 
 ## Commits
 
@@ -77,8 +77,8 @@ Tipos aceitos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `buil
 - **Nunca** versionar credenciais, `.env` ou `samconfig.toml` (o `gitleaks` e o `.gitignore` ajudam, mas não substituem atenção).
 - A conta AWS fica sempre no **Free plan**: nada de AWS Organizations, IAM Identity Center, Control Tower ou serviços fora do Free plan ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md)).
 - A infraestrutura das Lambdas é declarada em `infra/sam/template.yaml` (SAM/CloudFormation) e implantada com `sam deploy` ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)). O RDS e o bucket nasceram no console e **não** pertencem à stack: o template só os referencia. Fora do template: o acesso à conta (usuário, grupo e guardrail, pela CLI), a role de serviço do deploy (`ecom-dp-cfn-deploy`, em [`iam/`](iam/)) e as regras de IP de admin no RDS (`scripts/rds_acesso_ip.py`).
-- Mudança no schema do banco de origem exige atualizar `src/pipeline/contracts/bronze.json` no mesmo PR. Sem isso, a Lambda Bronze barra a promoção do `raw/` ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)).
-- No banco, o dia a dia é com o usuário `engenheiro-dados-igor` (mesmo nome do usuário IAM); o `root` fica para administração.
+- Mudança no schema do banco de origem ou nas regras da Silver exige atualizar, no mesmo PR, o `silver_config.py`, o contrato `src/pipeline/contracts/silver.json` e as DDLs de `sql/athena/silver/`. Na Gold, o contrato `gold.json` muda junto com as DDLs de `sql/athena/gold/`. Os testes `test_silver_config.py`, `test_athena_silver_ddl.py` e `test_athena_gold_ddl.py` falham se eles divergirem ([ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md), [ADR 0012](docs/adr/0012-gold-star-schema-em-lambda.md)).
+- **Root só para administração**, na conta AWS e no banco: o dia a dia é com o usuário IAM `engenheiro-dados-igor` e, no RDS, com o usuário de mesmo nome. O root da conta não tem access key, e o usuário mestre `root` do RDS não é usado por aplicação. O estado atual e o que falta estão em [`docs/acesso-a-conta.md`](docs/acesso-a-conta.md#identidades-em-uso).
 - IAM com menor privilégio; evitar `*` em ações e recursos.
 - Decisões de arquitetura relevantes viram um ADR em `docs/adr/`.
 - Código Python com ruff (lint + format) e testes em `tests/`.

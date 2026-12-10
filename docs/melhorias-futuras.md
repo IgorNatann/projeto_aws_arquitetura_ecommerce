@@ -57,11 +57,14 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 
 ## 3. Acesso do dia a dia sem o root
 
-- **Hoje:** o usuário IAM `engenheiro-dados-igor`, o grupo e o guardrail existem ([ADR 0006](adr/0006-conta-free-plan-e-acesso-iam.md)), mas algumas sessões ainda usam o root.
+- **Hoje** (levantamento completo em [`acesso-a-conta.md`](acesso-a-conta.md#identidades-em-uso)):
+  - o usuário IAM `engenheiro-dados-igor`, o grupo e o guardrail existem ([ADR 0006](adr/0006-conta-free-plan-e-acesso-iam.md)), e os deploys usam o usuário IAM desde 09/12 ([ADR 0013](adr/0013-deploy-com-role-de-servico-e-traducao-local.md));
+  - o root da conta ainda tem uma access key ativa, usada pela CLI e pelo MCP da AWS em uma das máquinas;
+  - no banco, o usuário mestre `root` ainda é usado pela Lambda de extração (pelo segredo) e pelo DBeaver.
 - **Proposta:**
-  - usar o usuário IAM com `aws login` em todas as operações;
+  - usar o usuário IAM com `aws login` em todas as operações e apagar a access key do root;
   - reservar o root para as poucas tarefas que exigem a conta raiz;
-  - criar o usuário do banco `engenheiro-dados-igor`.
+  - criar o usuário do banco `engenheiro-dados-igor` e um usuário só de leitura para a extração, e passar o segredo para ele.
 - **Ganho:** segurança e uma prática que pode ser demonstrada no portfólio. Combina com o item 2, que já cria usuários de banco.
 
 ## 4. Gold em SQL no Athena
@@ -120,8 +123,8 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 
 ## 8. Pendências menores
 
-- [ ] **Diagrama:** [`img/arquitetura-atual.svg`](../img/arquitetura-atual.svg) ainda mostra a Silver e o database `silver` tracejados.
+- [x] **Diagrama:** [`img/arquitetura-atual.svg`](../img/arquitetura-atual.svg) e o PNG mostram a Silver e a Gold implantadas (10/12/2026).
 - [ ] **Retenção do log group da extração:** declarar `/aws/lambda/lambda_extract_bronze` no template com 14 dias, como o da Silver. Hoje a retenção é infinita.
 - [ ] **Nome da pasta da Silver:** `lambda_extract_silver` sugere extração, mas a Silver transforma. Algo como `lambda_transform_silver` seria mais preciso, com o handler no template ajustado junto.
-- [ ] **Nome da stack:** `ecom-dp-extract` já tem a Silver. Renomear exige recriar a stack, então só vale numa reconstrução planejada.
+- [ ] **Nome da stack:** `ecom-dp-extract` já tem a Silver e a Gold. Renomear exige recriar a stack, então só vale numa reconstrução planejada.
 - [x] **Gold antiga:** `gold.py` e os testes suspensos removidos com a Gold nova (ADR 0012).
