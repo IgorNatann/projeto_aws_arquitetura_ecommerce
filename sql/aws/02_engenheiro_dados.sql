@@ -63,7 +63,7 @@ BEGIN
 END
 $$;
 
--- O Extractor (etl_reader, de 01_etl_reader.sql) continua lendo as tabelas criadas
+-- O etl_reader (01_etl_reader.sql), se for usado, continua lendo as tabelas criadas
 -- depois, por qualquer membro do grupo dono.
 ALTER DEFAULT PRIVILEGES FOR ROLE rds_erp_ecommerce_owner IN SCHEMA rds_erp_ecommerce
 GRANT SELECT ON TABLES TO etl_reader;
