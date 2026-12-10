@@ -22,7 +22,7 @@ RDS ──► Extractor ──► raw/ ──► Lambda Bronze (contrato) ──
 
 **Extractor:** só escreve em `raw/rds_erp_ecommerce/` e `raw/_control/` (watermarks). Não lê nem escreve nenhuma outra camada.
 
-**Lambda Bronze** (`pipeline.bronze`): lê os arquivos do manifesto do Extractor por chave, sem listar, e confere cada um contra o contrato [`contracts/bronze.json`](../../src/pipeline/contracts/bronze.json):
+**Lambda Bronze** (`pipeline.bronze`): lê os arquivos do manifesto do Extractor por chave, sem listar, e confere cada um contra o contrato [`contracts/bronze.json`](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/blob/v0.3.2/src/pipeline/contracts/bronze.json) (removido na v0.4.0; tag `v0.3.2`):
 - schema exato (nomes e tipos, sem colunas a mais ou a menos);
 - quantidade de linhas igual à do manifesto;
 - chave primária sem nulos e sem duplicatas.

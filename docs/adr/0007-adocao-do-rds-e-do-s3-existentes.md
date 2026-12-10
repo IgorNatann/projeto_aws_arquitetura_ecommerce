@@ -20,7 +20,7 @@ O banco é acessado da máquina de desenvolvimento pelo DBeaver. Recriar a arqui
 
 ## Decisão
 
-**O Terraform adota os recursos existentes com blocos `import`** ([`infra/envs/dev/imports.tf`](../../infra/envs/dev/imports.tf)), sem recriar nada. Os atributos que forçam recriação (identificador, usuário mestre, subnet group, banco inicial, descrição do SG) espelham o que existe. O `plan` foi conferido contra a conta: 3 imports, 0 destruições.
+**O Terraform adota os recursos existentes com blocos `import`** ([`infra/envs/dev/imports.tf`](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/blob/pre-sam/infra/envs/dev/imports.tf), na tag `pre-sam`), sem recriar nada. Os atributos que forçam recriação (identificador, usuário mestre, subnet group, banco inicial, descrição do SG) espelham o que existe. O `plan` foi conferido contra a conta: 3 imports, 0 destruições.
 
 **RDS público com allowlist de IP.**
 - O endpoint continua público, mas o security group só libera a 5432 para IPs `/32` das máquinas de desenvolvimento e para o SG das Lambdas.
@@ -61,7 +61,7 @@ O bucket não tem versionamento: o Bronze é reconstruível a partir do RDS, e a
 
 ## Consequências
 
-- **Dois caminhos documentados:** o mesmo recurso pode nascer no console ou no Terraform. A [comparação console × Terraform](../../infra/README.md#console-ou-terraform-os-dois-caminhos) liga cada escolha do console ao atributo do código.
+- **Dois caminhos documentados:** o mesmo recurso pode nascer no console ou no Terraform. A [comparação console × Terraform](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/blob/pre-sam/infra/README.md#console-ou-terraform-os-dois-caminhos) (tag `pre-sam`) liga cada escolha do console ao atributo do código.
 - **Exposição:** o RDS fica exposto à internet, só para IPs da allowlist. A segurança depende de manter a lista curta, usar senha forte no usuário mestre e revogar IPs antigos (`rds_acesso_ip.py --nome <x> --revogar`).
 - **Custo:** o RDS público usa um IPv4 público (~USD 0,005/h) e fica ligado de forma contínua. Para poupar créditos, pare a instância fora de uso (`aws rds stop-db-instance`). A AWS religa a instância sozinha depois de 7 dias.
 - **Gateway Endpoint:** o endpoint do S3 vale para toda a VPC padrão. É gratuito e só muda a rota do tráfego para o S3.

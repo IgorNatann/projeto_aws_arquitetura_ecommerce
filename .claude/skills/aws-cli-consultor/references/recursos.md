@@ -8,14 +8,16 @@ Região: `us-east-2`. `<conta>` é o account id (`aws sts get-caller-identity --
 |---|---|---|
 | Lambda de extração (RDS → `bronze/`, CSV) | `lambda_extract_bronze` (conferir no stack) | `describe-stack-resources` (tipo `AWS::Lambda::Function`) ou `sam list stack-outputs` |
 | Lambda Silver (`bronze/` → `silver/`, Parquet) | `lambda_silver`, fora da VPC, log group `/aws/lambda/lambda_silver` (14 dias) | output `LambdaSilverName` |
-| Catálogo do Athena | databases `bronze` (5 tabelas) e `silver` (tabelas pelas DDLs de `sql/athena/silver/`); resultados em `s3://amnz-s3-datalake-ecommerce/athena-results/` | `aws glue get-tables --database-name silver` |
+| Lambda Gold (`silver/` → `gold/`, star schema) | `lambda_gold`, fora da VPC, uma tabela por evento `{"table": "<tabela>"}`, log group `/aws/lambda/lambda_gold` (14 dias) | output `LambdaGoldName` |
+| Catálogo do Athena | databases `bronze` (5 tabelas), `silver` (6, pelas DDLs de `sql/athena/silver/`) e `gold` (7 tabelas e 2 views, de `sql/athena/gold/` e `sql/athena/views/`); workgroup `primary`; resultados em `s3://amnz-s3-datalake-ecommerce/athena-results/` | `aws glue get-tables --database-name silver` |
 | Bucket do data lake | `amnz-s3-datalake-ecommerce` (criado no console, fora do stack; a Lambda grava em `bronze/`) | fixo |
 | RDS | `database-erp-postgres-rds-pipeline`, PostgreSQL 18 `db.t4g.micro`, público com allowlist de IP; schema `rds_erp_ecommerce` no banco `postgres` (criado no console, fora do stack) | fixo |
 | Segredo do RDS | `prod/dataretail_rds/postgres` (Secrets Manager; chaves `username`, `password`, `host`, `port`; o banco vem de `DB_NAME`) | fixo; nunca imprimir o valor |
 | Rede da Lambda | VPC padrão, 3 subnets, SG `default` (autorreferenciado, também no RDS e no Interface Endpoint do Secrets Manager) | `template.yaml` |
-| Acesso à conta | Usuário `engenheiro-dados-igor`, grupo `data_aws_retail_rds`, policy `ecom-dp-free-plan-guardrail` | CLI, ADR 0006 (`docs/acesso-a-conta.md`) |
+| Acesso à conta | Usuário `engenheiro-dados-igor` (dia a dia, `aws login`), grupo `data_aws_retail_rds`, policy `ecom-dp-free-plan-guardrail`. O root da conta e o usuário mestre `root` do RDS são só para administração | CLI, ADR 0006 ([`docs/acesso-a-conta.md`](../../../../docs/acesso-a-conta.md#identidades-em-uso)) |
+| Deploy | Role de serviço `ecom-dp-cfn-deploy` (fora do stack), via `scripts/sam_deploy.py` | ADR 0013 |
 
-A stack tem as duas Lambdas (extração e Silver), as roles e o log group da Silver. Gold, Step Functions e SNS ainda não existem. Não invente nomes para eles.
+A stack tem as três Lambdas (extração, Silver e Gold), as roles e os log groups da Silver e da Gold. Step Functions, SNS e alarmes ainda não existem. Não invente nomes para eles.
 
 Logs: `/aws/lambda/<função>`. Descubra a função no stack, não adivinhe.
 
@@ -49,8 +51,12 @@ aws lambda invoke --function-name lambda_extract_bronze --cli-binary-format raw-
 # Invocar a Silver (Operação: lê os CSVs novos do bronze/ e grava Parquet em silver/; não precisa do RDS)
 # payload.json: {} (incremental) ou {"full_refresh": true} (reconstrói a partir do Bronze)
 aws lambda invoke --function-name lambda_silver --cli-binary-format raw-in-base64-out --payload file://payload.json out.json
+
+# Invocar a Gold (Operação: monta uma tabela do star schema a partir da Silver)
+# payload.json: {"table": "dim_date"}, uma tabela por invocação (cada uma lê só a Silver)
+aws lambda invoke --function-name lambda_gold --cli-binary-format raw-in-base64-out --payload file://payload.json out.json
 ```
-Com duas Lambdas na stack, a consulta de `$fn` acima devolve as duas: use o nome direto (`lambda_extract_bronze` ou `lambda_silver`).
+Com três Lambdas na stack, a consulta de `$fn` acima devolve as três: use o nome direto (`lambda_extract_bronze`, `lambda_silver` ou `lambda_gold`).
 Mudar `Timeout`, `MemorySize` ou variáveis de ambiente pela CLI diverge do template: edite o `template.yaml` e rode `sam deploy`.
 
 ### S3 (data lake)

@@ -1,10 +1,10 @@
-# Roteiro: a extração falhou
+# Roteiro: uma Lambda do pipeline falhou
 
-Hoje a stack tem só a Lambda de extração (RDS → `bronze/`, CSV). Bronze, Silver, Gold, Step Functions, Data Quality e alertas por SNS ainda não existem na stack. Descubra o nome da função em [recursos.md](recursos.md).
+A stack `ecom-dp-extract` tem três Lambdas: a extração (`lambda_extract_bronze`, RDS → `bronze/`, CSV), a Silver (`lambda_silver`, `bronze/` → `silver/`, Parquet) e a Gold (`lambda_gold`, `silver/` → `gold/`, star schema). Step Functions, alarmes e alertas por SNS ainda não existem na stack. Nomes e ARNs em [recursos.md](recursos.md).
 
-1. **Log da Lambda**, filtrando pelo `run_id` quando houver:
+1. **Log da extração:**
    ```powershell
-   $fn = aws cloudformation describe-stack-resources --stack-name <stack> --query "StackResources[?ResourceType=='AWS::Lambda::Function'].PhysicalResourceId" --output text
+   $fn = "lambda_extract_bronze"
    aws logs tail "/aws/lambda/$fn" --since 2h --filter-pattern ERROR
    aws lambda get-function-configuration --function-name $fn --query "{runtime:Runtime,mem:MemorySize,timeout:Timeout,estado:LastUpdateStatus}" --output table
    ```
@@ -13,14 +13,20 @@ Hoje a stack tem só a Lambda de extração (RDS → `bronze/`, CSV). Bronze, Si
    - `AccessDenied` no S3: a role da função só grava em `bronze/*` (`s3:PutObject`); outro prefixo é negado. Corrija no `template.yaml` e rode `sam deploy`, não na CLI.
    - `Task timed out`: veja `Timeout` e `MemorySize` no comando acima. O ajuste também é feito no `template.yaml`.
 
-2. **Falha no deploy**: veja os eventos do stack.
+2. **Log da Silver ou da Gold:** os mesmos comandos, com `$fn = "lambda_silver"` ou `"lambda_gold"`. Causas típicas:
+   - `AccessDenied` no S3: a role da Silver só lê `bronze/*` e lê, grava e apaga em `silver/*`; a da Gold só lê `silver/*` e grava e apaga em `gold/*`. As duas listam só os próprios prefixos.
+   - Gold com evento inválido: ela espera `{"table": "<tabela>"}`, uma tabela por invocação, com o nome de uma das 7 tabelas do `catalog.py`; outro valor gera `ValueError`.
+   - Nenhuma linha nova (`files_read` vazio): não é falha. A Silver é incremental e só lê os CSVs depois do watermark (`silver/_control/watermarks/<tabela>.json`). Para reconstruir tudo, invoque com `{"full_refresh": true}`.
+   - Falha ao gravar o log de qualidade: não bloqueia a Silver. O erro aparece no log, e as métricas EMF (namespace `EcomDataPlatform`) continuam publicadas.
+
+3. **Falha no deploy**: veja os eventos do stack.
    ```powershell
    aws cloudformation describe-stack-events --stack-name <stack> --max-items 15 --query "StackEvents[?contains(ResourceStatus,'FAILED')].{recurso:LogicalResourceId,motivo:ResourceStatusReason}" --output table
    ```
 
-3. **Alarmes disparados** (só se existirem no `template.yaml`)
+4. **Alarmes disparados** (só se existirem no `template.yaml`)
    ```powershell
    aws cloudwatch describe-alarms --state-value ALARM --query "MetricAlarms[].{alarme:AlarmName,motivo:StateReason}" --output table
    ```
 
-4. **Reexecutar**: depois de corrigir no `template.yaml` e publicar com `sam deploy`, invoque a Lambda de novo. A extração é completa a cada execução e grava arquivos novos com timestamp, sem sobrescrever os anteriores.
+5. **Reexecutar**: depois de corrigir no `template.yaml` e publicar com `sam deploy`, invoque a Lambda de novo. A extração é completa a cada execução e grava arquivos novos com timestamp, sem sobrescrever os anteriores. A Silver é idempotente: reprocessar não duplica chaves.
