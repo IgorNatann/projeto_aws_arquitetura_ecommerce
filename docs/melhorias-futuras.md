@@ -14,7 +14,7 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 | # | Melhoria | Ganho principal | Prioridade | Status | Issue |
 |---|---|---|---|---|---|
 | 1 | Alerta de orçamento e alarmes | Evita surpresa com os créditos | Alta | ⬜ | [#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13) |
-| 2 | Autenticação IAM do RDS no lugar do Secrets Manager | Elimina o Interface Endpoint (~US$ 22 por mês) e a senha guardada | Alta | ⬜ | [#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46), [#37](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/37) |
+| 2 | Autenticação IAM do RDS no lugar do Secrets Manager | Elimina o Interface Endpoint (~US$ 22 por mês) e a senha guardada | Alta | ✅ implantada em 10/12/2026, com o endpoint apagado ([ADR 0014](adr/0014-autenticacao-iam-do-rds-na-extracao.md)) | [#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46), [#37](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/37) |
 | 3 | Acesso do dia a dia sem o root | Segurança e uma prática demonstrável | Alta | ⬜ | [#37](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/37) |
 | 4 | Gold em SQL no Athena | Menos código, e só paga o que lê | Média | ⏸️ Gold em Lambda, como no curso ([ADR 0012](adr/0012-gold-star-schema-em-lambda.md)) | [#10](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/10) |
 | 5 | Silver em tabelas Apache Iceberg | Upsert, atomicidade e histórico nativos | Média | ⬜ | — |
@@ -34,6 +34,8 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 - **Free plan:** conferir AWS Budgets e SNS na lista antes de criar.
 
 ## 2. Autenticação IAM do RDS no lugar do Secrets Manager
+
+> **10/12/2026:** implantada ([ADR 0014](adr/0014-autenticacao-iam-do-rds-na-extracao.md#resultado-do-rollout-10122026)). A extração entra como `etl_reader` com token IAM e foi validada com os 5 CSVs. O Interface Endpoint foi apagado no mesmo dia: ~US$ 21,9 por mês a menos. O desenho abaixo foi o ponto de partida.
 
 - **Hoje:**
   - a Lambda de extração roda na VPC e lê a senha do segredo `prod/dataretail_rds/postgres`;

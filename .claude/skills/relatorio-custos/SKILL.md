@@ -66,7 +66,7 @@ Direcionadores conhecidos ([`docs/custos.md`](../../../docs/custos.md), relatór
 
 | Direcionador | Ritmo | Observação |
 |---|---|---|
-| Interface Endpoint do Secrets Manager | US$ 0,72/dia (3 AZ) | Não pausa. Issue #46: 1 AZ economiza US$ 14,60 por mês |
+| Interface Endpoint do Secrets Manager | US$ 0,72/dia (3 AZ) até 10/12/2026 | **Apagado em 10/12/2026** (ADR 0014). Se voltar a aparecer no custo de VPC depois de 11/12, investigar |
 | RDS `db.t4g.micro` | US$ 0,384/dia ligado | A pausa noturna (ADR 0010) economiza só a instância |
 | IPv4 público do RDS | US$ 0,12/dia | Elastic IP gerenciado pelo RDS: cobra mesmo com o RDS parado (`IdleAddress`) |
 | Disco gp2 de 20 GB | US$ 0,077/dia | Cobra mesmo parado |

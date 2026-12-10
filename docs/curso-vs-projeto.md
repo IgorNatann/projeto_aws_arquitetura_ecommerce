@@ -26,7 +26,7 @@ Estes três pontos vêm antes dos outros, porque mudam a #52, as melhorias e o d
 | Tema | Curso | Projeto | Status |
 |---|---|---|---|
 | Criação dos recursos | Console | SAM (`infra/sam/template.yaml`) | ✅ [ADR 0009](adr/0009-sam-no-lugar-do-terraform.md) |
-| Acesso ao RDS | Não aparece no diagrama | Secrets Manager por Interface Endpoint, Lambda na VPC, S3 por Gateway Endpoint, sem NAT | ✅ [README](../README.md#arquitetura). O endpoint custa ~US$ 22 por mês ([#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46)) |
+| Acesso ao RDS | Não aparece no diagrama | Autenticação IAM do RDS (token, sem senha), Lambda na VPC, S3 por Gateway Endpoint, sem NAT nem Interface Endpoint | ✅ [README](../README.md#arquitetura) e [ADR 0014](adr/0014-autenticacao-iam-do-rds-na-extracao.md). Até 10/12/2026 era Secrets Manager por Interface Endpoint, ~US$ 22 por mês ([#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46)) |
 | Database `silver` | Criado no console do Glue; a Lambda registra as tabelas no catálogo | DDL no Athena ([`sql/athena/silver/`](../sql/athena/silver)), com *partition projection* | ✅ [ADR 0011](adr/0011-silver-dirigida-por-configuracao.md) |
 | Log de qualidade no catálogo | Glue Crawler `dqlog` | DDL ([`06_data_quality_log.sql`](../sql/athena/silver/06_data_quality_log.sql)); o crawler está bloqueado na conta | ✅ [ADR 0011](adr/0011-silver-dirigida-por-configuracao.md) |
 | Zona `raw/` | Não existe | Existe no código, suspensa; a extração grava direto em `bronze/` | ✅ [ADR 0009](adr/0009-sam-no-lugar-do-terraform.md) |

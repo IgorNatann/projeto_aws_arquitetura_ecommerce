@@ -34,16 +34,16 @@ Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
 - **AWS SAM** (`infra/sam/template.yaml`) como infraestrutura das três Lambdas. O RDS e o bucket, que guardam dados reais, ficam fora da stack, então apagá-la nunca apaga dados ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
 - **Segurança e custo:**
   - IAM de menor privilégio por prefixo do S3;
-  - RDS com allowlist de IP. A Lambda de extração lê as credenciais no Secrets Manager e só grava em `bronze/*`. A Silver e a Gold rodam fora da VPC: a Silver só lê `bronze/*` e escreve em `silver/*`, e a Gold só lê `silver/*` e escreve em `gold/*`;
-  - sem NAT: o Secrets Manager é alcançado por um Interface Endpoint e o S3 por um Gateway Endpoint (gratuito);
+  - RDS com allowlist de IP. A Lambda de extração entra no RDS com token IAM de 15 minutos, como o usuário só de leitura `etl_reader`, por TLS com `verify-full` e sem senha guardada ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md), implantada em 10/12/2026), e só grava em `bronze/*`. A Silver e a Gold rodam fora da VPC: a Silver só lê `bronze/*` e escreve em `silver/*`, e a Gold só lê `silver/*` e escreve em `gold/*`;
+  - sem NAT: o S3 é alcançado por um Gateway Endpoint (gratuito). Não há Interface Endpoint: o do Secrets Manager foi apagado em 10/12/2026, quando a extração passou para a autenticação IAM ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md));
   - um **guardrail IAM** que impede a conta de sair do Free plan ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md));
   - identidades separadas: o root da conta AWS e o usuário mestre `root` do RDS são só para administração, e o dia a dia usa o usuário IAM `engenheiro-dados-igor` ([quem acessa o quê](docs/acesso-a-conta.md#identidades-em-uso)).
 - **Engenharia de software:**
-  - 194 testes com pytest, incluindo integração ponta a ponta contra o PostgreSQL 18 em Docker e testes que impedem os configs, os contratos e as DDLs do Athena (Silver e Gold) de divergirem;
+  - 202 testes com pytest, incluindo integração ponta a ponta contra o PostgreSQL 18 em Docker e testes que impedem os configs, os contratos e as DDLs do Athena (Silver e Gold) de divergirem;
   - pre-commit com ruff, sqlfluff e gitleaks;
   - Conventional Commits e versões SemVer;
   - CI no GitHub Actions (pre-commit, testes das Lambdas, `sam validate --lint` e `sam build`, e smoke test do OLTP) e deploy manual por change set, com role de serviço ([ADR 0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md));
-  - [13 ADRs](docs/adr/README.md) com alternativas e consequências.
+  - [14 ADRs](docs/adr/README.md) com alternativas e consequências.
 
 ## Arquitetura
 
@@ -53,9 +53,9 @@ Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
 
 ![Arquitetura atual da plataforma: VPC com RDS, Lambda de extração e endpoints, Secrets Manager, S3 com bronze, silver e gold, Step Functions, Athena, IAM, Glue, CloudWatch, SNS, SAM, GitHub Actions e Docker](img/arquitetura-atual.png)
 
-Linha cheia é o que está **implantado e validado** (07 a 09/12/2026): RDS, Lambda de extração, os dois endpoints, o Secrets Manager, as Lambdas Silver e Gold (fora da VPC), o bucket com `bronze/`, `silver/` e `gold/`, o Glue com os databases `bronze`, `silver` e `gold`, o Athena, o IAM com o guardrail e o CloudWatch Logs. Linha tracejada é o **planejado**, sem infraestrutura ainda: Step Functions, SNS e alarmes. O diagrama editável está em [`img/arquitetura-atual.svg`](img/arquitetura-atual.svg).
+Linha cheia é o que está **implantado e validado** (07 a 09/12/2026; o diagrama ainda não reflete a [ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md), que em 10/12 tirou da extração o Secrets Manager e o Interface Endpoint): RDS, Lambda de extração, os dois endpoints, o Secrets Manager, as Lambdas Silver e Gold (fora da VPC), o bucket com `bronze/`, `silver/` e `gold/`, o Glue com os databases `bronze`, `silver` e `gold`, o Athena, o IAM com o guardrail e o CloudWatch Logs. Linha tracejada é o **planejado**, sem infraestrutura ainda: Step Functions, SNS e alarmes. O diagrama editável está em [`img/arquitetura-atual.svg`](img/arquitetura-atual.svg).
 
-A Lambda de extração, declarada em `infra/sam/template.yaml`, roda na VPC do RDS, lê o segredo `prod/dataretail_rds/postgres` pelo Interface Endpoint e grava `bronze/<tabela>/<tabela>_AAAAMMDD_HHMMSS.csv` pelo Gateway Endpoint do S3. A zona de pouso `raw/` e a promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) estão suspensas. O RDS e o bucket foram criados pelo console, junto ao curso, e continuam fora da stack SAM ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
+A Lambda de extração, declarada em `infra/sam/template.yaml`, roda na VPC do RDS, entra no banco como `etl_reader` com token IAM ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)) e grava `bronze/<tabela>/<tabela>_AAAAMMDD_HHMMSS.csv` pelo Gateway Endpoint do S3. A zona de pouso `raw/` e a promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) estão suspensas. O RDS e o bucket foram criados pelo console, junto ao curso, e continuam fora da stack SAM ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
 
 ### Diagrama original do curso (referência)
 
@@ -102,6 +102,9 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 | [0009](docs/adr/0009-sam-no-lugar-do-terraform.md) | AWS SAM no lugar do Terraform |
 | [0010](docs/adr/0010-protecoes-e-pausa-do-rds.md) | Proteções do RDS pela CLI e pausa diária |
 | [0011](docs/adr/0011-silver-dirigida-por-configuracao.md) | Silver dirigida por configuração, incremental e com log de qualidade |
+| [0012](docs/adr/0012-gold-star-schema-em-lambda.md) | Gold em star schema numa Lambda, uma tabela por evento |
+| [0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md) | Deploy com role de serviço do CloudFormation e transformação do SAM local |
+| [0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md) | Autenticação IAM do RDS na extração, no lugar do Secrets Manager (implantada em 10/12/2026) |
 
 Índice completo, com as decisões substituídas: [`docs/adr/`](docs/adr/README.md).
 
@@ -194,7 +197,7 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 9 – CI/CD | Segundo deploy: Lambda Silver na mesma stack, change set só com inclusões | ✅ | [#9](../../issues/9) |
 | 9 – CI/CD | Terceiro deploy: Lambda Gold, com role de serviço e change set traduzido localmente ([ADR 0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md)) | ✅ | [#10](../../issues/10) |
 | 9 – CI/CD | `sam validate --lint` e `sam build` no CI ✅; deploy pelo GitHub (OIDC) ⬜ | 🔄 | [#14](../../issues/14) |
-| Custos | RDS com disco fixo, proteção contra exclusão e pausa diária ([ADR 0010](docs/adr/0010-protecoes-e-pausa-do-rds.md)) ✅; reduzir o custo do Interface Endpoint ⬜ | 🔄 | [#46](../../issues/46) |
+| Custos | RDS com disco fixo, proteção contra exclusão e pausa diária ([ADR 0010](docs/adr/0010-protecoes-e-pausa-do-rds.md)) ✅; autenticação IAM do RDS e Interface Endpoint apagado em 10/12 ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)), ~US$ 21,9 por mês a menos ✅ | ✅ | [#46](../../issues/46) |
 
 > Regra do projeto: todo PR atualiza esta tabela e a seção "Andamento atual".
 
@@ -230,21 +233,21 @@ Cost Explorer, de 01 a 07/12/2026. Os dados atrasam até 24 h, então o dia do d
 
 ### Projeção mensal
 
-Estimativa com preço de lista e 730 horas por mês, mantendo tudo ligado:
+Estimativa com preço de lista e 730 horas por mês, mantendo tudo ligado. O endpoint foi apagado em 10/12/2026 ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)):
 
 | Item | Como cobra | USD por mês |
 |---|---|---|
-| Interface Endpoint do Secrets Manager | 3 AZs × US$ 0,01 por hora | ~21,9 |
+| Interface Endpoint do Secrets Manager | 3 AZs × US$ 0,01 por hora | ~21,9 → **0** (apagado em 10/12) |
 | RDS `db.t4g.micro` com 20 GB | Por hora ligada | ~17,4 |
 | IPv4 público do RDS | US$ 0,005 por hora | ~3,7 |
 | Secrets Manager | Por segredo | 0,40 |
 | Lambdas (extração, Silver e Gold), S3, Athena, CloudWatch Logs | Por uso; a Silver e a Gold ficam fora da VPC e não somam custo por hora | centavos |
-| **Total** | | **~43** |
+| **Total** | | **~43 → ~21** (−51%) |
 
-- O maior item é o **Interface Endpoint**, e não o RDS. Ele existe porque a Lambda roda na VPC e precisa alcançar o Secrets Manager sem NAT.
-- No ritmo de ~US$ 43 por mês, US$ 157,56 duram cerca de 3,7 meses, ou seja, os créditos acabam antes da expiração de 03/06/2027.
+- Até 10/12, o maior item era o **Interface Endpoint**, e não o RDS. Ele existia porque a Lambda roda na VPC e precisava alcançar o Secrets Manager sem NAT. Com a autenticação IAM, a Lambda gera o token localmente e não precisa mais dele.
+- No ritmo de ~US$ 43 por mês, US$ 157,56 durariam cerca de 3,7 meses, antes da expiração de 03/06/2027. A ~US$ 21 por mês, os créditos cobrem o projeto até a expiração.
 - **Aplicado ([ADR 0010](docs/adr/0010-protecoes-e-pausa-do-rds.md)):** o RDS é parado ao fim de cada dia de trabalho (`aws rds stop-db-instance`; religa sozinho após 7 dias), tem disco fixo em 20 GB (sem autoescala) e proteção contra exclusão.
-- **Pendente ([#46](../../issues/46)):** o endpoint não pausa. Deixá-lo em uma só AZ custaria cerca de US$ 7,3 por mês.
+- **Aplicado em 10/12/2026 ([#46](../../issues/46), [ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)):** a extração entra no RDS com autenticação IAM, e o Interface Endpoint, que não pausava, foi apagado.
 - O S3 Gateway Endpoint é gratuito. Não há NAT Gateway.
 - O AWS Budget que o Terraform criava foi removido junto com ele, e hoje não há alerta de orçamento (pendente).
 

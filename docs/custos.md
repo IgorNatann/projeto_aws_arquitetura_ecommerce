@@ -103,19 +103,19 @@ A extração dura cerca de 1 segundo, mas o RDS e o endpoint cobram por hora, o 
 
 | Item | Como cobra | USD por mês (730 h) |
 |---|---|---|
-| Interface Endpoint do Secrets Manager | 3 AZs × US$ 0,01 por hora | ~21,9 |
+| Interface Endpoint do Secrets Manager | 3 AZs × US$ 0,01 por hora | ~21,9 → **0** (apagado em 10/12) |
 | RDS `db.t4g.micro` com 20 GB gp2 | ~US$ 0,024 por hora (medido) | ~17,4 |
 | IPv4 público do RDS | US$ 0,005 por hora | ~3,7 |
 | Secrets Manager (1 segredo) | Por segredo ao mês | 0,40 |
-| **Total** | | **~43** |
+| **Total** | | **~43 → ~21** (−51%) |
 
 Medido de 01 a 07/12: RDS US$ 1,79, VPC US$ 0,47 (IPv4 do RDS e o endpoint criado em 07/12), S3 US$ 0,0006, Secrets Manager US$ 0,00002, Lambda US$ 0. Total bruto US$ 2,26, créditos −US$ 2,26, líquido US$ 0.
 
 - A execução custa cerca de **1 milionésimo** do que a infraestrutura ligada custa por mês.
 - No ritmo de ~US$ 43 por mês, os US$ 157,56 duram cerca de 3,7 meses, antes da expiração de 03/06/2027.
 - **Aplicado em 08/12 ([ADR 0010](adr/0010-protecoes-e-pausa-do-rds.md)):** pausa diária do RDS ao fim do dia (`aws rds stop-db-instance`; religa sozinho após 7 dias). Parado, o RDS não cobra instância nem IPv4; o disco de 20 GB continua cobrando. O disco não cresce sozinho (autoescala desligada).
+- **Aplicado em 10/12 ([ADR 0014](adr/0014-autenticacao-iam-do-rds-na-extracao.md#resultado-do-rollout-10122026)):** a extração entra no RDS com autenticação IAM, e o **Interface Endpoint foi apagado**: ~US$ 21,9 por mês a menos, e o total cai de ~US$ 43 para ~US$ 21 (−51%). Nesse ritmo, os créditos cobrem o projeto até a expiração. O segredo ficou só para a administração (US$ 0,40). Deixar o endpoint em uma só AZ ([#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46), ~US$ 7,3 por mês) foi descartado. A execução também deixa de pagar a leitura do segredo (US$ 0,000005).
 - **Ainda não aplicadas:**
-  - deixar o endpoint em uma só AZ (~US$ 7,3 por mês), em [#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46). O endpoint não pausa;
   - declarar o log group da extração no template com retenção de 14 dias, porque hoje a retenção é infinita. O da Silver já nasceu no template com 14 dias.
 - Não há alerta de orçamento. O AWS Budget que o Terraform criava foi removido junto com ele.
 
