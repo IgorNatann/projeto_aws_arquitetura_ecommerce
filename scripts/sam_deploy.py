@@ -13,8 +13,9 @@ Uso (na raiz, depois de ``uv run python scripts/pre_deploy.py``):
     uv run python scripts/sam_deploy.py              # cria o change set e mostra as mudancas
     uv run python scripts/sam_deploy.py --execute    # cria, mostra e executa
 
-Os parametros da stack mantem o valor atual (``UsePreviousValue``); para mudar um, use
-``--parameter Chave=Valor``.
+Os parametros que a stack ja tem mantem o valor atual (``UsePreviousValue``); um parametro novo
+do template usa o ``Default`` dele, e um que saiu do template deixa de ser enviado. Para mudar um,
+use ``--parameter Chave=Valor``.
 """
 
 from __future__ import annotations
@@ -39,14 +40,23 @@ INLINE_LIMIT = 51_200  # bytes aceitos no TemplateBody do CloudFormation
 PENDING = {"CREATE_PENDING", "CREATE_IN_PROGRESS"}
 
 
-def parameters(names: list[str], overrides: dict[str, str]) -> list[dict[str, Any]]:
-    """Mantem o valor atual de cada parametro, exceto os passados em ``--parameter``."""
-    return [
-        {"ParameterKey": n, "ParameterValue": overrides[n]}
-        if n in overrides
-        else {"ParameterKey": n, "UsePreviousValue": True}
-        for n in names
-    ]
+def parameters(
+    names: list[str], overrides: dict[str, str], previous: list[str] | None = None
+) -> list[dict[str, Any]]:
+    """Parametros do change set para os ``names`` do template novo.
+
+    Os passados em ``--parameter`` usam o valor dado. Os que a stack ja tem (``previous``)
+    mantem o valor atual. Os novos ficam de fora e usam o ``Default`` do template; mandar
+    ``UsePreviousValue`` para eles, ou mandar um parametro que saiu do template, faz o
+    CloudFormation recusar o change set. Sem ``previous``, todos mantem o valor atual.
+    """
+    out = []
+    for n in names:
+        if n in overrides:
+            out.append({"ParameterKey": n, "ParameterValue": overrides[n]})
+        elif previous is None or n in previous:
+            out.append({"ParameterKey": n, "UsePreviousValue": True})
+    return out
 
 
 def parse_overrides(items: list[str]) -> dict[str, str]:
@@ -134,19 +144,21 @@ def main(argv: list[str] | None = None) -> int:
         ]
     )  # fmt: skip
 
-    body = json.dumps(translate(packaged, session.client("iam")))
+    translated = translate(packaged, session.client("iam"))
+    body = json.dumps(translated)
     if len(body.encode("utf-8")) > INLINE_LIMIT:
         raise SystemExit(f"Template traduzido passa de {INLINE_LIMIT} bytes: nao cabe inline")
 
     stack = cfn.describe_stacks(StackName=args.stack_name)["Stacks"][0]
-    names = [p["ParameterKey"] for p in stack.get("Parameters", [])]
+    previous = [p["ParameterKey"] for p in stack.get("Parameters", [])]
+    names = list(translated.get("Parameters", {}))
     name = f"deploy-{datetime.now(UTC):%Y%m%d-%H%M%S}"
     cfn.create_change_set(
         StackName=args.stack_name,
         ChangeSetName=name,
         ChangeSetType="UPDATE",
         TemplateBody=body,
-        Parameters=parameters(names, overrides),
+        Parameters=parameters(names, overrides, previous),
         Capabilities=["CAPABILITY_IAM"],
         RoleARN=role_arn,
     )
