@@ -18,7 +18,7 @@
 <text x="104" y="202" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">DB</text>
 <text x="134" y="190" font-size="14" font-weight="700" fill="#1B2433">RDS PostgreSQL</text>
 <text x="134" y="208" font-size="11.5" fill="#5F6B7A">versão 18 · OLTP</text>
-<text x="134" y="224" font-size="11.5" fill="#5F6B7A">db.t4g.micro, público</text>
+<text x="134" y="224" font-size="11.5" fill="#5F6B7A">público · auth IAM</text>
 <circle cx="234" cy="244" r="5" fill="#2E9E4F"/><text x="224" y="248" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
 <g opacity="1">
@@ -27,7 +27,7 @@
 <text x="344" y="202" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">λ</text>
 <text x="374" y="190" font-size="14" font-weight="700" fill="#1B2433">Lambda de extração</text>
 <text x="374" y="208" font-size="11.5" fill="#5F6B7A">lambda_extract_bronze</text>
-<text x="374" y="224" font-size="11.5" fill="#5F6B7A">SAM · psycopg2 + boto3</text>
+<text x="374" y="224" font-size="11.5" fill="#5F6B7A">psycopg2 · token IAM</text>
 <circle cx="504" cy="244" r="5" fill="#2E9E4F"/><text x="494" y="248" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
 <g opacity="1">
@@ -39,30 +39,22 @@
 <text x="604" y="224" font-size="11.5" fill="#5F6B7A">gratuito</text>
 <circle cx="684" cy="244" r="5" fill="#2E9E4F"/><text x="674" y="248" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
-<g opacity="1">
-<rect x="310" y="390" width="210" height="100" rx="10" fill="#FFFFFF" stroke="#8C4FFF" stroke-width="2.5"/>
-<rect x="322" y="402" width="44" height="44" rx="6" fill="#8C4FFF"/>
-<text x="344" y="432" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">EP</text>
-<text x="374" y="420" font-size="14" font-weight="700" fill="#1B2433">Endpoint Interface</text>
-<text x="374" y="438" font-size="11.5" fill="#5F6B7A">Secrets Manager</text>
-<text x="374" y="454" font-size="11.5" fill="#5F6B7A">3 AZs, cobra por hora</text>
-<circle cx="504" cy="474" r="5" fill="#2E9E4F"/><text x="494" y="478" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
-</g>
 <line x1="308" y1="210" x2="252" y2="210" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
 <text x="280" y="200" font-size="11.5" fill="#1B2433" text-anchor="middle" font-weight="600">SELECT *</text>
-<line x1="415" y1="262" x2="415" y2="388" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
-<text x="485" y="330" font-size="11.5" fill="#1B2433" text-anchor="middle" font-weight="600">GetSecretValue</text>
-<line x1="522" y1="210" x2="538" y2="210" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<text x="280" y="228" font-size="10.5" fill="#1B2433" text-anchor="middle">TLS</text>
+<line x1="415" y1="262" x2="415" y2="318" stroke="#DD344C" stroke-width="1.8" stroke-dasharray="3 4"/>
 <g opacity="1">
-<rect x="310" y="590" width="210" height="100" rx="10" fill="#FFFFFF" stroke="#E7157B" stroke-width="2.5"/>
-<rect x="322" y="602" width="44" height="44" rx="6" fill="#E7157B"/>
-<text x="344" y="632" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">SM</text>
-<text x="374" y="620" font-size="14" font-weight="700" fill="#1B2433">Secrets Manager</text>
-<text x="374" y="638" font-size="11.5" fill="#5F6B7A">prod/dataretail_rds/</text>
-<text x="374" y="654" font-size="11.5" fill="#5F6B7A">postgres</text>
-<circle cx="504" cy="674" r="5" fill="#2E9E4F"/><text x="494" y="678" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
+<rect x="80" y="320" width="610" height="150" rx="10" fill="#FFF6F7" stroke="#DD344C" stroke-width="2"/>
+<rect x="92" y="332" width="44" height="44" rx="6" fill="#DD344C"/>
+<text x="114" y="361" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">IAM</text>
+<text x="150" y="350" font-size="14" font-weight="700" fill="#1B2433">Autenticação IAM do RDS (ADR 0014)</text>
+<text x="150" y="370" font-size="11.5" fill="#5F6B7A">A Lambda gera um token de 15 min com a própria role, sem chamada de rede,</text>
+<text x="150" y="387" font-size="11.5" fill="#5F6B7A">e entra como etl_reader (só leitura). TLS com verify-full.</text>
+<text x="150" y="404" font-size="11.5" fill="#5F6B7A">A role só tem rds-db:connect nesse usuário, nesta instância.</text>
+<text x="150" y="428" font-size="11.5" fill="#1B2433" font-weight="600">Sem Secrets Manager, Interface Endpoint ou NAT: ~US$ 21,9/mês a menos.</text>
+<circle cx="674" cy="454" r="5" fill="#2E9E4F"/><text x="664" y="458" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado (10/12)</text>
 </g>
-<line x1="415" y1="492" x2="415" y2="588" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="522" y1="210" x2="538" y2="210" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
 <g opacity="0.82">
 <rect x="60" y="590" width="230" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
 <rect x="72" y="602" width="44" height="44" rx="6" fill="#E7157B"/>
@@ -186,7 +178,7 @@
 <rect x="1216" y="790" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="1230" y="810" font-size="13" font-weight="700" fill="#1B2433">GitHub Actions</text><text x="1230" y="826" font-size="11" fill="#5F6B7A">CI: testes, sam validate e build</text>
 <rect x="976" y="848" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="990" y="868" font-size="13" font-weight="700" fill="#1B2433">Docker + PostgreSQL 18</text><text x="990" y="884" font-size="11" fill="#5F6B7A">OLTP local para desenvolver e testar</text>
 <rect x="1216" y="848" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="1230" y="868" font-size="13" font-weight="700" fill="#1B2433">pre-commit · uv · pytest</text><text x="1230" y="884" font-size="11" fill="#5F6B7A">ruff, sqlfluff, gitleaks</text>
-<line x1="40" y1="945" x2="100" y2="945" stroke="#1B2433" stroke-width="2.5" marker-end="url(#ah)"/><text x="110" y="950" font-size="12.5" fill="#1B2433">implantado e validado (07 a 09/12/2026)</text>
+<line x1="40" y1="945" x2="100" y2="945" stroke="#1B2433" stroke-width="2.5" marker-end="url(#ah)"/><text x="110" y="950" font-size="12.5" fill="#1B2433">implantado e validado (07 a 10/12/2026)</text>
 <line x1="400" y1="945" x2="460" y2="945" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/><text x="470" y="950" font-size="12.5" fill="#5F6B7A">planejado (sem infraestrutura ainda)</text>
 <text x="1460" y="950" font-size="12" fill="#5F6B7A" text-anchor="end">O RDS e o bucket ficam fora da stack SAM (ADR 0009)</text>
 </svg>

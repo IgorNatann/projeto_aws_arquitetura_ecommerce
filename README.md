@@ -8,7 +8,7 @@
 
 Plataforma de dados **serverless** na AWS, construída como projeto de portfólio de engenharia de dados. Hoje uma Lambda na VPC extrai os dados transacionais de um e-commerce (RDS PostgreSQL) e grava um CSV por tabela no Bronze do data lake (S3). Uma segunda Lambda, a Silver, transforma esse Bronze em Parquet limpo e tipado, com as regras de qualidade em configuração. A infraestrutura é declarada em AWS SAM. Uma terceira Lambda, a Gold, monta um star schema (fatos e dimensões) sobre a Silver, uma tabela por evento, consultável no Athena. A orquestração por Step Functions vem a seguir.
 
-> *English summary:* serverless data platform on AWS (Lambda, S3, Step Functions, Athena, Glue). Deployed today: a SAM-managed Lambda inside the VPC reads an e-commerce OLTP database (RDS PostgreSQL) with credentials from Secrets Manager and lands one CSV per table in the S3 Bronze layer (verified end to end), and a config-driven Silver Lambda (incremental, idempotent, with an Athena-queryable data quality log) turns it into partitioned Parquet. A star-schema Gold Lambda (one table per event, catalog by versioned Athena DDL) is deployed and reconciles with the Silver; Step Functions orchestration comes next. Infrastructure as code with AWS SAM (the console-created RDS and bucket stay outside the stack), a Free plan guardrail, 194 automated tests and 13 architecture decision records.
+> *English summary:* serverless data platform on AWS (Lambda, S3, Step Functions, Athena, Glue). Deployed today: a SAM-managed Lambda inside the VPC reads an e-commerce OLTP database (RDS PostgreSQL) as a read-only user with an RDS IAM auth token (no stored password, no interface endpoint) and lands one CSV per table in the S3 Bronze layer (verified end to end), and a config-driven Silver Lambda (incremental, idempotent, with an Athena-queryable data quality log) turns it into partitioned Parquet. A star-schema Gold Lambda (one table per event, catalog by versioned Athena DDL) is deployed and reconciles with the Silver; Step Functions orchestration comes next. Infrastructure as code with AWS SAM (the console-created RDS and bucket stay outside the stack), a Free plan guardrail, 202 automated tests and 14 architecture decision records.
 
 **Status:**
 - **07/12/2026:** primeiro deploy na AWS. A Lambda de extração lê o RDS e grava 5 CSVs no `bronze/` (49 clientes, 30 produtos, 500 pedidos, 1485 itens e 1384 pagamentos).
@@ -51,9 +51,9 @@ Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
 
 ### Arquitetura atual
 
-![Arquitetura atual da plataforma: VPC com RDS, Lambda de extração e endpoints, Secrets Manager, S3 com bronze, silver e gold, Step Functions, Athena, IAM, Glue, CloudWatch, SNS, SAM, GitHub Actions e Docker](img/arquitetura-atual.png)
+![Arquitetura atual da plataforma: VPC com RDS, Lambda de extração com autenticação IAM e endpoint S3, S3 com bronze, silver e gold, Step Functions, Athena, IAM, Glue, CloudWatch, SNS, SAM, GitHub Actions e Docker](img/arquitetura-atual.png)
 
-Linha cheia é o que está **implantado e validado** (07 a 09/12/2026; o diagrama ainda não reflete a [ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md), que em 10/12 tirou da extração o Secrets Manager e o Interface Endpoint): RDS, Lambda de extração, os dois endpoints, o Secrets Manager, as Lambdas Silver e Gold (fora da VPC), o bucket com `bronze/`, `silver/` e `gold/`, o Glue com os databases `bronze`, `silver` e `gold`, o Athena, o IAM com o guardrail e o CloudWatch Logs. Linha tracejada é o **planejado**, sem infraestrutura ainda: Step Functions, SNS e alarmes. O diagrama editável está em [`img/arquitetura-atual.svg`](img/arquitetura-atual.svg).
+Linha cheia é o que está **implantado e validado** (07 a 10/12/2026): RDS, Lambda de extração com autenticação IAM ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)), o Gateway Endpoint do S3, as Lambdas Silver e Gold (fora da VPC), o bucket com `bronze/`, `silver/` e `gold/`, o Glue com os databases `bronze`, `silver` e `gold`, o Athena, o IAM com o guardrail e o CloudWatch Logs. Linha tracejada é o **planejado**, sem infraestrutura ainda: Step Functions, SNS e alarmes. O diagrama editável está em [`img/arquitetura-atual.svg`](img/arquitetura-atual.svg).
 
 A Lambda de extração, declarada em `infra/sam/template.yaml`, roda na VPC do RDS, entra no banco como `etl_reader` com token IAM ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)) e grava `bronze/<tabela>/<tabela>_AAAAMMDD_HHMMSS.csv` pelo Gateway Endpoint do S3. A zona de pouso `raw/` e a promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) estão suspensas. O RDS e o bucket foram criados pelo console, junto ao curso, e continuam fora da stack SAM ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
 
@@ -61,14 +61,14 @@ A Lambda de extração, declarada em `infra/sam/template.yaml`, roda na VPC do R
 
 ![Arquitetura original da plataforma de dados: RDS, Lambda Extractor, S3 Bronze, Silver e Gold, Athena, Step Functions, IAM, Glue, CloudWatch e SNS](img/data_plataform_architecture.png)
 
-O desenho de referência do curso. Ele **não mostra** o que o projeto passou a usar: o **Secrets Manager**, a **VPC** com o **Interface Endpoint** e o **Gateway Endpoint** (sem NAT), o **CloudFormation / SAM** e, fora da AWS, **Docker**, **GitHub Actions** e **pre-commit**. Todas essas peças estão no diagrama atual acima.
+O desenho de referência do curso. Ele **não mostra** o que o projeto passou a usar: a **VPC** com o **Gateway Endpoint** do S3 (sem NAT), a **autenticação IAM do RDS**, o **CloudFormation / SAM** e, fora da AWS, **Docker**, **GitHub Actions** e **pre-commit**. Todas essas peças estão no diagrama atual acima.
 
 ### Camadas
 
 | Camada | Serviço | Responsabilidade |
 |---|---|---|
 | Fonte | RDS PostgreSQL 18 (`database-erp-postgres-rds-pipeline`) | Banco transacional do e-commerce; endpoint público restrito por allowlist de IP |
-| Extração ✅ | Lambda `lambda_extract_bronze` (VPC padrão) | Lê o RDS com as credenciais do Secrets Manager e grava um CSV por tabela, sem transformação |
+| Extração ✅ | Lambda `lambda_extract_bronze` (VPC padrão) | Lê o RDS como `etl_reader`, com token IAM, e grava um CSV por tabela, sem transformação |
 | Pouso (raw) ⏸ | S3 `amnz-s3-datalake-ecommerce/raw/` | Suspenso: isolado na bucket policy, com promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) |
 | Bronze ✅ | S3 `…/bronze/` | Destino atual da Lambda de extração: dados brutos em CSV, `s3:PutObject` só em `bronze/*` |
 | Silver ✅ | Lambda `lambda_silver` (fora da VPC) + S3 `…/silver/` | Limpeza, tipagem, deduplicação, flags de negócio e log de qualidade, com regras em configuração e carga incremental ([ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)) |
@@ -80,11 +80,11 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 
 ## Stack
 
-- **Cloud:** AWS (Lambda, S3, RDS PostgreSQL, Secrets Manager, CloudFormation, IAM, CloudWatch Logs, Athena e Glue Data Catalog por DDL). Step Functions e SNS estão planejados, ainda sem infraestrutura
+- **Cloud:** AWS (Lambda, S3, RDS PostgreSQL (autenticação IAM), Secrets Manager (só para administração), CloudFormation, IAM, CloudWatch Logs, Athena e Glue Data Catalog por DDL). Step Functions e SNS estão planejados, ainda sem infraestrutura
 - **Infraestrutura como código:** AWS SAM / CloudFormation (`infra/sam/template.yaml`; `sam validate --lint`, `sam build`, `sam deploy`)
 - **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
 - **Ambiente local:** Docker e Docker Compose (OLTP simulado em PostgreSQL 18, a mesma versão do RDS)
-- **Lambda de extração (`src/pipeline/lambda_extract_bronze/`):** `psycopg2-binary` 2.9.10 (driver PostgreSQL, empacotado pelo `sam build` via `requirements.txt`), `boto3` (já vem no runtime Python 3.12 da Lambda: S3 e Secrets Manager) e as bibliotecas padrão `csv`, `io`, `json` e `logging`. Lê as credenciais do banco no Secrets Manager e grava CSV no S3.
+- **Lambda de extração (`src/pipeline/lambda_extract_bronze/`):** `psycopg2-binary` 2.9.10 (driver PostgreSQL, empacotado pelo `sam build` via `requirements.txt`), `boto3` (já vem no runtime Python 3.12 da Lambda: S3 e o token IAM do RDS) e as bibliotecas padrão `csv`, `io`, `json` e `logging`. Gera o token IAM, conecta por TLS com o `global-bundle.pem` do RDS e grava CSV no S3.
 - **Lambda Silver (`src/pipeline/lambda_extract_silver/`: `silver.py` + `silver_config.py`):** pandas e pyarrow da layer gerenciada AWS SDK for pandas 3.18.0; grava Parquet (snappy) particionado por `year`/`month`
 - **Qualidade e CI:** pre-commit (ruff, sqlfluff, gitleaks, Conventional Commits) e GitHub Actions; pytest
 
