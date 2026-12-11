@@ -70,6 +70,15 @@ Para analisar um CSV baixado: `uv run python -c "import pandas as pd; print(pd.r
 
 Cada invocação gera novos arquivos com timestamp (não sobrescreve). Apagar `bronze/` com `s3 rm --recursive` é destrutivo: liste antes e peça confirmação.
 
+### Athena
+```powershell
+# Leitura (cobra US$ 5 por TB lido, mínimo de 10 MB por consulta). O workgroup primary não tem local de resultados: passe-o sempre pela CLI.
+$id = aws athena start-query-execution --query-string "SELECT count(*) FROM silver.pedidos" --work-group primary --result-configuration OutputLocation=s3://amnz-s3-datalake-ecommerce/athena-results/ --query QueryExecutionId --output text
+aws athena get-query-execution --query-execution-id $id --query "QueryExecution.Status.State" --output text
+aws athena get-query-results --query-execution-id $id --query "ResultSet.Rows[1:].Data[].VarCharValue" --output text
+```
+Roteiro completo de teste do pipeline com dados novos: [`docs/teste-ponta-a-ponta.md`](../../../../docs/teste-ponta-a-ponta.md).
+
 ### CloudWatch
 ```powershell
 aws cloudwatch describe-alarms --state-value ALARM --output table
