@@ -2,6 +2,8 @@
 
 Quantos registros existem em cada tabela do banco de origem (`rds_erp_ecommerce`) e o que esperar de cada carga. Serve de base para dimensionar o Extractor, a Silver e o Athena.
 
+> **No RDS, desde 11/12/2026:** duas cargas de pedidos (a original e a do [teste ponta a ponta](teste-ponta-a-ponta.md)): 49 clientes, 30 produtos, 1000 pedidos, 2958 itens e 2664 pagamentos. Cada chamada de `gerar_dados_pedidos()` soma os volumes abaixo, exceto clientes e produtos.
+>
 > **Medição:** 6 cargas limpas e independentes no ambiente Docker (PostgreSQL 16, mesma versão do RDS), com `docker compose down -v` entre elas. As cargas na AWS usam os mesmos scripts, então a ordem de grandeza é a mesma.
 
 ## Resumo por tabela

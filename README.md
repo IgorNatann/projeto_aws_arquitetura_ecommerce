@@ -18,6 +18,10 @@ Plataforma de dados **serverless** na AWS, construída como projeto de portfóli
   - nenhuma chave duplicada;
   - uma segunda execução não leu nenhum arquivo.
 - A Gold ([modelo](docs/gold_model.md), [ADR 0012](docs/adr/0012-gold-star-schema-em-lambda.md)) está publicada: as 7 tabelas e as 2 views estão no Athena e fecham com a Silver. A orquestração ainda não tem infraestrutura.
+- **11/12/2026:** teste ponta a ponta com dados novos na origem ([roteiro e resultado](docs/teste-ponta-a-ponta.md)):
+  - +500 pedidos no RDS e um pedido alterado de `PENDENTE` para `PAGO`;
+  - extração por token IAM, Silver incremental (um arquivo novo por tabela, sem chave duplicada, com o pedido alterado atualizado) e as 7 tabelas da Gold;
+  - a `fact_sales` (1870 linhas) fecha com os itens de pedidos pagos da Silver.
 
 Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
 
@@ -39,11 +43,36 @@ Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
   - um **guardrail IAM** que impede a conta de sair do Free plan ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md));
   - identidades separadas: o root da conta AWS e o usuário mestre `root` do RDS são só para administração, e o dia a dia usa o usuário IAM `engenheiro-dados-igor` ([quem acessa o quê](docs/acesso-a-conta.md#identidades-em-uso)).
 - **Engenharia de software:**
-  - 202 testes com pytest, incluindo integração ponta a ponta contra o PostgreSQL 18 em Docker e testes que impedem os configs, os contratos e as DDLs do Athena (Silver e Gold) de divergirem;
+  - 202 testes com pytest, mais 2 de integração ([camadas de validação](#testes-e-validação)), incluindo integração ponta a ponta contra o PostgreSQL 18 em Docker e testes que impedem os configs, os contratos e as DDLs do Athena (Silver e Gold) de divergirem;
   - pre-commit com ruff, sqlfluff e gitleaks;
   - Conventional Commits e versões SemVer;
   - CI no GitHub Actions (pre-commit, testes das Lambdas, `sam validate --lint` e `sam build`, e smoke test do OLTP) e deploy manual por change set, com role de serviço ([ADR 0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md));
   - [14 ADRs](docs/adr/README.md) com alternativas e consequências.
+
+## Testes e validação
+
+Cada mudança passa por camadas de verificação, da mais barata (no commit, sem AWS) à mais cara (na conta, com dados reais). Nenhum deploy sai sem as anteriores verdes.
+
+| Camada | O que garante | Como | Quando roda |
+|---|---|---|---|
+| Estática | Estilo, SQL padronizado, nenhum segredo versionado, mensagens de commit no padrão | pre-commit: ruff, sqlfluff, gitleaks, detector de chave privada e Conventional Commits | Em todo commit e no CI |
+| Unidade | Cada etapa das Lambdas faz o que promete, com o S3 simulado | pytest com [moto](https://docs.getmoto.org/): motor da Silver (31 testes de limpeza e 19 da Silver), transformações da Gold (22), extração com token IAM e TLS sem Secrets Manager (7), scripts de operação | Em todo push (hook `pre-push`), no CI e antes do deploy |
+| Contrato | Config, contrato JSON e DDL do Athena nunca divergem: renomear uma coluna num lugar só quebra o teste | `test_silver_config`, `test_athena_silver_ddl` e `test_athena_gold_ddl` (26 testes) | Idem |
+| SQL | Views e consultas de negócio e de qualidade rodam sobre a Gold e a Silver geradas pelos testes, sem conta AWS | DuckDB como "Athena local" (14 testes) | Idem |
+| Integração | O pipeline lê o PostgreSQL 18 real, com as inconsistências propositais do OLTP | OLTP em Docker; testes marcados `integration` | No CI (job `oltp-docker`) e localmente com o container no ar |
+| Infraestrutura | Template válido, pacote construído, IAM da extração restrito ao `etl_reader` | `sam validate --lint`, `sam build` e testes sobre o `template.yaml` | No CI (job `sam`) e no portão `scripts/pre_deploy.py` |
+| Deploy | Só muda o que se espera | Change set revisado antes de executar, com role de serviço ([ADR 0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md)) | A cada deploy |
+| Validação na AWS | As camadas fecham entre si com dados reais | Invocação das Lambdas e conciliação no Athena: Bronze = Silver + log de qualidade, zero chave duplicada, `fact_sales` = itens de pedidos pagos da Silver | Depois de cada deploy e no [teste ponta a ponta](docs/teste-ponta-a-ponta.md) |
+| Qualidade em produção | Nenhum dado some em silêncio | Log de qualidade consultável no Athena, flags de negócio e métricas EMF por tabela ([regras](docs/data-quality.md)) | Em toda execução da Silver |
+
+**Números de hoje:** 204 testes (202 sem Docker e 2 de integração), 4 jobs no CI (pre-commit, testes das Lambdas, `sam` e `oltp-docker`), mais a revisão automática do CodeRabbit em cada PR,, e o pipeline validado na AWS em 4 rodadas:
+
+| Data | Validação | Resultado |
+|---|---|---|
+| 07/12/2026 | Primeira extração | 5 CSVs conferidos no S3 contra as contagens do RDS |
+| 08/12/2026 | Primeira Silver | Bronze = Silver + 5 itens no log de qualidade, zero chave duplicada; a segunda execução não leu nenhum arquivo (idempotência) |
+| 09/12/2026 | Primeira Gold | 7 tabelas e 2 views no Athena, conciliadas com a Silver |
+| 11/12/2026 | [Ponta a ponta com dados novos](docs/teste-ponta-a-ponta.md) | +500 pedidos e um pedido alterado na origem: extração por token IAM, Silver incremental (1 arquivo por tabela, 1000 pedidos e 1000 chaves, pedido alterado atualizado) e `fact_sales` = 1870 itens pagos |
 
 ## Arquitetura
 
@@ -265,7 +294,7 @@ Estimativa com preço de lista e 730 horas por mês, mantendo tudo ligado. O end
 ├── sql/athena/     # DDLs do Athena (bronze/, silver/) e views
 ├── docker/oltp/    # imagem do OLTP local (Postgres + schema e carga embutidos)
 ├── compose.yaml    # sobe o OLTP local com um comando
-├── docs/           # ADRs, Data Quality, modelo dimensional, observabilidade, consultas, volumetria
+├── docs/           # ADRs, Data Quality, modelo dimensional, observabilidade, consultas, volumetria, teste ponta a ponta
 ├── infra/sam/      # template.yaml (SAM): as três Lambdas, roles e log groups
 ├── iam/            # guardrail do Free plan e policies da role de serviço do deploy
 ├── src/pipeline/   # lambda_extract_bronze/ (RDS -> S3), lambda_extract_silver/ (Silver), lambda_transform_gold/ (Gold), limpeza e contratos
