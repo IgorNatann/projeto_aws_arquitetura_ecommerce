@@ -13,7 +13,7 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 
 | # | Melhoria | Ganho principal | Prioridade | Status | Issue |
 |---|---|---|---|---|---|
-| 1 | Alerta de orçamento e alarmes | Evita surpresa com os créditos | Alta | 🔄 E-mail de falha do pipeline desde 14/12/2026 ([`infra/alertas/`](../infra/alertas/README.md)); faltam o budget e os alarmes | [#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13) |
+| 1 | Alerta de orçamento e alarmes | Evita surpresa com os créditos | Alta | 🔄 E-mail de falha do pipeline desde 14/12/2026 ([`infra/alertas/`](../infra/alertas/README.md)); 7 alarmes do CloudWatch no mesmo tópico ([ADR 0015](adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md)); falta o budget | [#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13) |
 | 2 | Autenticação IAM do RDS no lugar do Secrets Manager | Elimina o Interface Endpoint (~US$ 22 por mês) e a senha guardada | Alta | ✅ implantada em 10/12/2026, com o endpoint apagado ([ADR 0014](adr/0014-autenticacao-iam-do-rds-na-extracao.md)) | [#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46), [#37](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/37) |
 | 3 | Acesso do dia a dia sem o root | Segurança e uma prática demonstrável | Alta | ⬜ | [#37](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/37) |
 | 4 | Gold em SQL no Athena | Menos código, e só paga o que lê | Média | ⏸️ Gold em Lambda, como no curso ([ADR 0012](adr/0012-gold-star-schema-em-lambda.md)) | [#10](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/10) |
@@ -24,7 +24,7 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 
 ## 1. Alerta de orçamento e alarmes
 
-- **Hoje:** não há AWS Budget nem alarme do CloudWatch. Desde 14/12/2026, uma regra do EventBridge manda e-mail pelo SNS quando uma execução do pipeline falha ([`infra/alertas/`](../infra/alertas/README.md)). Os créditos (US$ 157,56 em 07/12, com expiração em 03/06/2027) só são acompanhados manualmente pelo Cost Explorer.
+- **Hoje:** não há AWS Budget. Desde 14/12/2026, uma regra do EventBridge manda e-mail pelo SNS quando uma execução do pipeline falha ([`infra/alertas/`](../infra/alertas/README.md)), e 7 alarmes do CloudWatch avisam no mesmo tópico o erro, o throttling, a duração perto do timeout, o Scheduler sem iniciar e a qualidade ([ADR 0015](adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md)). Os créditos (US$ 157,56 em 07/12, com expiração em 03/06/2027) só são acompanhados manualmente pelo Cost Explorer.
 - **Proposta:**
   - um AWS Budget mensal com alerta por e-mail em 50%, 80% e 100% de um teto (por exemplo, US$ 45);
   - um alarme de `Errors` por Lambda.

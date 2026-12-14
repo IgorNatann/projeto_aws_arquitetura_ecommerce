@@ -8,7 +8,7 @@
 
 Plataforma de dados **serverless** na AWS, construída como projeto de portfólio de engenharia de dados. Hoje uma Lambda na VPC extrai os dados transacionais de um e-commerce (RDS PostgreSQL) e grava um CSV por tabela no Bronze do data lake (S3). Uma segunda Lambda, a Silver, transforma esse Bronze em Parquet limpo e tipado, com as regras de qualidade em configuração. A infraestrutura é declarada em AWS SAM. Uma terceira Lambda, a Gold, monta um star schema (fatos e dimensões) sobre a Silver, uma tabela por evento, consultável no Athena. Duas máquinas do Step Functions encadeiam extração → Silver → Gold; elas foram criadas no console e são versionadas como ASL em [`infra/stepfunctions/`](infra/stepfunctions/README.md). Um agendamento do EventBridge Scheduler inicia o pipeline todo dia às 00h, e um dashboard do CloudWatch acompanha as execuções, as Lambdas e as linhas por tabela.
 
-> *English summary:* serverless data platform on AWS (Lambda, S3, Step Functions, Athena, Glue). Deployed today: a SAM-managed Lambda inside the VPC reads an e-commerce OLTP database (RDS PostgreSQL) as a read-only user with an RDS IAM auth token (no stored password, no interface endpoint) and lands one CSV per table in the S3 Bronze layer (verified end to end), and a config-driven Silver Lambda (incremental, idempotent, with an Athena-queryable data quality log) turns it into partitioned Parquet. A star-schema Gold Lambda (one table per event, catalog by versioned Athena DDL) is deployed and reconciles with the Silver, and two Step Functions state machines (console-created, exported and versioned as ASL with drift checks) chain extraction, Silver and Gold, started every night by EventBridge Scheduler and monitored on a CloudWatch dashboard. Infrastructure as code with AWS SAM (the console-created RDS and bucket stay outside the stack), a Free plan guardrail, 222 automated tests and 14 architecture decision records.
+> *English summary:* serverless data platform on AWS (Lambda, S3, Step Functions, Athena, Glue). Deployed today: a SAM-managed Lambda inside the VPC reads an e-commerce OLTP database (RDS PostgreSQL) as a read-only user with an RDS IAM auth token (no stored password, no interface endpoint) and lands one CSV per table in the S3 Bronze layer (verified end to end), and a config-driven Silver Lambda (incremental, idempotent, with an Athena-queryable data quality log) turns it into partitioned Parquet. A star-schema Gold Lambda (one table per event, catalog by versioned Athena DDL) is deployed and reconciles with the Silver, and two Step Functions state machines (console-created, exported and versioned as ASL with drift checks) chain extraction, Silver and Gold, started every night by EventBridge Scheduler and monitored on a CloudWatch dashboard. Infrastructure as code with AWS SAM (the console-created RDS and bucket stay outside the stack), a Free plan guardrail, 222 automated tests and 15 architecture decision records.
 
 **Status:**
 - **07/12/2026:** primeiro deploy na AWS. A Lambda de extração lê o RDS e grava 5 CSVs no `bronze/` (49 clientes, 30 produtos, 500 pedidos, 1485 itens e 1384 pagamentos).
@@ -29,6 +29,7 @@ Plataforma de dados **serverless** na AWS, construída como projeto de portfóli
   - o dashboard `ecom-dp-pipeline` do CloudWatch reúne as execuções, a saúde das Lambdas e as linhas por tabela ([painel](infra/cloudwatch/README.md)), também no Free Tier;
   - as máquinas foram criadas no console, como no curso, e ficam fora da stack SAM. A definição e as roles são exportadas para o repositório (`scripts/stepfunctions_export.py`, com `--check` para apontar divergência), e um teste confere transições, Lambdas, permissões e o Map contra o catálogo da Gold;
   - um e-mail avisa quando uma execução falha, dá timeout ou é abortada: regra do EventBridge `ecom-dp-pipeline-falha` → tópico SNS `ecom-dp-alertas` ([`infra/alertas/`](infra/alertas/README.md));
+  - 7 alarmes do CloudWatch avisam no mesmo tópico o que só a métrica mostra: erro de qualquer Lambda, throttling, duração perto do timeout, o Scheduler sem conseguir iniciar o pipeline e a Silver removendo mais de 1% dos itens ([`infra/cloudwatch/alarmes.json`](infra/cloudwatch/alarmes.json), [ADR 0015](docs/adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md));
   - o agendamento, o dashboard e os alertas também ficam fora da stack, aplicados pela CLI a partir de arquivos versionados em `infra/`, cada um com o seu teste.
 
 Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
@@ -51,11 +52,11 @@ Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
   - um **guardrail IAM** que impede a conta de sair do Free plan ([ADR 0006](docs/adr/0006-conta-free-plan-e-acesso-iam.md));
   - identidades separadas: o root da conta AWS e o usuário mestre `root` do RDS são só para administração, e o dia a dia usa o usuário IAM `engenheiro-dados-igor` ([quem acessa o quê](docs/acesso-a-conta.md#identidades-em-uso)).
 - **Engenharia de software:**
-  - 220 testes com pytest, mais 2 de integração ([camadas de validação](#testes-e-validação)), incluindo integração ponta a ponta contra o PostgreSQL 18 em Docker, testes que impedem os configs, os contratos e as DDLs do Athena (Silver e Gold) de divergirem e testes que conferem as máquinas do Step Functions, o agendamento e o dashboard contra o template e os catálogos;
+  - 232 testes com pytest, mais 2 de integração ([camadas de validação](#testes-e-validação)), incluindo integração ponta a ponta contra o PostgreSQL 18 em Docker, testes que impedem os configs, os contratos e as DDLs do Athena (Silver e Gold) de divergirem e testes que conferem as máquinas do Step Functions, o agendamento e o dashboard contra o template e os catálogos;
   - pre-commit com ruff, sqlfluff e gitleaks;
   - Conventional Commits e versões SemVer;
   - CI no GitHub Actions (pre-commit, testes das Lambdas, `sam validate --lint` e `sam build`, e smoke test do OLTP) e deploy manual por change set, com role de serviço ([ADR 0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md));
-  - [14 ADRs](docs/adr/README.md) com alternativas e consequências.
+  - [15 ADRs](docs/adr/README.md) com alternativas e consequências.
 
 ## Testes e validação
 
@@ -69,12 +70,12 @@ Cada mudança passa por camadas de verificação, da mais barata (no commit, sem
 | SQL | Views e consultas de negócio e de qualidade rodam sobre a Gold e a Silver geradas pelos testes, sem conta AWS | DuckDB como "Athena local" (14 testes) | Idem |
 | Integração | O pipeline lê o PostgreSQL 18 real, com as inconsistências propositais do OLTP | OLTP em Docker; testes marcados `integration` | No CI (job `oltp-docker`) e localmente com o container no ar |
 | Infraestrutura | Template válido, pacote construído, IAM da extração restrito ao `etl_reader` | `sam validate --lint`, `sam build` e testes sobre o `template.yaml` | No CI (job `sam`) e no portão `scripts/pre_deploy.py` |
-| Orquestração e observabilidade | As máquinas, o agendamento e o dashboard, criados fora da stack, batem com o código: Lambda renomeada ou tabela nova sem passo ou sem gráfico quebra o teste | `test_stepfunctions` (transições, Lambdas, permissões e Map = catálogo da Gold), `test_scheduler` e `test_cloudwatch_dashboard` (18 testes); `stepfunctions_export.py --check` contra o que está publicado | Em todo push e no CI; o `--check` depois de cada edição no console |
+| Orquestração e observabilidade | As máquinas, o agendamento, o dashboard, o alerta e os alarmes, criados fora da stack, batem com o código: Lambda renomeada ou tabela nova sem passo ou sem gráfico quebra o teste | `test_stepfunctions` (transições, Lambdas, permissões e Map = catálogo da Gold), `test_scheduler`, `test_cloudwatch_dashboard`, `test_alertas` e `test_cloudwatch_alarmes` (30 testes, incluindo o limite gratuito de métricas); `stepfunctions_export.py --check` e `cloudwatch_alarmes.py --check` contra o que está publicado | Em todo push e no CI; o `--check` depois de cada edição no console |
 | Deploy | Só muda o que se espera | Change set revisado antes de executar, com role de serviço ([ADR 0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md)) | A cada deploy |
 | Validação na AWS | As camadas fecham entre si com dados reais | Invocação das Lambdas e conciliação no Athena: Bronze = Silver + log de qualidade, zero chave duplicada, `fact_sales` = itens de pedidos pagos da Silver | Depois de cada deploy e no [teste ponta a ponta](docs/teste-ponta-a-ponta.md) |
 | Qualidade em produção | Nenhum dado some em silêncio | Log de qualidade consultável no Athena, flags de negócio e métricas EMF por tabela ([regras](docs/data-quality.md)) | Em toda execução da Silver |
 
-**Números de hoje:** 222 testes (220 sem Docker e 2 de integração), 4 jobs no CI (pre-commit, testes das Lambdas, `sam` e `oltp-docker`), mais a revisão automática do CodeRabbit em cada PR, e o pipeline validado na AWS em 5 rodadas:
+**Números de hoje:** 234 testes (232 sem Docker e 2 de integração), 4 jobs no CI (pre-commit, testes das Lambdas, `sam` e `oltp-docker`), mais a revisão automática do CodeRabbit em cada PR, e o pipeline validado na AWS em 5 rodadas:
 
 | Data | Validação | Resultado |
 |---|---|---|
@@ -92,7 +93,7 @@ Cada mudança passa por camadas de verificação, da mais barata (no commit, sem
 
 ![Arquitetura atual da plataforma: VPC com RDS, Lambda de extração com autenticação IAM e endpoint S3, S3 com bronze, silver e gold, Step Functions, Athena, IAM, Glue, CloudWatch, SNS, SAM, GitHub Actions e Docker](img/arquitetura-atual.png)
 
-Linha cheia é o que está **implantado e validado** (07 a 10/12/2026): RDS, Lambda de extração com autenticação IAM ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)), o Gateway Endpoint do S3, as Lambdas Silver e Gold (fora da VPC), o bucket com `bronze/`, `silver/` e `gold/`, o Glue com os databases `bronze`, `silver` e `gold`, o Athena, o IAM com o guardrail e o CloudWatch Logs. O Step Functions, o EventBridge Scheduler e o dashboard do CloudWatch entraram em 14/12/2026; o diagrama ainda mostra o Step Functions tracejado e não mostra o Scheduler. Linha tracejada é o **planejado**: os alarmes do CloudWatch. O SNS entrou em 14/12/2026, com o alerta de falha do pipeline por e-mail ([`infra/alertas/`](infra/alertas/README.md)), e o diagrama ainda o mostra tracejado. O diagrama editável está em [`img/arquitetura-atual.svg`](img/arquitetura-atual.svg).
+Linha cheia é o que está **implantado e validado** (07 a 10/12/2026): RDS, Lambda de extração com autenticação IAM ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)), o Gateway Endpoint do S3, as Lambdas Silver e Gold (fora da VPC), o bucket com `bronze/`, `silver/` e `gold/`, o Glue com os databases `bronze`, `silver` e `gold`, o Athena, o IAM com o guardrail e o CloudWatch Logs. O Step Functions, o EventBridge Scheduler e o dashboard do CloudWatch entraram em 14/12/2026; o diagrama ainda mostra o Step Functions tracejado e não mostra o Scheduler. Linha tracejada era o **planejado**. O SNS e os alarmes do CloudWatch entraram em 14/12/2026, com o alerta de falha por e-mail ([`infra/alertas/`](infra/alertas/README.md), [ADR 0015](docs/adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md)), e o diagrama ainda os mostra tracejados. O diagrama editável está em [`img/arquitetura-atual.svg`](img/arquitetura-atual.svg).
 
 A Lambda de extração, declarada em `infra/sam/template.yaml`, roda na VPC do RDS, entra no banco como `etl_reader` com token IAM ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)) e grava `bronze/<tabela>/<tabela>_AAAAMMDD_HHMMSS.csv` pelo Gateway Endpoint do S3. A zona de pouso `raw/` e a promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) estão suspensas. O RDS e o bucket foram criados pelo console, junto ao curso, e continuam fora da stack SAM ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
 
@@ -126,7 +127,7 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 | Consumo ✅ | Athena | Consultas SQL sobre a Gold, 2 views de performance e as consultas das perguntas de negócio |
 | Orquestração 🔄 | Step Functions, EventBridge Scheduler | Encadeia extração → Silver → Gold (a Gold com as 7 tabelas em paralelo) e inicia o pipeline todo dia às 00h; fora da stack SAM e versionados em `infra/` até a [#11](../../issues/11) |
 | Governança | IAM, Glue Data Catalog | Controle de acesso (inclui o guardrail do Free plan) e catálogo de metadados |
-| Observabilidade 🔄 | CloudWatch, EventBridge, SNS | Logs com 14 dias (Silver e Gold), métricas EMF por tabela, o dashboard `ecom-dp-pipeline` e o e-mail de falha do pipeline (EventBridge → SNS) ✅; alarmes de erro por Lambda e de qualidade ⬜ |
+| Observabilidade 🔄 | CloudWatch, EventBridge, SNS | Logs com 14 dias (Silver e Gold), métricas EMF por tabela, o dashboard `ecom-dp-pipeline`, o e-mail de falha do pipeline (EventBridge → SNS) e 7 alarmes do CloudWatch no mesmo tópico ✅ ([ADR 0015](docs/adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md)); AWS Budget ⬜ |
 
 ## Stack
 
@@ -156,6 +157,7 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 | [0012](docs/adr/0012-gold-star-schema-em-lambda.md) | Gold em star schema numa Lambda, uma tabela por evento |
 | [0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md) | Deploy com role de serviço do CloudFormation e transformação do SAM local |
 | [0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md) | Autenticação IAM do RDS na extração, no lugar do Secrets Manager (implantada em 10/12/2026) |
+| [0015](docs/adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md) | Alertas: fato vira regra do EventBridge, medida vira alarme do CloudWatch, num tópico SNS só (implantada em 14/12/2026) |
 
 Índice completo, com as decisões substituídas: [`docs/adr/`](docs/adr/README.md).
 
@@ -218,7 +220,8 @@ O runner executa tudo numa única transação e aborta se o banco já tiver sido
 - **Orquestração (14/12/2026):** Step Functions criado no console e versionado em [`infra/stepfunctions/`](infra/stepfunctions/README.md), com agendamento diário às 00h pelo EventBridge Scheduler ([`infra/scheduler/`](infra/scheduler/README.md)); levá-los para o SAM continua na [#11](../../issues/11).
 - **Observabilidade (14/12/2026):** dashboard `ecom-dp-pipeline` no CloudWatch, aplicado pela CLI e versionado em [`infra/cloudwatch/`](infra/cloudwatch/README.md) ([painel](#painel-do-pipeline-cloudwatch)).
 - **Alerta de falha (14/12/2026):** execução do Step Functions com falha, timeout ou abortada vira e-mail, por uma regra do EventBridge e um tópico SNS ([`infra/alertas/`](infra/alertas/README.md)).
-- **Sem infraestrutura ainda:** os alarmes do CloudWatch (erro por Lambda e qualidade) têm só o desenho ([#13](../../issues/13)). A extração incremental e a promoção por contrato saíram do código na `v0.4.0` (histórico na tag `v0.3.2`).
+- **Alarmes do CloudWatch (14/12/2026):** 7 alarmes, 8 das 10 métricas gratuitas, no tópico do alerta. Aplicados por `scripts/cloudwatch_alarmes.py`, com `--check` ([`infra/cloudwatch/alarmes.json`](infra/cloudwatch/alarmes.json)). A diferença entre EventBridge, Scheduler, alarmes, dashboard e SNS está no [ADR 0015](docs/adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md).
+- **Sem infraestrutura ainda:** o AWS Budget ([#13](../../issues/13)). A extração incremental e a promoção por contrato saíram do código na `v0.4.0` (histórico na tag `v0.3.2`).
 - **Bronze consultável (08/12/2026):** 5 tabelas externas no database `bronze` do Glue, criadas por DDL no Athena (`sql/athena/bronze/`). O **Glue Crawler está bloqueado na conta** (`CreateCrawler` retorna *Account is denied access*, também para o root), então o catálogo é mantido por DDL. Cada execução da Lambda grava arquivos novos e a tabela lê todos, de modo que reextrair duplica as linhas na Bronze. A Silver deduplica. Em 14/12 cada tabela tinha 7 arquivos, de extrações entre 07 e 14/12.
 - **Custo medido (último levantamento, 07/12):** US$ 2,26 de uso bruto de 01 a 07/12, todo coberto por créditos; sobram US$ 157,56 ([detalhes](#custos)).
 - **Falta:**
@@ -246,7 +249,7 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 5 – Gold | Star schema ([modelo](docs/gold_model.md), [ADR 0012](docs/adr/0012-gold-star-schema-em-lambda.md)): Lambda `lambda_gold` com 5 dimensões e 2 fatos, DDLs em [`sql/athena/gold/`](sql/athena/gold/), publicada em 09/12 e conciliada com a Silver ✅ | ✅ | [#10](../../issues/10) |
 | 6 – Orquestração | Step Functions e agendamento | 🔄 Máquinas e agendamento às 00h desde 14/12 (versionados, fora do SAM); falta levar ao SAM | [#11](../../issues/11) |
 | 7 – Consumo | Consulta à Bronze no Athena ✅ (DDLs em [`sql/athena/bronze/`](sql/athena/bronze/)); views e [consultas das perguntas de negócio](docs/queries/README.md) sobre a Gold, testadas no DuckDB e rodando no Athena ✅ | ✅ | [#12](../../issues/12) |
-| 8 – Observabilidade | Log groups da Silver e da Gold com 14 dias e métricas EMF ✅; dashboard pela CLI ✅ (14/12, [`infra/cloudwatch/`](infra/cloudwatch/README.md)); e-mail de falha do pipeline por EventBridge e SNS ✅ (14/12, [`infra/alertas/`](infra/alertas/README.md)); alarmes do CloudWatch e AWS Budget ⬜ ([detalhes](docs/observabilidade.md)) | 🔄 | [#13](../../issues/13) |
+| 8 – Observabilidade | Log groups da Silver e da Gold com 14 dias e métricas EMF ✅; dashboard pela CLI ✅ (14/12, [`infra/cloudwatch/`](infra/cloudwatch/README.md)); e-mail de falha do pipeline por EventBridge e SNS e 7 alarmes do CloudWatch ✅ (14/12, [`infra/alertas/`](infra/alertas/README.md), [ADR 0015](docs/adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md)); AWS Budget ⬜ ([detalhes](docs/observabilidade.md)) | 🔄 | [#13](../../issues/13) |
 | 9 – CI/CD | Primeiro deploy na AWS: Lambda de extração via `sam deploy` e custos medidos ([custos](docs/custos.md)) | ✅ | [#38](../../issues/38) |
 | 9 – CI/CD | Segundo deploy: Lambda Silver na mesma stack, change set só com inclusões | ✅ | [#9](../../issues/9) |
 | 9 – CI/CD | Terceiro deploy: Lambda Gold, com role de serviço e change set traduzido localmente ([ADR 0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md)) | ✅ | [#10](../../issues/10) |
@@ -324,12 +327,12 @@ Estimativa com preço de lista e 730 horas por mês, mantendo tudo ligado. O end
 ├── infra/sam/      # template.yaml (SAM): as três Lambdas, roles e log groups
 ├── infra/stepfunctions/ # ASL e roles das máquinas criadas no console (export com --check)
 ├── infra/scheduler/     # agendamento das 00h e a role dele, aplicados pela CLI
-├── infra/cloudwatch/    # dashboard ecom-dp-pipeline, aplicado pela CLI
+├── infra/cloudwatch/    # dashboard ecom-dp-pipeline (CLI) e alarmes (scripts/cloudwatch_alarmes.py)
 ├── infra/alertas/       # regra do EventBridge e tópico SNS do e-mail de falha
 ├── iam/            # guardrail do Free plan e policies da role de serviço do deploy
 ├── src/pipeline/   # lambda_extract_bronze/ (RDS -> S3), lambda_extract_silver/ (Silver), lambda_transform_gold/ (Gold), limpeza e contratos
 ├── tests/          # testes automatizados (pytest)
-└── scripts/        # apply_oltp.py (carga), rds_acesso_ip.py (IP no RDS), rds_admin.py (bancos e senhas), athena_views.py, pre_deploy.py e sam_deploy.py (deploy), stepfunctions_export.py, relatorio_custos.py
+└── scripts/        # apply_oltp.py (carga), rds_acesso_ip.py (IP no RDS), rds_admin.py (bancos e senhas), athena_views.py, pre_deploy.py e sam_deploy.py (deploy), stepfunctions_export.py, cloudwatch_alarmes.py, relatorio_custos.py
 ```
 
 ## Licença

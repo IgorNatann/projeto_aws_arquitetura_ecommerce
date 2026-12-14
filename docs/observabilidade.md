@@ -5,7 +5,8 @@
 >   - os log groups `/aws/lambda/lambda_silver` e `/aws/lambda/lambda_gold`, declarados no template com 14 dias de retenção;
 >   - as métricas EMF da Silver e da Gold, publicadas a cada execução.
 > - **Implantado (14/12/2026):** o dashboard `ecom-dp-pipeline`, pela CLI e fora da stack ([`infra/cloudwatch/`](../infra/cloudwatch/README.md)), e o e-mail de falha do pipeline: regra do EventBridge `ecom-dp-pipeline-falha` → tópico SNS `ecom-dp-alertas` ([`infra/alertas/`](../infra/alertas/README.md)).
-> - **Desenho:** os alarmes do CloudWatch e o budget, e levar o dashboard e os alertas, entram no `template.yaml` junto com o Step Functions ([#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13)).
+> - **Implantado (14/12/2026):** 7 alarmes do CloudWatch no mesmo tópico ([abaixo](#alarmes), [ADR 0015](adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md)).
+> - **Desenho:** o budget, e levar o dashboard, os alertas e os alarmes, entram no `template.yaml` junto com o Step Functions ([#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13)).
 >   - No desenho com Terraform, removido na [ADR 0009](adr/0009-sam-no-lugar-do-terraform.md), esses recursos já eram declarados. A tag `pre-sam` guarda as definições, com o prefixo `ecom-dp-dev-` nos nomes.
 >   - A prioridade e o custo estão em [melhorias futuras](melhorias-futuras.md#1-alerta-de-orçamento-e-alarmes).
 
@@ -32,15 +33,20 @@ As métricas usam o Embedded Metric Format (`pipeline.metrics`), no namespace `E
 
 O significado de cada métrica da Silver está em [Data Quality](data-quality.md).
 
-## Alarmes (desenho)
+## Alarmes
 
-Todos notificam o tópico SNS `ecom-dp-alertas`, que já existe.
+Implantados em 14/12/2026 ([ADR 0015](adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md)). Todos avisam o tópico SNS `ecom-dp-alertas` quando entram em `ALARM`. A definição está em [`infra/cloudwatch/alarmes.json`](../infra/cloudwatch/alarmes.json), aplicada por `scripts/cloudwatch_alarmes.py` (com `--check`).
 
-| Alarme | Condição |
-|---|---|
-| `<função>-errors`, um por Lambda (extração, Silver e Gold) | `Errors >= 1` em 5 minutos. Avisa também quando volta ao normal |
-| Execução do Step Functions com falha, timeout ou abortada | Qualquer execução nesses estados. **Implantado em 14/12/2026** como regra do EventBridge, e não como alarme ([`infra/alertas/`](../infra/alertas/README.md)) |
-| Qualidade da Silver | `RowsRemoved` ou `FieldsNullified` acima de um limite por tabela, a definir com o histórico das execuções |
+| Aviso | Condição | Onde |
+|---|---|---|
+| Execução do Step Functions com falha, timeout ou abortada | Qualquer execução nesses estados | Regra do EventBridge, e não alarme ([`infra/alertas/`](../infra/alertas/README.md)) |
+| `ecom-dp-lambda-erros` | Soma de `Errors` de todas as Lambdas ≥ 1 em 5 minutos | Alarme |
+| `ecom-dp-lambda-throttles` | Soma de `Throttles` ≥ 1 em 5 minutos | Alarme |
+| `ecom-dp-<função>-perto-do-timeout`, um por Lambda | Duração máxima ≥ 80% do timeout | Alarme |
+| `ecom-dp-scheduler-invocacao-perdida` | O Scheduler esgotou os retries sem iniciar a máquina | Alarme |
+| `ecom-dp-silver-itens-removidos` | Mais de 1% dos itens lidos do Bronze removidos numa hora (histórico: 0,34%) | Alarme |
+
+O desenho anterior tinha um alarme de erro por Lambda, com aviso de volta ao normal, e um de qualidade por tabela. A [ADR 0015](adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md) explica por que mudou: a métrica agregada da conta cobre as três Lambdas com uma métrica só, o aviso de volta ao normal não diz nada num pipeline diário, e o alarme por tabela gastaria as 10 métricas gratuitas.
 
 A Silver não falha por causa de dados ruins. Ela anula o campo, cria a flag ou remove a linha e registra no log de qualidade ([ADR 0011](adr/0011-silver-dirigida-por-configuracao.md)). Por isso, o alarme de qualidade olha as métricas, e não os erros da função.
 
