@@ -1,0 +1,775 @@
+{
+  "start": "-P14D",
+  "periodOverride": "inherit",
+  "widgets": [
+    {
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 2,
+      "properties": {
+        "markdown": "# Pipeline de dados: Bronze → Silver → Gold\nAgendado todo dia às 00h de Brasília (`ecom-dp-ingestao-diaria`). Uma execução por dia: os gráficos usam períodos de 1 dia. Versionado em `infra/cloudwatch/`; roteiro de teste em `docs/teste-ponta-a-ponta.md`."
+      }
+    },
+    {
+      "type": "text",
+      "x": 0,
+      "y": 2,
+      "width": 24,
+      "height": 1,
+      "properties": {
+        "markdown": "## Orquestração (Step Functions)"
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 3,
+      "width": 12,
+      "height": 5,
+      "properties": {
+        "title": "Execuções com sucesso e com falha no período",
+        "region": "us-east-2",
+        "view": "singleValue",
+        "stacked": false,
+        "stat": "Sum",
+        "period": 86400,
+        "metrics": [
+          [
+            "AWS/States",
+            "ExecutionsSucceeded",
+            "StateMachineArn",
+            "arn:aws:states:us-east-2:208340744876:stateMachine:step-datalake-ingestion",
+            {
+              "label": "Ingestão: sucesso",
+              "color": "#0aac23"
+            }
+          ],
+          [
+            "AWS/States",
+            "ExecutionsFailed",
+            "StateMachineArn",
+            "arn:aws:states:us-east-2:208340744876:stateMachine:step-datalake-ingestion",
+            {
+              "label": "Ingestão: falha",
+              "color": "#dc3c3d"
+            }
+          ],
+          [
+            "AWS/States",
+            "ExecutionsSucceeded",
+            "StateMachineArn",
+            "arn:aws:states:us-east-2:208340744876:stateMachine:step-datalake-sales-gold",
+            {
+              "label": "Gold: sucesso",
+              "color": "#0aac23"
+            }
+          ],
+          [
+            "AWS/States",
+            "ExecutionsFailed",
+            "StateMachineArn",
+            "arn:aws:states:us-east-2:208340744876:stateMachine:step-datalake-sales-gold",
+            {
+              "label": "Gold: falha",
+              "color": "#dc3c3d"
+            }
+          ]
+        ],
+        "setPeriodToTimeRange": true
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 3,
+      "width": 12,
+      "height": 5,
+      "properties": {
+        "title": "Duração das execuções (ms)",
+        "region": "us-east-2",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Maximum",
+        "period": 86400,
+        "metrics": [
+          [
+            "AWS/States",
+            "ExecutionTime",
+            "StateMachineArn",
+            "arn:aws:states:us-east-2:208340744876:stateMachine:step-datalake-ingestion",
+            {
+              "label": "Ingestão (Bronze → Gold)",
+              "color": "#257de0"
+            }
+          ],
+          [
+            "AWS/States",
+            "ExecutionTime",
+            "StateMachineArn",
+            "arn:aws:states:us-east-2:208340744876:stateMachine:step-datalake-sales-gold",
+            {
+              "label": "Gold (Map das 7 tabelas)",
+              "color": "#00b894"
+            }
+          ]
+        ],
+        "yAxis": {
+          "left": {
+            "label": "ms",
+            "showUnits": false,
+            "min": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "x": 0,
+      "y": 8,
+      "width": 24,
+      "height": 1,
+      "properties": {
+        "markdown": "## Saúde das Lambdas"
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 9,
+      "width": 8,
+      "height": 5,
+      "properties": {
+        "title": "Invocações por dia",
+        "region": "us-east-2",
+        "view": "bar",
+        "stacked": false,
+        "stat": "Sum",
+        "period": 86400,
+        "metrics": [
+          [
+            "AWS/Lambda",
+            "Invocations",
+            "FunctionName",
+            "lambda_extract_bronze",
+            {
+              "label": "Bronze (extração)",
+              "color": "#257de0"
+            }
+          ],
+          [
+            "AWS/Lambda",
+            "Invocations",
+            "FunctionName",
+            "lambda_silver",
+            {
+              "label": "Silver",
+              "color": "#f47230"
+            }
+          ],
+          [
+            "AWS/Lambda",
+            "Invocations",
+            "FunctionName",
+            "lambda_gold",
+            {
+              "label": "Gold",
+              "color": "#00b894"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 8,
+      "y": 9,
+      "width": 8,
+      "height": 5,
+      "properties": {
+        "title": "Erros por dia",
+        "region": "us-east-2",
+        "view": "bar",
+        "stacked": false,
+        "stat": "Sum",
+        "period": 86400,
+        "metrics": [
+          [
+            "AWS/Lambda",
+            "Errors",
+            "FunctionName",
+            "lambda_extract_bronze",
+            {
+              "label": "Bronze (extração)",
+              "color": "#257de0"
+            }
+          ],
+          [
+            "AWS/Lambda",
+            "Errors",
+            "FunctionName",
+            "lambda_silver",
+            {
+              "label": "Silver",
+              "color": "#f47230"
+            }
+          ],
+          [
+            "AWS/Lambda",
+            "Errors",
+            "FunctionName",
+            "lambda_gold",
+            {
+              "label": "Gold",
+              "color": "#00b894"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 16,
+      "y": 9,
+      "width": 8,
+      "height": 5,
+      "properties": {
+        "title": "Throttles por dia (limite da conta: 10 simultâneas)",
+        "region": "us-east-2",
+        "view": "bar",
+        "stacked": false,
+        "stat": "Sum",
+        "period": 86400,
+        "metrics": [
+          [
+            "AWS/Lambda",
+            "Throttles",
+            "FunctionName",
+            "lambda_extract_bronze",
+            {
+              "label": "Bronze (extração)",
+              "color": "#257de0"
+            }
+          ],
+          [
+            "AWS/Lambda",
+            "Throttles",
+            "FunctionName",
+            "lambda_silver",
+            {
+              "label": "Silver",
+              "color": "#f47230"
+            }
+          ],
+          [
+            "AWS/Lambda",
+            "Throttles",
+            "FunctionName",
+            "lambda_gold",
+            {
+              "label": "Gold",
+              "color": "#00b894"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 14,
+      "width": 12,
+      "height": 5,
+      "properties": {
+        "title": "Duração média por invocação (ms)",
+        "region": "us-east-2",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Average",
+        "period": 86400,
+        "metrics": [
+          [
+            "AWS/Lambda",
+            "Duration",
+            "FunctionName",
+            "lambda_extract_bronze",
+            {
+              "label": "Bronze (extração)",
+              "color": "#257de0"
+            }
+          ],
+          [
+            "AWS/Lambda",
+            "Duration",
+            "FunctionName",
+            "lambda_silver",
+            {
+              "label": "Silver",
+              "color": "#f47230"
+            }
+          ],
+          [
+            "AWS/Lambda",
+            "Duration",
+            "FunctionName",
+            "lambda_gold",
+            {
+              "label": "Gold",
+              "color": "#00b894"
+            }
+          ]
+        ],
+        "yAxis": {
+          "left": {
+            "label": "ms",
+            "showUnits": false,
+            "min": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 14,
+      "width": 12,
+      "height": 5,
+      "properties": {
+        "title": "Duração máxima por invocação (ms; timeout 300 s Bronze/Gold, 120 s Silver)",
+        "region": "us-east-2",
+        "view": "timeSeries",
+        "stacked": false,
+        "stat": "Maximum",
+        "period": 86400,
+        "metrics": [
+          [
+            "AWS/Lambda",
+            "Duration",
+            "FunctionName",
+            "lambda_extract_bronze",
+            {
+              "label": "Bronze (extração)",
+              "color": "#257de0"
+            }
+          ],
+          [
+            "AWS/Lambda",
+            "Duration",
+            "FunctionName",
+            "lambda_silver",
+            {
+              "label": "Silver",
+              "color": "#f47230"
+            }
+          ],
+          [
+            "AWS/Lambda",
+            "Duration",
+            "FunctionName",
+            "lambda_gold",
+            {
+              "label": "Gold",
+              "color": "#00b894"
+            }
+          ]
+        ],
+        "yAxis": {
+          "left": {
+            "label": "ms",
+            "showUnits": false,
+            "min": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "text",
+      "x": 0,
+      "y": 19,
+      "width": 24,
+      "height": 1,
+      "properties": {
+        "markdown": "## Dados processados (métricas EMF da Silver e da Gold, namespace `EcomDataPlatform`)"
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 20,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Silver: linhas lidas do Bronze e gravadas na Silver (maior valor no período)",
+        "region": "us-east-2",
+        "view": "bar",
+        "stacked": false,
+        "stat": "Maximum",
+        "period": 86400,
+        "metrics": [
+          [
+            "EcomDataPlatform",
+            "RowsBronze",
+            "Entity",
+            "clientes",
+            "Layer",
+            "silver",
+            {
+              "label": "clientes: Bronze",
+              "color": "#257de0"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsSilver",
+            "Entity",
+            "clientes",
+            "Layer",
+            "silver",
+            {
+              "label": "clientes: Silver",
+              "color": "#f47230"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsBronze",
+            "Entity",
+            "produtos",
+            "Layer",
+            "silver",
+            {
+              "label": "produtos: Bronze",
+              "color": "#257de0"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsSilver",
+            "Entity",
+            "produtos",
+            "Layer",
+            "silver",
+            {
+              "label": "produtos: Silver",
+              "color": "#f47230"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsBronze",
+            "Entity",
+            "pagamentos",
+            "Layer",
+            "silver",
+            {
+              "label": "pagamentos: Bronze",
+              "color": "#257de0"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsSilver",
+            "Entity",
+            "pagamentos",
+            "Layer",
+            "silver",
+            {
+              "label": "pagamentos: Silver",
+              "color": "#f47230"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsBronze",
+            "Entity",
+            "pedidos",
+            "Layer",
+            "silver",
+            {
+              "label": "pedidos: Bronze",
+              "color": "#257de0"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsSilver",
+            "Entity",
+            "pedidos",
+            "Layer",
+            "silver",
+            {
+              "label": "pedidos: Silver",
+              "color": "#f47230"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsBronze",
+            "Entity",
+            "itens_pedido",
+            "Layer",
+            "silver",
+            {
+              "label": "itens_pedido: Bronze",
+              "color": "#257de0"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsSilver",
+            "Entity",
+            "itens_pedido",
+            "Layer",
+            "silver",
+            {
+              "label": "itens_pedido: Silver",
+              "color": "#f47230"
+            }
+          ]
+        ],
+        "setPeriodToTimeRange": true
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 20,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Silver: linhas removidas e campos anulados (vão para o data_quality_log)",
+        "region": "us-east-2",
+        "view": "bar",
+        "stacked": false,
+        "stat": "Maximum",
+        "period": 86400,
+        "metrics": [
+          [
+            "EcomDataPlatform",
+            "RowsRemoved",
+            "Entity",
+            "clientes",
+            "Layer",
+            "silver",
+            {
+              "label": "clientes: removidas",
+              "color": "#ee7fac"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "FieldsNullified",
+            "Entity",
+            "clientes",
+            "Layer",
+            "silver",
+            {
+              "label": "clientes: anulados",
+              "color": "#6a4ce2"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsRemoved",
+            "Entity",
+            "produtos",
+            "Layer",
+            "silver",
+            {
+              "label": "produtos: removidas",
+              "color": "#ee7fac"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "FieldsNullified",
+            "Entity",
+            "produtos",
+            "Layer",
+            "silver",
+            {
+              "label": "produtos: anulados",
+              "color": "#6a4ce2"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsRemoved",
+            "Entity",
+            "pagamentos",
+            "Layer",
+            "silver",
+            {
+              "label": "pagamentos: removidas",
+              "color": "#ee7fac"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "FieldsNullified",
+            "Entity",
+            "pagamentos",
+            "Layer",
+            "silver",
+            {
+              "label": "pagamentos: anulados",
+              "color": "#6a4ce2"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsRemoved",
+            "Entity",
+            "pedidos",
+            "Layer",
+            "silver",
+            {
+              "label": "pedidos: removidas",
+              "color": "#ee7fac"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "FieldsNullified",
+            "Entity",
+            "pedidos",
+            "Layer",
+            "silver",
+            {
+              "label": "pedidos: anulados",
+              "color": "#6a4ce2"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsRemoved",
+            "Entity",
+            "itens_pedido",
+            "Layer",
+            "silver",
+            {
+              "label": "itens_pedido: removidas",
+              "color": "#ee7fac"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "FieldsNullified",
+            "Entity",
+            "itens_pedido",
+            "Layer",
+            "silver",
+            {
+              "label": "itens_pedido: anulados",
+              "color": "#6a4ce2"
+            }
+          ]
+        ],
+        "setPeriodToTimeRange": true
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 26,
+      "width": 24,
+      "height": 5,
+      "properties": {
+        "title": "Gold: linhas gravadas por tabela (maior valor no período)",
+        "region": "us-east-2",
+        "view": "bar",
+        "stacked": false,
+        "stat": "Maximum",
+        "period": 86400,
+        "metrics": [
+          [
+            "EcomDataPlatform",
+            "RowsGold",
+            "Entity",
+            "dim_date",
+            "Layer",
+            "gold",
+            {
+              "label": "dim_date",
+              "color": "#00b894"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsGold",
+            "Entity",
+            "dim_customer",
+            "Layer",
+            "gold",
+            {
+              "label": "dim_customer",
+              "color": "#00b894"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsGold",
+            "Entity",
+            "dim_product",
+            "Layer",
+            "gold",
+            {
+              "label": "dim_product",
+              "color": "#00b894"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsGold",
+            "Entity",
+            "dim_canal",
+            "Layer",
+            "gold",
+            {
+              "label": "dim_canal",
+              "color": "#00b894"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsGold",
+            "Entity",
+            "dim_pagamento",
+            "Layer",
+            "gold",
+            {
+              "label": "dim_pagamento",
+              "color": "#00b894"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsGold",
+            "Entity",
+            "fact_sales",
+            "Layer",
+            "gold",
+            {
+              "label": "fact_sales",
+              "color": "#00b894"
+            }
+          ],
+          [
+            "EcomDataPlatform",
+            "RowsGold",
+            "Entity",
+            "fact_inventory",
+            "Layer",
+            "gold",
+            {
+              "label": "fact_inventory",
+              "color": "#00b894"
+            }
+          ]
+        ],
+        "setPeriodToTimeRange": true
+      }
+    }
+  ]
+}

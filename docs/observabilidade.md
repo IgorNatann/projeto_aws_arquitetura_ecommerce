@@ -4,7 +4,8 @@
 > - **Implantado (08 e 09/12/2026):**
 >   - os log groups `/aws/lambda/lambda_silver` e `/aws/lambda/lambda_gold`, declarados no template com 14 dias de retenção;
 >   - as métricas EMF da Silver e da Gold, publicadas a cada execução.
-> - **Desenho:** alarmes, tópico SNS, dashboard e budget entram no `template.yaml` junto com o Step Functions ([#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13)).
+> - **Implantado (14/12/2026):** o dashboard `ecom-dp-pipeline`, pela CLI e fora da stack ([`infra/cloudwatch/`](../infra/cloudwatch/README.md)).
+> - **Desenho:** alarmes, tópico SNS e budget, e levar o dashboard, entram no `template.yaml` junto com o Step Functions ([#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13)).
 >   - No desenho com Terraform, removido na [ADR 0009](adr/0009-sam-no-lugar-do-terraform.md), esses recursos já eram declarados. A tag `pre-sam` guarda as definições, com o prefixo `ecom-dp-dev-` nos nomes.
 >   - A prioridade e o custo estão em [melhorias futuras](melhorias-futuras.md#1-alerta-de-orçamento-e-alarmes).
 
@@ -52,13 +53,15 @@ O tópico não usa criptografia SSE:
 - uma chave própria (CMK) custaria US$ 1 por mês;
 - as mensagens não contêm dados do negócio.
 
-## Dashboard (desenho)
+## Dashboard
 
-Um dashboard no CloudWatch com:
-- as execuções do pipeline;
-- os erros e a duração das Lambdas;
-- as linhas removidas e os campos anulados por tabela da Silver;
-- as linhas gravadas na Gold.
+O dashboard `ecom-dp-pipeline` está no ar desde 14/12/2026, criado pela CLI e versionado em [`infra/cloudwatch/`](../infra/cloudwatch/README.md), fora da stack SAM. Ele mostra:
+- as execuções e a duração das duas máquinas do Step Functions;
+- as invocações, os erros, os throttles e a duração das três Lambdas;
+- as linhas lidas, gravadas e removidas e os campos anulados por tabela da Silver;
+- as linhas gravadas por tabela da Gold.
+
+Cabe no Free Tier: 48 métricas, contra 50 por dashboard e 3 dashboards gratuitos. Levá-lo para o template segue na #13, junto com os alarmes.
 
 ## Budget (desenho)
 
