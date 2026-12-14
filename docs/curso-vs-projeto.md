@@ -16,7 +16,7 @@ Levantamento de 09/12/2026, com o curso em 24%. Fontes: o [diagrama do curso](..
 | Tema | Curso | Projeto | Status |
 |---|---|---|---|
 | Onde roda a Gold | Lambda | Lambda `lambda_gold`, como no curso ([ADR 0012](adr/0012-gold-star-schema-em-lambda.md)); SQL no Athena ou dbt ficam como evolução ([melhorias futuras](melhorias-futuras.md), item 4, e #52) | ✅ Decidido em 09/12 |
-| Orquestração | Step Functions, que chama a Silver passando a configuração no payload | [Melhorias futuras](melhorias-futuras.md) (item 6) propõe começar por um agendamento do EventBridge Scheduler | ❓ |
+| Orquestração | Step Functions, que chama a Silver passando a configuração no payload | Step Functions como no curso, criado no console (14/12): `step-datalake-ingestion` (extração → Silver → Gold com `.sync`) e `step-datalake-sales-gold` (Map com as 7 tabelas). As definições e as roles são exportadas para [`infra/stepfunctions/`](../infra/stepfunctions/README.md); as máquinas ficam fora da stack SAM até a #11. O `table_configs` que o curso passa no payload da Silver está na máquina, mas a Lambda o ignora (linha abaixo) | ✅ Implantado em 14/12 |
 | Configuração da Silver | JSON no evento da Lambda (`table_configs` e `processing_order`) | No código ([`silver_config.py`](../src/pipeline/lambda_extract_silver/silver_config.py)); o evento só aceita `full_refresh` e `tables` ([ADR 0011](adr/0011-silver-dirigida-por-configuracao.md)) | ❓ |
 
 Estes três pontos vêm antes dos outros, porque mudam a #52, as melhorias e o desenho da Gold. Se o curso é a referência, a #52 e as melhorias precisam ser revistas. Se o projeto pode ir além do curso, o ADR 0009 precisa dizer isso.

@@ -1,6 +1,6 @@
 # Teste ponta a ponta do pipeline
 
-Roteiro para testar o pipeline na AWS com dados novos na origem: inserir dados no RDS, rodar extração → Silver → Gold e conferir no Athena que as camadas fecham entre si. A primeira execução, em 11/12/2026, está registrada no fim.
+Roteiro para testar o pipeline na AWS com dados novos na origem: inserir dados no RDS, rodar extração → Silver → Gold e conferir no Athena que as camadas fecham entre si. As execuções de 11/12/2026 (Lambda por Lambda) e de 14/12/2026 (pelo Step Functions) estão registradas no fim.
 
 **O que o teste prova:**
 - a extração entra no RDS com o `etl_reader` por token IAM ([ADR 0014](adr/0014-autenticacao-iam-do-rds-na-extracao.md));
@@ -45,7 +45,15 @@ A carga não é idempotente: cada chamada soma mais 500 pedidos. Cada chamada ta
 
 ## 2. Rodar o pipeline
 
-Na ordem, esperando cada um terminar (`payload.json` com `{}`):
+**Pelo Step Functions (desde 14/12/2026):** uma execução da máquina `step-datalake-ingestion` roda extração → Silver → Gold e espera a Gold terminar ([`infra/stepfunctions/`](../infra/stepfunctions/README.md)):
+
+```powershell
+aws stepfunctions start-execution --state-machine-arn arn:aws:states:us-east-2:208340744876:stateMachine:step-datalake-ingestion --input '{}'
+```
+
+O retorno de cada passo fica no histórico da execução (console ou `aws stepfunctions get-execution-history`), com os mesmos campos descritos abaixo.
+
+**Lambda por Lambda** (para depurar uma etapa), na ordem, esperando cada uma terminar (`payload.json` com `{}`):
 
 ```powershell
 aws lambda invoke --function-name lambda_extract_bronze --cli-binary-format raw-in-base64-out --payload fileb://payload.json --log-type Tail out-extract.json
@@ -120,3 +128,22 @@ Flags da Silver em `pedidos`: `sem_pagamento` 24, `pedido_antes_do_cadastro` 390
 - `gold.fact_inventory`: 30 produtos em 08/12 e 30 em 11/12.
 
 **Custo:** a rodada inteira custou frações de centavo: 9 invocações de Lambda, poucas centenas de requisições ao S3 e 5 consultas no Athena, cada uma cobrada pelo mínimo de 10 MB.
+
+## Execução de 14/12/2026, pelo Step Functions
+
+Primeira execução das duas máquinas de estado, criadas no console e versionadas em [`infra/stepfunctions/`](../infra/stepfunctions/README.md). Sem dado novo no RDS: o objetivo era provar o encadeamento.
+
+| Execução | Duração | Resultado |
+|---|---:|---|
+| `step-datalake-sales-gold` (sozinha) | 8,4 s | `SUCCEEDED`. As 7 tabelas em paralelo no Map: `fact_sales` com 1870 linhas e `fact_inventory` com +30 (foto de 14/12) |
+| `step-datalake-ingestion` | 29,3 s | `SUCCEEDED`, com os três passos abaixo |
+
+| Passo da ingestão | Duração | Resultado |
+|---|---:|---|
+| `lambda_bronze` | 7,4 s | 5 CSVs: 49, 30, 1000, 2958 e 2664 linhas |
+| `lambda_silver_teste` | 17,1 s | Um arquivo novo lido por tabela. 1000 pedidos, 2664 pagamentos e 2948 itens (10 sem produto removidos e no log) |
+| `StartExecution Gold` (`.sync:2`) | 4,8 s | Sub-execução `SUCCEEDED`, com as mesmas 7 tabelas e 1870 linhas na `fact_sales` |
+
+Os números repetem os de 11/12, como esperado sem dado novo: a Bronze ganhou um snapshot, e a Silver e a Gold saíram iguais. A primeira tentativa de salvar o passo da Gold no console falhou com `AccessDeniedException ... not authorized to create managed-rule`, porque a policy recém-criada ainda não tinha propagado; salvar de novo resolveu.
+
+**Custo:** frações de centavo. São cerca de 25 transições de estado, contra 4.000 gratuitas por mês. O que pesou foi o RDS ligado durante o teste.
