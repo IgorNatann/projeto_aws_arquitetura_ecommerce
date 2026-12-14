@@ -1,0 +1,34 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OwnerManagesTheTopic",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::208340744876:root"
+      },
+      "Action": [
+        "sns:GetTopicAttributes",
+        "sns:SetTopicAttributes",
+        "sns:Subscribe",
+        "sns:ListSubscriptionsByTopic",
+        "sns:Publish"
+      ],
+      "Resource": "arn:aws:sns:us-east-2:208340744876:ecom-dp-alertas"
+    },
+    {
+      "Sid": "PipelineFailureRulePublishes",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "events.amazonaws.com"
+      },
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:us-east-2:208340744876:ecom-dp-alertas",
+      "Condition": {
+        "ArnEquals": {
+          "aws:SourceArn": "arn:aws:events:us-east-2:208340744876:rule/ecom-dp-pipeline-falha"
+        }
+      }
+    }
+  ]
+}
