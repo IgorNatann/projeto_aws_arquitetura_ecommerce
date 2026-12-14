@@ -55,15 +55,37 @@
 <circle cx="674" cy="454" r="5" fill="#2E9E4F"/><text x="664" y="458" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado (10/12)</text>
 </g>
 <line x1="522" y1="210" x2="538" y2="210" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
-<g opacity="0.82">
-<rect x="60" y="590" width="230" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
-<rect x="72" y="602" width="44" height="44" rx="6" fill="#E7157B"/>
-<text x="94" y="632" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">SF</text>
-<text x="124" y="620" font-size="14" font-weight="700" fill="#1B2433">Step Functions</text>
-<text x="124" y="638" font-size="11.5" fill="#5F6B7A">extração → Silver → Gold</text>
-<text x="124" y="654" font-size="11.5" fill="#5F6B7A">agendado, com retries</text>
-<text x="280" y="680" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+<rect x="60" y="562" width="650" height="146" rx="8" fill="none" stroke="#E7157B" stroke-width="1.8"/>
+<text x="74" y="582" font-size="13" font-weight="700" fill="#E7157B">Orquestração · fora da stack SAM, versionada em infra/</text>
+<g opacity="1">
+<rect x="70" y="596" width="196" height="100" rx="10" fill="#FFFFFF" stroke="#E7157B" stroke-width="2.5"/>
+<rect x="82" y="608" width="44" height="44" rx="6" fill="#E7157B"/>
+<text x="104" y="638" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">EB</text>
+<text x="134" y="626" font-size="14" font-weight="700" fill="#1B2433">Scheduler</text>
+<text x="134" y="644" font-size="11.5" fill="#5F6B7A">ecom-dp-ingestao-diaria</text>
+<text x="134" y="660" font-size="11.5" fill="#5F6B7A">todo dia às 00h (Brasília)</text>
+<circle cx="250" cy="680" r="5" fill="#2E9E4F"/><text x="240" y="684" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado (14/12)</text>
 </g>
+<g opacity="1">
+<rect x="292" y="596" width="226" height="100" rx="10" fill="#FFFFFF" stroke="#E7157B" stroke-width="2.5"/>
+<rect x="304" y="608" width="44" height="44" rx="6" fill="#E7157B"/>
+<text x="326" y="638" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">SF</text>
+<text x="356" y="626" font-size="14" font-weight="700" fill="#1B2433">Step Functions</text>
+<text x="356" y="644" font-size="11.5" fill="#5F6B7A">extração → Silver → Gold</text>
+<text x="356" y="660" font-size="11.5" fill="#5F6B7A">invoca as 3 Lambdas</text>
+<circle cx="502" cy="680" r="5" fill="#2E9E4F"/><text x="492" y="684" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado (14/12)</text>
+</g>
+<g opacity="1">
+<rect x="544" y="596" width="156" height="100" rx="10" fill="#FFFFFF" stroke="#E7157B" stroke-width="2.5"/>
+<rect x="556" y="608" width="44" height="44" rx="6" fill="#E7157B"/>
+<text x="578" y="638" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">EB</text>
+<text x="608" y="626" font-size="14" font-weight="700" fill="#1B2433">Regra</text>
+<text x="608" y="644" font-size="11.5" fill="#5F6B7A">falha, timeout</text>
+<text x="608" y="660" font-size="11.5" fill="#5F6B7A">ou abortada</text>
+<circle cx="684" cy="680" r="5" fill="#2E9E4F"/><text x="674" y="684" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado (14/12)</text>
+</g>
+<line x1="268" y1="646" x2="290" y2="646" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="520" y1="646" x2="542" y2="646" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
 <rect x="740" y="112" width="390" height="438" rx="8" fill="none" stroke="#7AA116" stroke-width="1.8"/>
 <text x="754" y="134" font-size="13" font-weight="700" fill="#7AA116">S3 · amnz-s3-datalake-ecommerce</text>
 <g opacity="1">
@@ -159,26 +181,29 @@
 <rect x="516" y="790" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#E7157B" stroke-width="2.5"/>
 <rect x="528" y="802" width="44" height="44" rx="6" fill="#E7157B"/>
 <text x="550" y="832" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">CW</text>
-<text x="580" y="820" font-size="14" font-weight="700" fill="#1B2433">CloudWatch Logs</text>
-<text x="580" y="838" font-size="11.5" fill="#5F6B7A">logs das 3 Lambdas</text>
-<text x="580" y="854" font-size="11.5" fill="#5F6B7A">métricas EMF</text>
+<text x="580" y="820" font-size="14" font-weight="700" fill="#1B2433">CloudWatch</text>
+<text x="580" y="838" font-size="11.5" fill="#5F6B7A">logs · métricas EMF</text>
+<text x="580" y="854" font-size="11.5" fill="#5F6B7A">dashboard · 7 alarmes</text>
 <circle cx="700" cy="874" r="5" fill="#2E9E4F"/><text x="690" y="878" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado</text>
 </g>
-<g opacity="0.82">
-<rect x="726" y="790" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#98A2B3" stroke-width="2" stroke-dasharray="7 5"/>
+<g opacity="1">
+<rect x="726" y="790" width="200" height="100" rx="10" fill="#FFFFFF" stroke="#E7157B" stroke-width="2.5"/>
 <rect x="738" y="802" width="44" height="44" rx="6" fill="#E7157B"/>
 <text x="760" y="832" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">SN</text>
-<text x="790" y="820" font-size="14" font-weight="700" fill="#1B2433">SNS + alarmes</text>
-<text x="790" y="838" font-size="11.5" fill="#5F6B7A">falhas e Data Quality</text>
-<text x="916" y="880" font-size="10.5" fill="#98A2B3" text-anchor="end" font-style="italic">planejado</text>
+<text x="790" y="820" font-size="14" font-weight="700" fill="#1B2433">SNS</text>
+<text x="790" y="838" font-size="11.5" fill="#5F6B7A">ecom-dp-alertas</text>
+<text x="790" y="854" font-size="11.5" fill="#5F6B7A">regra + alarmes → e-mail</text>
+<circle cx="910" cy="874" r="5" fill="#2E9E4F"/><text x="900" y="878" font-size="10.5" fill="#2E9E4F" text-anchor="end" font-weight="700">implantado (14/12)</text>
 </g>
+<line x1="718" y1="840" x2="724" y2="840" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
+<line x1="640" y1="698" x2="790" y2="788" stroke="#1B2433" stroke-width="2" marker-end="url(#ah)"/>
 <rect x="960" y="756" width="500" height="150" rx="8" fill="none" stroke="#5F6B7A" stroke-width="1.8"/>
 <text x="974" y="778" font-size="13" font-weight="700" fill="#5F6B7A">Deploy e desenvolvimento</text>
 <rect x="976" y="790" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#ED7100" stroke-width="2.5"/><text x="990" y="810" font-size="13" font-weight="700" fill="#1B2433">AWS SAM · CloudFormation</text><text x="990" y="826" font-size="11" fill="#5F6B7A">stack ecom-dp-extract + role de deploy</text>
 <rect x="1216" y="790" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="1230" y="810" font-size="13" font-weight="700" fill="#1B2433">GitHub Actions</text><text x="1230" y="826" font-size="11" fill="#5F6B7A">CI: testes, sam validate e build</text>
 <rect x="976" y="848" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="990" y="868" font-size="13" font-weight="700" fill="#1B2433">Docker + PostgreSQL 18</text><text x="990" y="884" font-size="11" fill="#5F6B7A">OLTP local para desenvolver e testar</text>
 <rect x="1216" y="848" width="228" height="46" rx="8" fill="#FFFFFF" stroke="#5F6B7A" stroke-width="2.5"/><text x="1230" y="868" font-size="13" font-weight="700" fill="#1B2433">pre-commit · uv · pytest</text><text x="1230" y="884" font-size="11" fill="#5F6B7A">ruff, sqlfluff, gitleaks</text>
-<line x1="40" y1="945" x2="100" y2="945" stroke="#1B2433" stroke-width="2.5" marker-end="url(#ah)"/><text x="110" y="950" font-size="12.5" fill="#1B2433">implantado e validado (07 a 10/12/2026)</text>
+<line x1="40" y1="945" x2="100" y2="945" stroke="#1B2433" stroke-width="2.5" marker-end="url(#ah)"/><text x="110" y="950" font-size="12.5" fill="#1B2433">implantado e validado (07 a 14/12/2026)</text>
 <line x1="400" y1="945" x2="460" y2="945" stroke="#98A2B3" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ahp)"/><text x="470" y="950" font-size="12.5" fill="#5F6B7A">planejado (sem infraestrutura ainda)</text>
-<text x="1460" y="950" font-size="12" fill="#5F6B7A" text-anchor="end">O RDS e o bucket ficam fora da stack SAM (ADR 0009)</text>
+<text x="1460" y="950" font-size="12" fill="#5F6B7A" text-anchor="end">RDS e bucket fora da stack SAM (ADR 0009); orquestração e alertas pela CLI (ADR 0015)</text>
 </svg>
