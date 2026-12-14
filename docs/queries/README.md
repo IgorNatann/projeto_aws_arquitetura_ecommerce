@@ -51,7 +51,7 @@ uv run python scripts/athena_views.py             # workgroup primary, database 
 
 ## Custo e limites
 
-- O workgroup força o resultado criptografado em `s3://amnz-s3-datalake-ecommerce/athena-results/` (expira em 7 dias) e corta qualquer consulta que leia mais de 100 MB (`athena_bytes_scanned_cutoff`).
+- As consultas rodam no workgroup `primary`, que não tem local de resultados nem limite de bytes lidos por consulta (pendente na [#12](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/12)). Pela CLI, passe `--result-configuration OutputLocation=s3://amnz-s3-datalake-ecommerce/athena-results/`. Os resultados ficam criptografados pela criptografia padrão do bucket (SSE-S3) e não expiram: o bucket não tem regra de ciclo de vida.
 - Com o volume atual, cada consulta lê poucos kB e paga o mínimo de 10 MB por consulta (cerca de USD 0,00005).
 
 ## Testes sem AWS
