@@ -44,6 +44,12 @@ Capturas de tela que provam o que está descrito no [README](../../README.md) e 
 
 A primeira execução foi em 08/12/2026, e os prints 22 e 23 já podem ser tirados.
 
+## Orquestração e observabilidade (14/12/2026)
+
+| # | Arquivo | Onde tirar | O que mostrar | Prova que |
+|---|---|---|---|---|
+| 24 | `24-cloudwatch-dashboard.png` | Console, CloudWatch → Dashboards → `ecom-dp-pipeline`, 2 semanas | Os 14 widgets: execuções do Step Functions, saúde das Lambdas e linhas por tabela da Silver e da Gold | O pipeline é observável num painel só. Capturado em 14/12/2026; a barra do console (com o ID da conta e a sessão) e o rodapé foram recortados |
+
 Os prints 8, 14 e 15 sustentam os números de [`docs/custos.md`](../custos.md). Se o Cost Explorer ainda mostrar o dia do deploy incompleto, refaça o 14 no dia seguinte.
 
 ## Como referenciar no README
