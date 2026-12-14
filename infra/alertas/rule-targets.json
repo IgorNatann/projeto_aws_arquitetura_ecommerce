@@ -1,0 +1,18 @@
+[
+  {
+    "Id": "email-alertas",
+    "Arn": "arn:aws:sns:us-east-2:208340744876:ecom-dp-alertas",
+    "InputTransformer": {
+      "InputPathsMap": {
+        "maquina": "$.detail.stateMachineArn",
+        "execucao": "$.detail.name",
+        "arn": "$.detail.executionArn",
+        "status": "$.detail.status",
+        "quando": "$.time",
+        "erro": "$.detail.error",
+        "causa": "$.detail.cause"
+      },
+      "InputTemplate": "\"Pipeline ecom-dp com falha. Status: <status>. Maquina: <maquina>. Execucao: <execucao> (evento de <quando>, UTC). Erro: <erro>. Causa: <causa>. Abrir no console: https://us-east-2.console.aws.amazon.com/states/home?region=us-east-2#/v2/executions/details/<arn>\""
+    }
+  }
+]
