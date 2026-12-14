@@ -18,7 +18,7 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 | 3 | Acesso do dia a dia sem o root | Segurança e uma prática demonstrável | Alta | ⬜ | [#37](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/37) |
 | 4 | Gold em SQL no Athena | Menos código, e só paga o que lê | Média | ⏸️ Gold em Lambda, como no curso ([ADR 0012](adr/0012-gold-star-schema-em-lambda.md)) | [#10](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/10) |
 | 5 | Silver em tabelas Apache Iceberg | Upsert, atomicidade e histórico nativos | Média | ⬜ | — |
-| 6 | Orquestração começando por um agendamento simples | Pipeline automático com o mínimo de peças | Média | 🔄 Step Functions no console desde 14/12/2026 ([`infra/stepfunctions/`](../infra/stepfunctions/README.md)); falta o agendamento e o SAM | [#11](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/11) |
+| 6 | Orquestração começando por um agendamento simples | Pipeline automático com o mínimo de peças | Média | 🔄 Step Functions e agendamento às 00h desde 14/12/2026 ([`infra/stepfunctions/`](../infra/stepfunctions/README.md), [`infra/scheduler/`](../infra/scheduler/README.md)); falta o SAM e o alarme | [#11](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/11) |
 | 7 | Extração incremental, sem perder as exclusões | Menos volume no Bronze | Baixa | ⬜ | [#8](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/8) |
 | 8 | Pendências menores (diagrama, retenção de log, nomes) | Documentação fiel ao que está implantado | Baixa | ⬜ | — |
 
@@ -105,7 +105,7 @@ Fonte única das melhorias de arquitetura identificadas na retrospectiva de 08/1
 
 ## 6. Orquestração começando por um agendamento simples
 
-- **Hoje (14/12/2026):** as Lambdas são encadeadas por duas máquinas do Step Functions (Standard), criadas no console e versionadas em [`infra/stepfunctions/`](../infra/stepfunctions/README.md). A etapa 2 abaixo veio antes da 1, como no curso. Falta o agendamento, levar as máquinas para o SAM e o alarme de falha.
+- **Hoje (14/12/2026):** as Lambdas são encadeadas por duas máquinas do Step Functions (Standard), criadas no console e versionadas em [`infra/stepfunctions/`](../infra/stepfunctions/README.md). A etapa 2 abaixo veio antes da 1, como no curso. O EventBridge Scheduler `ecom-dp-ingestao-diaria` inicia a ingestão às 00h de Brasília, mesmo com o RDS possivelmente pausado (decisão de 14/12: a execução falha nessas noites e o agendamento pode ser pausado junto, [`infra/scheduler/`](../infra/scheduler/README.md)). Falta levar as máquinas e o agendamento para o SAM e o alarme de falha.
 - **Proposta, em duas etapas:**
   1. **Agora:** um agendamento diário (EventBridge Scheduler) que invoca a extração, e a Silver encadeada em seguida, por destino assíncrono da Lambda ou por evento do S3.
   2. **Com a Gold:** Step Functions (Standard) encadeando extração → Silver → Gold, com retries e alarme de falha. O desenho está na #11.
