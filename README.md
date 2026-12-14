@@ -6,9 +6,9 @@
 ![AWS SAM](https://img.shields.io/badge/AWS-SAM-FF9900?logo=amazonwebservices&logoColor=white)
 ![AWS Free plan](https://img.shields.io/badge/AWS-Free%20plan-FF9900?logo=amazonwebservices&logoColor=white)
 
-Plataforma de dados **serverless** na AWS, construída como projeto de portfólio de engenharia de dados. Hoje uma Lambda na VPC extrai os dados transacionais de um e-commerce (RDS PostgreSQL) e grava um CSV por tabela no Bronze do data lake (S3). Uma segunda Lambda, a Silver, transforma esse Bronze em Parquet limpo e tipado, com as regras de qualidade em configuração. A infraestrutura é declarada em AWS SAM. Uma terceira Lambda, a Gold, monta um star schema (fatos e dimensões) sobre a Silver, uma tabela por evento, consultável no Athena. A orquestração por Step Functions vem a seguir.
+Plataforma de dados **serverless** na AWS, construída como projeto de portfólio de engenharia de dados. Hoje uma Lambda na VPC extrai os dados transacionais de um e-commerce (RDS PostgreSQL) e grava um CSV por tabela no Bronze do data lake (S3). Uma segunda Lambda, a Silver, transforma esse Bronze em Parquet limpo e tipado, com as regras de qualidade em configuração. A infraestrutura é declarada em AWS SAM. Uma terceira Lambda, a Gold, monta um star schema (fatos e dimensões) sobre a Silver, uma tabela por evento, consultável no Athena. Duas máquinas do Step Functions encadeiam extração → Silver → Gold; elas foram criadas no console e são versionadas como ASL em [`infra/stepfunctions/`](infra/stepfunctions/README.md).
 
-> *English summary:* serverless data platform on AWS (Lambda, S3, Step Functions, Athena, Glue). Deployed today: a SAM-managed Lambda inside the VPC reads an e-commerce OLTP database (RDS PostgreSQL) as a read-only user with an RDS IAM auth token (no stored password, no interface endpoint) and lands one CSV per table in the S3 Bronze layer (verified end to end), and a config-driven Silver Lambda (incremental, idempotent, with an Athena-queryable data quality log) turns it into partitioned Parquet. A star-schema Gold Lambda (one table per event, catalog by versioned Athena DDL) is deployed and reconciles with the Silver; Step Functions orchestration comes next. Infrastructure as code with AWS SAM (the console-created RDS and bucket stay outside the stack), a Free plan guardrail, 202 automated tests and 14 architecture decision records.
+> *English summary:* serverless data platform on AWS (Lambda, S3, Step Functions, Athena, Glue). Deployed today: a SAM-managed Lambda inside the VPC reads an e-commerce OLTP database (RDS PostgreSQL) as a read-only user with an RDS IAM auth token (no stored password, no interface endpoint) and lands one CSV per table in the S3 Bronze layer (verified end to end), and a config-driven Silver Lambda (incremental, idempotent, with an Athena-queryable data quality log) turns it into partitioned Parquet. A star-schema Gold Lambda (one table per event, catalog by versioned Athena DDL) is deployed and reconciles with the Silver, and two Step Functions state machines (console-created, exported and versioned as ASL with drift checks) chain extraction, Silver and Gold. Infrastructure as code with AWS SAM (the console-created RDS and bucket stay outside the stack), a Free plan guardrail, 213 automated tests and 14 architecture decision records.
 
 **Status:**
 - **07/12/2026:** primeiro deploy na AWS. A Lambda de extração lê o RDS e grava 5 CSVs no `bronze/` (49 clientes, 30 produtos, 500 pedidos, 1485 itens e 1384 pagamentos).
@@ -17,11 +17,15 @@ Plataforma de dados **serverless** na AWS, construída como projeto de portfóli
   - 5 itens sem produto removidos e registrados no log de qualidade;
   - nenhuma chave duplicada;
   - uma segunda execução não leu nenhum arquivo.
-- A Gold ([modelo](docs/gold_model.md), [ADR 0012](docs/adr/0012-gold-star-schema-em-lambda.md)) está publicada: as 7 tabelas e as 2 views estão no Athena e fecham com a Silver. A orquestração ainda não tem infraestrutura.
+- A Gold ([modelo](docs/gold_model.md), [ADR 0012](docs/adr/0012-gold-star-schema-em-lambda.md)) está publicada: as 7 tabelas e as 2 views estão no Athena e fecham com a Silver. A orquestração chegou em 14/12 (abaixo).
 - **11/12/2026:** teste ponta a ponta com dados novos na origem ([roteiro e resultado](docs/teste-ponta-a-ponta.md)):
   - +500 pedidos no RDS e um pedido alterado de `PENDENTE` para `PAGO`;
   - extração por token IAM, Silver incremental (um arquivo novo por tabela, sem chave duplicada, com o pedido alterado atualizado) e as 7 tabelas da Gold;
   - a `fact_sales` (1870 linhas) fecha com os itens de pedidos pagos da Silver.
+- **14/12/2026:** orquestração pelo Step Functions ([máquinas e permissões](infra/stepfunctions/README.md), [resultado](docs/teste-ponta-a-ponta.md#execução-de-14122026-pelo-step-functions)):
+  - `step-datalake-ingestion` roda extração → Silver → Gold em 29 s e espera a Gold terminar (`startExecution.sync`);
+  - `step-datalake-sales-gold` constrói as 7 tabelas da Gold em paralelo num Map, em 8 s;
+  - as máquinas foram criadas no console, como no curso, e ficam fora da stack SAM. A definição e as roles são exportadas para o repositório (`scripts/stepfunctions_export.py`, com `--check` para apontar divergência), e um teste confere transições, Lambdas, permissões e o Map contra o catálogo da Gold.
 
 Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
 
@@ -82,7 +86,7 @@ Cada mudança passa por camadas de verificação, da mais barata (no commit, sem
 
 ![Arquitetura atual da plataforma: VPC com RDS, Lambda de extração com autenticação IAM e endpoint S3, S3 com bronze, silver e gold, Step Functions, Athena, IAM, Glue, CloudWatch, SNS, SAM, GitHub Actions e Docker](img/arquitetura-atual.png)
 
-Linha cheia é o que está **implantado e validado** (07 a 10/12/2026): RDS, Lambda de extração com autenticação IAM ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)), o Gateway Endpoint do S3, as Lambdas Silver e Gold (fora da VPC), o bucket com `bronze/`, `silver/` e `gold/`, o Glue com os databases `bronze`, `silver` e `gold`, o Athena, o IAM com o guardrail e o CloudWatch Logs. Linha tracejada é o **planejado**, sem infraestrutura ainda: Step Functions, SNS e alarmes. O diagrama editável está em [`img/arquitetura-atual.svg`](img/arquitetura-atual.svg).
+Linha cheia é o que está **implantado e validado** (07 a 10/12/2026): RDS, Lambda de extração com autenticação IAM ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)), o Gateway Endpoint do S3, as Lambdas Silver e Gold (fora da VPC), o bucket com `bronze/`, `silver/` e `gold/`, o Glue com os databases `bronze`, `silver` e `gold`, o Athena, o IAM com o guardrail e o CloudWatch Logs. O Step Functions entrou em 14/12/2026 e o diagrama ainda o mostra tracejado. Linha tracejada é o **planejado**, sem infraestrutura ainda: SNS e alarmes. O diagrama editável está em [`img/arquitetura-atual.svg`](img/arquitetura-atual.svg).
 
 A Lambda de extração, declarada em `infra/sam/template.yaml`, roda na VPC do RDS, entra no banco como `etl_reader` com token IAM ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)) e grava `bronze/<tabela>/<tabela>_AAAAMMDD_HHMMSS.csv` pelo Gateway Endpoint do S3. A zona de pouso `raw/` e a promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md)) estão suspensas. O RDS e o bucket foram criados pelo console, junto ao curso, e continuam fora da stack SAM ([ADR 0009](docs/adr/0009-sam-no-lugar-do-terraform.md)).
 
@@ -109,7 +113,7 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 
 ## Stack
 
-- **Cloud:** AWS (Lambda, S3, RDS PostgreSQL (autenticação IAM), Secrets Manager (só para administração), CloudFormation, IAM, CloudWatch Logs, Athena e Glue Data Catalog por DDL). Step Functions e SNS estão planejados, ainda sem infraestrutura
+- **Cloud:** AWS (Lambda, S3, RDS PostgreSQL (autenticação IAM), Secrets Manager (só para administração), CloudFormation, IAM, CloudWatch Logs, Athena, Glue Data Catalog por DDL e Step Functions, este criado no console e versionado em `infra/stepfunctions/`). SNS está planejado, ainda sem infraestrutura
 - **Infraestrutura como código:** AWS SAM / CloudFormation (`infra/sam/template.yaml`; `sam validate --lint`, `sam build`, `sam deploy`)
 - **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
 - **Ambiente local:** Docker e Docker Compose (OLTP simulado em PostgreSQL 18, a mesma versão do RDS)
@@ -193,13 +197,14 @@ O runner executa tudo numa única transação e aborta se o banco já tiver sido
     - nenhuma chave duplicada;
     - flags em pedidos: 11 `sem_pagamento`, 194 `pedido_antes_do_cadastro` e 1 `desconto_maior_que_total`;
     - uma segunda execução sem arquivo novo não mudou nada ([#9](../../issues/9)).
-- **Sem infraestrutura ainda:** a orquestração e os alarmes têm só o desenho ([#11](../../issues/11), [#13](../../issues/13)). A extração incremental e a promoção por contrato saíram do código na `v0.4.0` (histórico na tag `v0.3.2`).
+- **Orquestração (14/12/2026):** Step Functions criado no console e versionado em [`infra/stepfunctions/`](infra/stepfunctions/README.md); levá-lo para o SAM e agendar continua na [#11](../../issues/11).
+- **Sem infraestrutura ainda:** os alarmes têm só o desenho ([#13](../../issues/13)). A extração incremental e a promoção por contrato saíram do código na `v0.4.0` (histórico na tag `v0.3.2`).
 - **Bronze consultável (08/12/2026):** 5 tabelas externas no database `bronze` do Glue, criadas por DDL no Athena (`sql/athena/bronze/`). O **Glue Crawler está bloqueado na conta** (`CreateCrawler` retorna *Account is denied access*, também para o root), então o catálogo é mantido por DDL. Cada execução da Lambda grava arquivos novos e a tabela lê todos, de modo que reextrair duplica as linhas na Bronze. A Silver deduplica. Hoje há um arquivo por tabela (extração de 08/12, 00:13 UTC).
 - **Custo medido:** US$ 2,26 de uso bruto de 01 a 07/12, todo coberto por créditos; sobram US$ 157,56 ([detalhes](#custos)).
 - **Falta:**
   - o acesso do dia a dia sem o `root` ([#37](../../issues/37));
   - a retenção do log group da extração e um alerta de orçamento ([#13](../../issues/13));
-  - encadear extração → Silver → Gold (orquestração, [#11](../../issues/11)).
+  - agendar o pipeline e levar as máquinas do Step Functions para o SAM ([#11](../../issues/11)).
 
 **Melhorias de arquitetura** identificadas na retrospectiva de 08/12 (autenticação IAM do RDS, Gold em SQL no Athena, Iceberg, orquestração e outras): [`docs/melhorias-futuras.md`](docs/melhorias-futuras.md).
 
@@ -219,7 +224,7 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 3 – Extractor | Lambda RDS → `bronze/` (CSV, extração completa) implantada via SAM e validada no S3 ✅. Extração incremental ([ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)) e promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md), suspensa) ⬜ | ✅ | [#8](../../issues/8) |
 | 4 – Silver | Lambda Silver dirigida por configuração, com log de qualidade ([regras](docs/data-quality.md), [ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)), implantada via SAM, executada e validada no Athena em 08/12 | ✅ | [#9](../../issues/9) |
 | 5 – Gold | Star schema ([modelo](docs/gold_model.md), [ADR 0012](docs/adr/0012-gold-star-schema-em-lambda.md)): Lambda `lambda_gold` com 5 dimensões e 2 fatos, DDLs em [`sql/athena/gold/`](sql/athena/gold/), publicada em 09/12 e conciliada com a Silver ✅ | ✅ | [#10](../../issues/10) |
-| 6 – Orquestração | Step Functions e agendamento | ⬜ | [#11](../../issues/11) |
+| 6 – Orquestração | Step Functions e agendamento | 🔄 Máquinas no console desde 14/12 (versionadas); falta agendar e levar ao SAM | [#11](../../issues/11) |
 | 7 – Consumo | Consulta à Bronze no Athena ✅ (DDLs em [`sql/athena/bronze/`](sql/athena/bronze/)); views e [consultas das perguntas de negócio](docs/queries/README.md) sobre a Gold, testadas no DuckDB e rodando no Athena ✅ | ✅ | [#12](../../issues/12) |
 | 8 – Observabilidade | Log groups da Silver e da Gold com 14 dias e métricas EMF ✅; alarmes, SNS, dashboard e AWS Budget ⬜ ([detalhes](docs/observabilidade.md)) | 🔄 | [#13](../../issues/13) |
 | 9 – CI/CD | Primeiro deploy na AWS: Lambda de extração via `sam deploy` e custos medidos ([custos](docs/custos.md)) | ✅ | [#38](../../issues/38) |
