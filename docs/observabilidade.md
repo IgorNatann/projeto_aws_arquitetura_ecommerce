@@ -4,8 +4,8 @@
 > - **Implantado (08 e 09/12/2026):**
 >   - os log groups `/aws/lambda/lambda_silver` e `/aws/lambda/lambda_gold`, declarados no template com 14 dias de retenção;
 >   - as métricas EMF da Silver e da Gold, publicadas a cada execução.
-> - **Implantado (14/12/2026):** o dashboard `ecom-dp-pipeline`, pela CLI e fora da stack ([`infra/cloudwatch/`](../infra/cloudwatch/README.md)).
-> - **Desenho:** alarmes, tópico SNS e budget, e levar o dashboard, entram no `template.yaml` junto com o Step Functions ([#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13)).
+> - **Implantado (14/12/2026):** o dashboard `ecom-dp-pipeline`, pela CLI e fora da stack ([`infra/cloudwatch/`](../infra/cloudwatch/README.md)), e o e-mail de falha do pipeline: regra do EventBridge `ecom-dp-pipeline-falha` → tópico SNS `ecom-dp-alertas` ([`infra/alertas/`](../infra/alertas/README.md)).
+> - **Desenho:** os alarmes do CloudWatch e o budget, e levar o dashboard e os alertas, entram no `template.yaml` junto com o Step Functions ([#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13)).
 >   - No desenho com Terraform, removido na [ADR 0009](adr/0009-sam-no-lugar-do-terraform.md), esses recursos já eram declarados. A tag `pre-sam` guarda as definições, com o prefixo `ecom-dp-dev-` nos nomes.
 >   - A prioridade e o custo estão em [melhorias futuras](melhorias-futuras.md#1-alerta-de-orçamento-e-alarmes).
 
@@ -34,19 +34,19 @@ O significado de cada métrica da Silver está em [Data Quality](data-quality.md
 
 ## Alarmes (desenho)
 
-Todos notificam um tópico SNS de alertas.
+Todos notificam o tópico SNS `ecom-dp-alertas`, que já existe.
 
 | Alarme | Condição |
 |---|---|
 | `<função>-errors`, um por Lambda (extração, Silver e Gold) | `Errors >= 1` em 5 minutos. Avisa também quando volta ao normal |
-| Execução do Step Functions com falha, timeout ou abortada | Qualquer execução nesses estados |
+| Execução do Step Functions com falha, timeout ou abortada | Qualquer execução nesses estados. **Implantado em 14/12/2026** como regra do EventBridge, e não como alarme ([`infra/alertas/`](../infra/alertas/README.md)) |
 | Qualidade da Silver | `RowsRemoved` ou `FieldsNullified` acima de um limite por tabela, a definir com o histórico das execuções |
 
 A Silver não falha por causa de dados ruins. Ela anula o campo, cria a flag ou remove a linha e registra no log de qualidade ([ADR 0011](adr/0011-silver-dirigida-por-configuracao.md)). Por isso, o alarme de qualidade olha as métricas, e não os erros da função.
 
 ## Notificação por e-mail
 
-O e-mail entra como parâmetro do template (`AlertEmail`, via `sam deploy --parameter-overrides`) e nunca é versionado. Depois do deploy, a AWS envia um e-mail de confirmação, e a assinatura só vale depois do clique no link.
+Hoje o tópico e a assinatura são criados pela CLI, e o e-mail entra só no `aws sns subscribe` ([`infra/alertas/`](../infra/alertas/README.md)). Quando forem para o template, o e-mail entra como parâmetro (`AlertEmail`, via `sam deploy --parameter-overrides`). Nos dois casos, ele nunca é versionado. Depois do deploy, a AWS envia um e-mail de confirmação, e a assinatura só vale depois do clique no link.
 
 O tópico não usa criptografia SSE:
 - a chave gerenciada `aws/sns` impede que o CloudWatch e o Budgets publiquem nele;

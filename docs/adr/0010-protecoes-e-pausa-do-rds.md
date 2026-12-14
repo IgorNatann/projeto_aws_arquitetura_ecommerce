@@ -36,6 +36,7 @@ O RDS continua fora da stack SAM. Mudanças de configuração do RDS são feitas
 |---|---|---|
 | RDS | `aws rds stop-db-instance --db-instance-identifier database-erp-postgres-rds-pipeline` | Parado, não cobra instância nem IPv4 público; o disco (20 GB) continua cobrando. A AWS religa sozinho depois de 7 dias. A proteção contra exclusão não impede parar. |
 | Lambda | Nada a fazer | Só cobra quando executa. |
+| Alerta `ecom-dp-pipeline-falha` (desde 14/12/2026) | `aws events disable-rule --name ecom-dp-pipeline-falha` | Não cobra. Com o agendamento ligado e o RDS parado, manda um e-mail por noite com a falha da extração. Pausar junto com o agendamento evita o aviso esperado ([`infra/alertas/`](../../infra/alertas/README.md)). |
 | Agendamento `ecom-dp-ingestao-diaria` (desde 14/12/2026) | `aws scheduler update-schedule --cli-input-json file://infra/scheduler/ingestao-diaria.json --state DISABLED` | Não cobra (Free Tier do Scheduler). Ligado, ele inicia o pipeline às 00h; com o RDS parado, a execução falha no primeiro passo, sem custo relevante. Pausar evita a execução com falha ([`infra/scheduler/`](../../infra/scheduler/README.md)). |
 | Interface Endpoint do Secrets Manager | **Não pausa**: só existe ou não existe | Cobra por hora em cada AZ. Reduzir o custo exige apagar e recriar, ou deixar numa AZ só ([#46](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/46)). **Apagado em 10/12/2026** ([ADR 0014](0014-autenticacao-iam-do-rds-na-extracao.md)). |
 
