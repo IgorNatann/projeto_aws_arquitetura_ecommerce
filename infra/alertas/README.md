@@ -6,9 +6,9 @@ Aviso por e-mail quando o pipeline falha. Criado em 14/12/2026 pela CLI a partir
 |---|---|---|
 | Regra do EventBridge `ecom-dp-pipeline-falha` (barramento padrão) | `rule-pattern.json` | Pega toda execução da `step-datalake-ingestion` e da `step-datalake-sales-gold` que termina em `FAILED`, `TIMED_OUT` ou `ABORTED` |
 | Alvo da regra | `rule-targets.json` | Manda ao tópico uma mensagem em texto, com a máquina, a execução, o erro, a causa e o link do console |
-| Tópico SNS `ecom-dp-alertas` | `topic-policy.json` | Só a conta e essa regra publicam nele. Uma assinatura por e-mail |
+| Tópico SNS `ecom-dp-alertas` | `topic-policy.json` | Só a conta, essa regra e os alarmes `ecom-dp-*` do CloudWatch publicam nele. Uma assinatura por e-mail |
 
-O que a regra cobre: qualquer falha dentro das máquinas, como Lambda com erro, timeout ou o RDS parado (a extração falha por timeout de conexão). A falha da Gold dispara dois e-mails: um da `step-datalake-sales-gold` e outro da ingestão, que espera por ela. O que ela não cobre: o agendamento não conseguir iniciar a máquina, que o Scheduler só repete ([`infra/scheduler/`](../scheduler/README.md)), e problemas de qualidade, que não falham a Silver ([alarmes em desenho](../../docs/observabilidade.md#alarmes-desenho)).
+O que a regra cobre: qualquer falha dentro das máquinas, como Lambda com erro, timeout ou o RDS parado (a extração falha por timeout de conexão). A falha da Gold dispara dois e-mails: um da `step-datalake-sales-gold` e outro da ingestão, que espera por ela. O que ela não cobre: o agendamento não conseguir iniciar a máquina, que o Scheduler só repete ([`infra/scheduler/`](../scheduler/README.md)), e problemas de qualidade, que não falham a Silver. Esses casos ficam com os alarmes do CloudWatch, que avisam no mesmo tópico ([alarmes](../cloudwatch/README.md#alarmes), [ADR 0015](../../docs/adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md)).
 
 ## Decisões
 

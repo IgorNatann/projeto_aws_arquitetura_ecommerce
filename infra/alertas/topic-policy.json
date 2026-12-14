@@ -29,6 +29,23 @@
           "aws:SourceArn": "arn:aws:events:us-east-2:208340744876:rule/ecom-dp-pipeline-falha"
         }
       }
+    },
+    {
+      "Sid": "PipelineAlarmsPublish",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "cloudwatch.amazonaws.com"
+      },
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:us-east-2:208340744876:ecom-dp-alertas",
+      "Condition": {
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:cloudwatch:us-east-2:208340744876:alarm:ecom-dp-*"
+        },
+        "StringEquals": {
+          "aws:SourceAccount": "208340744876"
+        }
+      }
     }
   ]
 }
