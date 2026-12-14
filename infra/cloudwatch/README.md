@@ -30,3 +30,35 @@ aws cloudwatch put-dashboard --dashboard-name ecom-dp-pipeline --dashboard-body 
 Sem o `AWS_CLI_FILE_ENCODING`, o AWS CLI no Windows lê o `file://` em cp1252, e os acentos dos títulos aparecem quebrados no console (aconteceu na primeira publicação, em 14/12/2026). Para conferir o que ficou gravado, leia pelo boto3 e compare com o arquivo: a saída de texto do CLI também passa pela cp1252 e engana.
 
 Tabela nova na Silver ou na Gold entra também no dashboard: o teste falha até ela entrar. Se a soma passar de 50 métricas, divida o painel em dois (o limite gratuito é por dashboard).
+
+## Alarmes
+
+Sete alarmes, criados em 14/12/2026 a partir de [`alarmes.json`](alarmes.json) por `scripts/cloudwatch_alarmes.py`. Todos avisam o tópico `ecom-dp-alertas` ([`infra/alertas/`](../alertas/README.md)) quando entram em `ALARM`, e o tópico manda e-mail. Por que cada sinal é alarme, e não regra do EventBridge, e a comparação entre os serviços: [ADR 0015](../../docs/adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md).
+
+| Alarme | Condição | Métricas de alarme |
+|---|---|---:|
+| `ecom-dp-lambda-erros` | Soma de `Errors` de todas as Lambdas da conta ≥ 1 em 5 min | 1 |
+| `ecom-dp-lambda-throttles` | Soma de `Throttles` da conta ≥ 1 em 5 min | 1 |
+| `ecom-dp-lambda_extract_bronze-perto-do-timeout` | Duração máxima ≥ 240 s (80% de 300 s) | 1 |
+| `ecom-dp-lambda_silver-perto-do-timeout` | Duração máxima ≥ 96 s (80% de 120 s) | 1 |
+| `ecom-dp-lambda_gold-perto-do-timeout` | Duração máxima ≥ 240 s (80% de 300 s) | 1 |
+| `ecom-dp-scheduler-invocacao-perdida` | `InvocationDroppedCount` do grupo `default` ≥ 1 em 5 min | 1 |
+| `ecom-dp-silver-itens-removidos` | `100 × RowsRemoved / RowsBronze` de `itens_pedido` > 1% numa hora | 2 |
+| **Total** | | **8 de 10 gratuitas** |
+
+- **Só o aviso de entrada em `ALARM`.** O pipeline roda uma vez por dia, e sem dado o alarme volta a `OK` sozinho; o e-mail de volta ao normal não diria nada.
+- **Sem dado não é falha** (`TreatMissingData: notBreaching`). Por isso, fora do horário do pipeline, os alarmes ficam em `OK` ou `INSUFFICIENT_DATA`.
+
+### Aplicar ou conferir
+
+```powershell
+uv run python scripts/cloudwatch_alarmes.py           # cria ou atualiza e confere
+uv run python scripts/cloudwatch_alarmes.py --check   # só confere; sai 1 se a AWS divergir do arquivo
+```
+
+O script usa o boto3, então os acentos das descrições não dependem do `AWS_CLI_FILE_ENCODING`. Um alarme `ecom-dp-*` que exista na AWS e não no arquivo é apontado, nunca apagado. `tests/test_cloudwatch_alarmes.py` confere as Lambdas e os timeouts contra o template, o grupo do Scheduler, a tabela da Silver, a policy do tópico e o limite de 10 métricas.
+
+### Teste de 14/12/2026
+
+- `cloudwatch_alarmes.py`: os 7 aplicados, sem divergência.
+- `aws cloudwatch set-alarm-state --state-value ALARM` no `ecom-dp-lambda-throttles`: o histórico registrou *Successfully executed action* no tópico, e o e-mail chegou, pelo mesmo caminho do alerta de falha. O alarme volta ao estado real na avaliação seguinte.

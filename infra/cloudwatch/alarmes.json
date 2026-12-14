@@ -1,0 +1,170 @@
+{
+  "topic_arn": "arn:aws:sns:us-east-2:208340744876:ecom-dp-alertas",
+  "alarms": [
+    {
+      "AlarmName": "ecom-dp-lambda-erros",
+      "AlarmDescription": "Alguma Lambda da conta terminou com erro em 5 minutos. Dentro do pipeline, o e-mail da regra ecom-dp-pipeline-falha também chega; este alarme pega ainda a invocação direta (infra/cloudwatch/README.md#alarmes).",
+      "Namespace": "AWS/Lambda",
+      "MetricName": "Errors",
+      "Dimensions": [],
+      "Statistic": "Sum",
+      "Period": 300,
+      "EvaluationPeriods": 1,
+      "DatapointsToAlarm": 1,
+      "Threshold": 1,
+      "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+      "TreatMissingData": "notBreaching"
+    },
+    {
+      "AlarmName": "ecom-dp-lambda-throttles",
+      "AlarmDescription": "Alguma Lambda da conta foi limitada (limite de 10 execuções simultâneas). O retry das máquinas pode esconder o throttling, e a execução termina bem.",
+      "Namespace": "AWS/Lambda",
+      "MetricName": "Throttles",
+      "Dimensions": [],
+      "Statistic": "Sum",
+      "Period": 300,
+      "EvaluationPeriods": 1,
+      "DatapointsToAlarm": 1,
+      "Threshold": 1,
+      "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+      "TreatMissingData": "notBreaching"
+    },
+    {
+      "AlarmName": "ecom-dp-lambda_extract_bronze-perto-do-timeout",
+      "AlarmDescription": "A lambda_extract_bronze usou 80% ou mais do timeout de 300 s numa invocação. Aviso antes da falha por timeout.",
+      "Namespace": "AWS/Lambda",
+      "MetricName": "Duration",
+      "Dimensions": [
+        {
+          "Name": "FunctionName",
+          "Value": "lambda_extract_bronze"
+        }
+      ],
+      "Statistic": "Maximum",
+      "Period": 300,
+      "EvaluationPeriods": 1,
+      "DatapointsToAlarm": 1,
+      "Threshold": 240000.0,
+      "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+      "TreatMissingData": "notBreaching"
+    },
+    {
+      "AlarmName": "ecom-dp-lambda_silver-perto-do-timeout",
+      "AlarmDescription": "A lambda_silver usou 80% ou mais do timeout de 120 s numa invocação. Aviso antes da falha por timeout.",
+      "Namespace": "AWS/Lambda",
+      "MetricName": "Duration",
+      "Dimensions": [
+        {
+          "Name": "FunctionName",
+          "Value": "lambda_silver"
+        }
+      ],
+      "Statistic": "Maximum",
+      "Period": 300,
+      "EvaluationPeriods": 1,
+      "DatapointsToAlarm": 1,
+      "Threshold": 96000.0,
+      "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+      "TreatMissingData": "notBreaching"
+    },
+    {
+      "AlarmName": "ecom-dp-lambda_gold-perto-do-timeout",
+      "AlarmDescription": "A lambda_gold usou 80% ou mais do timeout de 300 s numa invocação. Aviso antes da falha por timeout.",
+      "Namespace": "AWS/Lambda",
+      "MetricName": "Duration",
+      "Dimensions": [
+        {
+          "Name": "FunctionName",
+          "Value": "lambda_gold"
+        }
+      ],
+      "Statistic": "Maximum",
+      "Period": 300,
+      "EvaluationPeriods": 1,
+      "DatapointsToAlarm": 1,
+      "Threshold": 240000.0,
+      "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+      "TreatMissingData": "notBreaching"
+    },
+    {
+      "AlarmName": "ecom-dp-scheduler-invocacao-perdida",
+      "AlarmDescription": "O EventBridge Scheduler desistiu de iniciar a step-datalake-ingestion depois de esgotar os retries. Sem execução, a regra ecom-dp-pipeline-falha não dispara.",
+      "Namespace": "AWS/Scheduler",
+      "MetricName": "InvocationDroppedCount",
+      "Dimensions": [
+        {
+          "Name": "ScheduleGroup",
+          "Value": "default"
+        }
+      ],
+      "Statistic": "Sum",
+      "Period": 300,
+      "EvaluationPeriods": 1,
+      "DatapointsToAlarm": 1,
+      "Threshold": 1,
+      "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+      "TreatMissingData": "notBreaching"
+    },
+    {
+      "AlarmName": "ecom-dp-silver-itens-removidos",
+      "AlarmDescription": "A Silver removeu mais de 1% dos itens lidos do Bronze numa hora. O histórico é de 0,34% (itens sem produto, EDA-004).",
+      "Metrics": [
+        {
+          "Id": "removidas",
+          "ReturnData": false,
+          "MetricStat": {
+            "Metric": {
+              "Namespace": "EcomDataPlatform",
+              "MetricName": "RowsRemoved",
+              "Dimensions": [
+                {
+                  "Name": "Layer",
+                  "Value": "silver"
+                },
+                {
+                  "Name": "Entity",
+                  "Value": "itens_pedido"
+                }
+              ]
+            },
+            "Period": 3600,
+            "Stat": "Sum"
+          }
+        },
+        {
+          "Id": "lidas",
+          "ReturnData": false,
+          "MetricStat": {
+            "Metric": {
+              "Namespace": "EcomDataPlatform",
+              "MetricName": "RowsBronze",
+              "Dimensions": [
+                {
+                  "Name": "Layer",
+                  "Value": "silver"
+                },
+                {
+                  "Name": "Entity",
+                  "Value": "itens_pedido"
+                }
+              ]
+            },
+            "Period": 3600,
+            "Stat": "Sum"
+          }
+        },
+        {
+          "Id": "pct",
+          "Expression": "100 * removidas / lidas",
+          "Label": "Itens removidos (%)",
+          "ReturnData": true
+        }
+      ],
+      "EvaluationPeriods": 1,
+      "DatapointsToAlarm": 1,
+      "Threshold": 1,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "TreatMissingData": "notBreaching"
+    }
+  ]
+}

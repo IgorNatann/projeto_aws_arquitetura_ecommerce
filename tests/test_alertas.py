@@ -45,13 +45,18 @@ def test_target_is_the_topic_with_a_readable_message():
     assert used == set(transformer["InputPathsMap"])
 
 
-def test_only_the_rule_can_publish_besides_the_owner():
+def test_only_the_rule_and_the_alarms_can_publish_besides_the_owner():
     statements = {s["Sid"]: s for s in POLICY["Statement"]}
     rule = statements["PipelineFailureRulePublishes"]
     assert rule["Principal"] == {"Service": "events.amazonaws.com"}
     assert rule["Action"] == "sns:Publish"
     assert rule["Resource"] == TOPIC_ARN
     assert rule["Condition"] == {"ArnEquals": {"aws:SourceArn": RULE_ARN}}
+    assert set(statements) == {
+        "OwnerManagesTheTopic",
+        "PipelineFailureRulePublishes",
+        "PipelineAlarmsPublish",
+    }
     for statement in POLICY["Statement"]:
         assert statement["Resource"] == TOPIC_ARN
         assert "*" not in json.dumps(statement["Principal"])
