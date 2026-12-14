@@ -25,6 +25,7 @@ Plataforma de dados **serverless** na AWS, construída como projeto de portfóli
 - **14/12/2026:** orquestração pelo Step Functions ([máquinas e permissões](infra/stepfunctions/README.md), [resultado](docs/teste-ponta-a-ponta.md#execução-de-14122026-pelo-step-functions)):
   - `step-datalake-ingestion` roda extração → Silver → Gold em 29 s e espera a Gold terminar (`startExecution.sync`);
   - `step-datalake-sales-gold` constrói as 7 tabelas da Gold em paralelo num Map, em 8 s;
+  - o EventBridge Scheduler `ecom-dp-ingestao-diaria` inicia a ingestão todo dia às 00h de Brasília ([agendamento](infra/scheduler/README.md)), dentro do Free Tier;
   - as máquinas foram criadas no console, como no curso, e ficam fora da stack SAM. A definição e as roles são exportadas para o repositório (`scripts/stepfunctions_export.py`, com `--check` para apontar divergência), e um teste confere transições, Lambdas, permissões e o Map contra o catálogo da Gold.
 
 Veja o [roadmap](#roadmap) e os [custos medidos](#custos).
@@ -113,7 +114,7 @@ O desenho de referência do curso. Ele **não mostra** o que o projeto passou a 
 
 ## Stack
 
-- **Cloud:** AWS (Lambda, S3, RDS PostgreSQL (autenticação IAM), Secrets Manager (só para administração), CloudFormation, IAM, CloudWatch Logs, Athena, Glue Data Catalog por DDL e Step Functions, este criado no console e versionado em `infra/stepfunctions/`). SNS está planejado, ainda sem infraestrutura
+- **Cloud:** AWS (Lambda, S3, RDS PostgreSQL (autenticação IAM), Secrets Manager (só para administração), CloudFormation, IAM, CloudWatch Logs, Athena, Glue Data Catalog por DDL, Step Functions e EventBridge Scheduler, estes dois versionados em `infra/` e fora da stack SAM). SNS está planejado, ainda sem infraestrutura
 - **Infraestrutura como código:** AWS SAM / CloudFormation (`infra/sam/template.yaml`; `sam validate --lint`, `sam build`, `sam deploy`)
 - **Linguagem e ambiente:** Python 3.12, gerenciado com [uv](https://docs.astral.sh/uv/)
 - **Ambiente local:** Docker e Docker Compose (OLTP simulado em PostgreSQL 18, a mesma versão do RDS)
@@ -197,14 +198,14 @@ O runner executa tudo numa única transação e aborta se o banco já tiver sido
     - nenhuma chave duplicada;
     - flags em pedidos: 11 `sem_pagamento`, 194 `pedido_antes_do_cadastro` e 1 `desconto_maior_que_total`;
     - uma segunda execução sem arquivo novo não mudou nada ([#9](../../issues/9)).
-- **Orquestração (14/12/2026):** Step Functions criado no console e versionado em [`infra/stepfunctions/`](infra/stepfunctions/README.md); levá-lo para o SAM e agendar continua na [#11](../../issues/11).
+- **Orquestração (14/12/2026):** Step Functions criado no console e versionado em [`infra/stepfunctions/`](infra/stepfunctions/README.md), com agendamento diário às 00h pelo EventBridge Scheduler ([`infra/scheduler/`](infra/scheduler/README.md)); levá-los para o SAM continua na [#11](../../issues/11).
 - **Sem infraestrutura ainda:** os alarmes têm só o desenho ([#13](../../issues/13)). A extração incremental e a promoção por contrato saíram do código na `v0.4.0` (histórico na tag `v0.3.2`).
 - **Bronze consultável (08/12/2026):** 5 tabelas externas no database `bronze` do Glue, criadas por DDL no Athena (`sql/athena/bronze/`). O **Glue Crawler está bloqueado na conta** (`CreateCrawler` retorna *Account is denied access*, também para o root), então o catálogo é mantido por DDL. Cada execução da Lambda grava arquivos novos e a tabela lê todos, de modo que reextrair duplica as linhas na Bronze. A Silver deduplica. Hoje há um arquivo por tabela (extração de 08/12, 00:13 UTC).
 - **Custo medido:** US$ 2,26 de uso bruto de 01 a 07/12, todo coberto por créditos; sobram US$ 157,56 ([detalhes](#custos)).
 - **Falta:**
   - o acesso do dia a dia sem o `root` ([#37](../../issues/37));
   - a retenção do log group da extração e um alerta de orçamento ([#13](../../issues/13));
-  - agendar o pipeline e levar as máquinas do Step Functions para o SAM ([#11](../../issues/11)).
+  - levar as máquinas do Step Functions e o agendamento para o SAM ([#11](../../issues/11)).
 
 **Melhorias de arquitetura** identificadas na retrospectiva de 08/12 (autenticação IAM do RDS, Gold em SQL no Athena, Iceberg, orquestração e outras): [`docs/melhorias-futuras.md`](docs/melhorias-futuras.md).
 
@@ -224,7 +225,7 @@ Legenda: ✅ concluído · ☁️ código pronto e validado localmente, falta ap
 | 3 – Extractor | Lambda RDS → `bronze/` (CSV, extração completa) implantada via SAM e validada no S3 ✅. Extração incremental ([ADR 0005](docs/adr/0005-extracao-incremental-e-layout-do-bronze.md)) e promoção por contrato ([ADR 0008](docs/adr/0008-zona-de-pouso-raw.md), suspensa) ⬜ | ✅ | [#8](../../issues/8) |
 | 4 – Silver | Lambda Silver dirigida por configuração, com log de qualidade ([regras](docs/data-quality.md), [ADR 0011](docs/adr/0011-silver-dirigida-por-configuracao.md)), implantada via SAM, executada e validada no Athena em 08/12 | ✅ | [#9](../../issues/9) |
 | 5 – Gold | Star schema ([modelo](docs/gold_model.md), [ADR 0012](docs/adr/0012-gold-star-schema-em-lambda.md)): Lambda `lambda_gold` com 5 dimensões e 2 fatos, DDLs em [`sql/athena/gold/`](sql/athena/gold/), publicada em 09/12 e conciliada com a Silver ✅ | ✅ | [#10](../../issues/10) |
-| 6 – Orquestração | Step Functions e agendamento | 🔄 Máquinas no console desde 14/12 (versionadas); falta agendar e levar ao SAM | [#11](../../issues/11) |
+| 6 – Orquestração | Step Functions e agendamento | 🔄 Máquinas e agendamento às 00h desde 14/12 (versionados, fora do SAM); falta levar ao SAM | [#11](../../issues/11) |
 | 7 – Consumo | Consulta à Bronze no Athena ✅ (DDLs em [`sql/athena/bronze/`](sql/athena/bronze/)); views e [consultas das perguntas de negócio](docs/queries/README.md) sobre a Gold, testadas no DuckDB e rodando no Athena ✅ | ✅ | [#12](../../issues/12) |
 | 8 – Observabilidade | Log groups da Silver e da Gold com 14 dias e métricas EMF ✅; alarmes, SNS, dashboard e AWS Budget ⬜ ([detalhes](docs/observabilidade.md)) | 🔄 | [#13](../../issues/13) |
 | 9 – CI/CD | Primeiro deploy na AWS: Lambda de extração via `sam deploy` e custos medidos ([custos](docs/custos.md)) | ✅ | [#38](../../issues/38) |

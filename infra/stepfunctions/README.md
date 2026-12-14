@@ -58,5 +58,5 @@ aws stepfunctions create-state-machine --name step-datalake-sales-gold --type ST
 
 - **Payloads sem efeito:** o passo da Silver passa um `table_configs` no formato do curso, e o da Gold passa `"Hello from Step Functions!"`. As Lambdas do projeto ignoram os dois: a Silver só lê `full_refresh` e `tables` e tira as regras do `silver_config.py` ([ADR 0011](../../docs/adr/0011-silver-dirigida-por-configuracao.md)); a sub-máquina da Gold usa a lista fixa de tabelas. Trocar ambos por `{}` deixa a máquina fiel ao que acontece.
 - **Log desligado:** as duas máquinas estão com o log em `OFF`. No nível `ERROR`, o custo é desprezível.
-- **RDS:** a extração precisa do RDS ligado, e ele é pausado ao fim do dia ([ADR 0010](../../docs/adr/0010-protecoes-e-pausa-do-rds.md)). Um agendamento precisa respeitar essa janela ou ligar e desligar o RDS no próprio fluxo.
+- **RDS:** a extração precisa do RDS ligado, e ele é pausado ao fim do dia ([ADR 0010](../../docs/adr/0010-protecoes-e-pausa-do-rds.md)). O agendamento das 00h ([`infra/scheduler/`](../scheduler/README.md)) não liga o RDS: na noite em que ele estiver parado, a execução falha no primeiro passo (decisão de 14/12/2026).
 - **Custo:** cada execução completa usa menos de 30 transições, contra 4.000 gratuitas por mês no Standard.
