@@ -1,0 +1,138 @@
+{
+  "Comment": "A description of my state machine",
+  "StartAt": "lambda_bronze",
+  "States": {
+    "lambda_bronze": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Output": "{% $states.result.Payload %}",
+      "Arguments": {
+        "Payload": "{% $states.input %}",
+        "FunctionName": "arn:aws:lambda:us-east-2:208340744876:function:lambda_extract_bronze:$LATEST"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 3,
+          "BackoffRate": 2,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "Next": "lambda_silver_teste"
+    },
+    "lambda_silver_teste": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Output": "{% $states.result.Payload %}",
+      "Arguments": {
+        "Payload": {
+          "table_configs": {
+            "erp_hp_clie": {
+              "output_name": "clientes",
+              "pk_cols": [
+                "cod_clie"
+              ],
+              "date_cols": [
+                "dt_cad"
+              ],
+              "col_mappings": {},
+              "drop_null_fk": [],
+              "validity_filters": [],
+              "format_validations": [
+                {
+                  "col": "ds_email",
+                  "type": "email"
+                },
+                {
+                  "col": "nr_cpfcnpj",
+                  "type": "cpf_cnpj"
+                }
+              ],
+              "cross_table_flags": [],
+              "computed_flags": [],
+              "partition_col": null,
+              "log_dedup": false
+            },
+            "erp_it_prod": {
+              "output_name": "produtos",
+              "pk_cols": [
+                "cod_prod"
+              ],
+              "date_cols": [
+                "dt_cad"
+              ],
+              "col_mappings": {
+                "ds_categ": {
+                  "Livros": "Livros",
+                  "MODA": "Moda",
+                  "Moda": "Moda",
+                  "Saúde": "Saúde",
+                  "saude": "Saúde"
+                }
+              },
+              "drop_null_fk": [],
+              "validity_filters": [],
+              "format_validations": [],
+              "cross_table_flags": [],
+              "computed_flags": [],
+              "partition_col": null,
+              "log_dedup": false
+            },
+            "erp_fn_pgto": {
+              "output_name": "pagamentos",
+              "pk_cols": [
+                "id_pgto"
+              ],
+              "date_cols": [
+                "dt_pgto"
+              ],
+              "col_mappings": {},
+              "drop_null_fk": [],
+              "validity_filters": [],
+              "format_validations": [],
+              "cross_table_flags": [],
+              "computed_flags": [],
+              "partition_col": "dt_pgto",
+              "log_dedup": false
+            }
+          }
+        },
+        "FunctionName": "arn:aws:lambda:us-east-2:208340744876:function:lambda_silver:$LATEST"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 3,
+          "BackoffRate": 2,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "Next": "Step Functions StartExecution Gold"
+    },
+    "Step Functions StartExecution Gold": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::states:startExecution.sync:2",
+      "Arguments": {
+        "StateMachineArn": "arn:aws:states:us-east-2:208340744876:stateMachine:step-datalake-sales-gold",
+        "Input": {
+          "StatePayload": "Hello from Step Functions!",
+          "AWS_STEP_FUNCTIONS_STARTED_BY_EXECUTION_ID": "{% $states.context.Execution.Id %}"
+        }
+      },
+      "End": true
+    }
+  },
+  "QueryLanguage": "JSONata"
+}

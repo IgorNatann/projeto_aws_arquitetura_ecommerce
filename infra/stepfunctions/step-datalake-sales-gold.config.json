@@ -1,0 +1,66 @@
+{
+  "name": "step-datalake-sales-gold",
+  "type": "STANDARD",
+  "role_arn": "arn:aws:iam::208340744876:role/service-role/StepFunctions-step-datalake-sales-gold-role-5vs1umxap",
+  "logging_level": "OFF",
+  "include_execution_data": false,
+  "tracing_enabled": false,
+  "role": {
+    "role_name": "StepFunctions-step-datalake-sales-gold-role-5vs1umxap",
+    "trust_policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "Service": "states.amazonaws.com"
+          },
+          "Action": "sts:AssumeRole"
+        }
+      ]
+    },
+    "managed_policies": {
+      "LambdaInvokeScopedAccessPolicy-08368a54-ef8e-48c7-9488-32cdea43137e": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "lambda:InvokeFunction"
+            ],
+            "Resource": [
+              "arn:aws:lambda:us-east-2:208340744876:function:lambda_gold:*"
+            ]
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "lambda:InvokeFunction"
+            ],
+            "Resource": [
+              "arn:aws:lambda:us-east-2:208340744876:function:lambda_gold"
+            ]
+          }
+        ]
+      },
+      "XRayAccessPolicy-6fce0330-6ac1-47a8-832c-4714bdb7da68": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "xray:PutTraceSegments",
+              "xray:PutTelemetryRecords",
+              "xray:GetSamplingRules",
+              "xray:GetSamplingTargets"
+            ],
+            "Resource": [
+              "*"
+            ]
+          }
+        ]
+      }
+    },
+    "inline_policies": {}
+  }
+}

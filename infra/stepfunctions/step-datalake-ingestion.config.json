@@ -1,0 +1,101 @@
+{
+  "name": "step-datalake-ingestion",
+  "type": "STANDARD",
+  "role_arn": "arn:aws:iam::208340744876:role/service-role/StepFunctions-step-datalake-ingestion-role-x1xraysz7",
+  "logging_level": "OFF",
+  "include_execution_data": false,
+  "tracing_enabled": false,
+  "role": {
+    "role_name": "StepFunctions-step-datalake-ingestion-role-x1xraysz7",
+    "trust_policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {
+            "Service": "states.amazonaws.com"
+          },
+          "Action": "sts:AssumeRole"
+        }
+      ]
+    },
+    "managed_policies": {
+      "LambdaInvokeScopedAccessPolicy-ba4beffe-f831-432f-906f-e8f586f52648": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "lambda:InvokeFunction"
+            ],
+            "Resource": [
+              "arn:aws:lambda:us-east-2:208340744876:function:lambda_extract_bronze:*",
+              "arn:aws:lambda:us-east-2:208340744876:function:lambda_silver:*"
+            ]
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "lambda:InvokeFunction"
+            ],
+            "Resource": [
+              "arn:aws:lambda:us-east-2:208340744876:function:lambda_extract_bronze",
+              "arn:aws:lambda:us-east-2:208340744876:function:lambda_silver"
+            ]
+          }
+        ]
+      },
+      "StepFunctionsStartExecutionManagementScopedAccessPolicy-ca378306-6733-4312-9ff6-22cfbb03d4ee": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "states:StartExecution"
+            ],
+            "Resource": [
+              "arn:aws:states:us-east-2:208340744876:stateMachine:step-datalake-sales-gold"
+            ]
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "states:DescribeExecution",
+              "states:StopExecution"
+            ],
+            "Resource": "*"
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "events:PutTargets",
+              "events:PutRule",
+              "events:DescribeRule"
+            ],
+            "Resource": [
+              "arn:aws:events:us-east-2:208340744876:rule/StepFunctionsGetEventsForStepFunctionsExecutionRule"
+            ]
+          }
+        ]
+      },
+      "XRayAccessPolicy-a606578c-8579-43e2-8c64-757120ecb08a": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "xray:PutTraceSegments",
+              "xray:PutTelemetryRecords",
+              "xray:GetSamplingRules",
+              "xray:GetSamplingTargets"
+            ],
+            "Resource": [
+              "*"
+            ]
+          }
+        ]
+      }
+    },
+    "inline_policies": {}
+  }
+}
