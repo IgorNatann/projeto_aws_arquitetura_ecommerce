@@ -1,0 +1,20 @@
+{
+  "Name": "ecom-dp-ingestao-diaria",
+  "GroupName": "default",
+  "Description": "Roda a step-datalake-ingestion (extracao -> Silver -> Gold) todo dia as 00h de Brasilia",
+  "ScheduleExpression": "cron(0 0 * * ? *)",
+  "ScheduleExpressionTimezone": "America/Sao_Paulo",
+  "State": "ENABLED",
+  "FlexibleTimeWindow": {
+    "Mode": "OFF"
+  },
+  "Target": {
+    "Arn": "arn:aws:states:us-east-2:208340744876:stateMachine:step-datalake-ingestion",
+    "RoleArn": "arn:aws:iam::208340744876:role/ecom-dp-scheduler-ingestao",
+    "Input": "{}",
+    "RetryPolicy": {
+      "MaximumEventAgeInSeconds": 3600,
+      "MaximumRetryAttempts": 2
+    }
+  }
+}
