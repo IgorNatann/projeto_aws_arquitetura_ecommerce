@@ -5,7 +5,7 @@ Capturas de tela que provam o que está descrito no [README](../../README.md) e 
 ## Antes de tirar qualquer print
 
 - **Nunca** mostre valores de segredos (senha do RDS, `.env`, `~/.aws/credentials`). No Secrets Manager, não clique em *Retrieve secret value*.
-- Cubra o ID da conta (`208340744876`) e os IPs liberados no security group (`admin:casa`, `admin:trabalho`).
+- Cubra o ID da conta e os IPs liberados no security group (`admin:casa`, `admin:trabalho`).
 - No terminal, não deixe aparecer a saída de `aws configure export-credentials`.
 - Os dados do OLTP são sintéticos, mas prefira mostrar a tabela de produtos (`erp_it_prod`), que não tem dados pessoais, e não a de clientes.
 
