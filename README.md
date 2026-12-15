@@ -16,7 +16,7 @@ Projeto de portfólio de engenharia de dados, construído a partir do curso "Eng
 
 | | |
 |---|---|
-| **29 s** | da extração no RDS à Gold atualizada, numa execução do Step Functions |
+| **35 s** | da extração no RDS à Gold atualizada, numa execução do Step Functions |
 | **17** | problemas de qualidade da origem mapeados na análise exploratória e tratados na Silver |
 | **0** | chaves duplicadas e linhas perdidas sem registro: Bronze = Silver + log de qualidade |
 | **234** | testes automatizados, com 4 jobs no CI a cada PR |
@@ -58,6 +58,25 @@ Região `us-east-2`, numa conta no Free plan. Diagrama editável em [`img/arquit
 | Orquestração | Step Functions + EventBridge Scheduler | Extração → Silver → Gold, todo dia às 00h |
 | Observabilidade | CloudWatch + EventBridge + SNS | Dashboard, métricas EMF por tabela, 7 alarmes e e-mail de falha |
 
+### O pipeline em execução
+
+Execução de 15/12/2026, iniciada no Step Functions: extração (8,7 s) → Silver (16,9 s) → Gold (9,7 s), 35 s no total. A Gold constrói as 7 tabelas em paralelo num Map, em 7,9 s.
+
+| Ingestão: extração → Silver → Gold | Gold: 7 tabelas em paralelo |
+|---|---|
+| ![Grafo da execução da máquina step-datalake-ingestion no Step Functions, com os passos lambda_bronze, lambda_silver_teste e StartExecution da Gold concluídos com êxito](docs/evidencias/25-step-functions-ingestao.png) | ![Grafo da execução da máquina step-datalake-sales-gold, com o Map MapTables e a Lambda lambda_gold concluídos com êxito](docs/evidencias/26-step-functions-gold.png) |
+
+**O que sai no Athena**, na mesma execução:
+
+- **Receita mensal** ([consulta](docs/queries/gold/02_receita_mensal.sql), [resultado](docs/evidencias/27-athena-receita-mensal.csv)): 635 pedidos pagos e R$ 5,5 milhões de receita líquida entre 2023 e 2024, com pico em outubro de 2023 (R$ 493 mil). Os 2 pedidos que aparecem em janeiro e março de 2023, fora do período gerado, têm data ambígua na origem (`01/09/2023` pode ser 9 de janeiro ou 1º de setembro) e saem da Silver com a flag `data_ambigua`, em vez de serem descartados em silêncio.
+- **Log de qualidade** ([consulta](docs/queries/silver/01_log_qualidade.sql), [resultado](docs/evidencias/28-athena-log-qualidade.csv)): o que a Silver tirou ou anulou nesta execução.
+
+| Tabela | Etapa | Campo | Ação | Linhas |
+|---|---|---|---|---:|
+| `itens_pedido` | `drop_null_fk` | `id_produto` | linha removida | 10 |
+| `pagamentos` | `format_validation` | `valor` | campo anulado (valor negativo) | 1 |
+| `pedidos` | `format_validation` | `valor_total` | campo anulado (valor negativo) | 1 |
+
 ### Painel do pipeline
 
 ![Dashboard ecom-dp-pipeline no CloudWatch: execuções e duração do Step Functions, invocações, erros, throttles e duração das três Lambdas, e linhas por tabela da Silver e da Gold](docs/evidencias/24-cloudwatch-dashboard.png)
@@ -89,7 +108,7 @@ Cada mudança passa por camadas de verificação, da mais barata (no commit, sem
 | Deploy | Só muda o que se espera | Change set revisado antes de executar, com role de serviço ([ADR 0013](docs/adr/0013-deploy-com-role-de-servico-e-traducao-local.md)) |
 | AWS | As camadas fecham entre si com dados reais | Conciliação no Athena ([teste ponta a ponta](docs/teste-ponta-a-ponta.md)) |
 
-**Validado na AWS** com +500 pedidos novos e um pedido alterado na origem: a Silver leu só os arquivos novos, ficou com 1000 pedidos e 1000 chaves, atualizou o pedido alterado sem duplicá-lo, e a `fact_sales` fechou com os 1870 itens de pedidos pagos. Pelo Step Functions, a ingestão completa levou 29 s e a Gold, com 7 tabelas em paralelo, 8 s.
+**Validado na AWS** com +500 pedidos novos e um pedido alterado na origem: a Silver leu só os arquivos novos, ficou com 1000 pedidos e 1000 chaves, atualizou o pedido alterado sem duplicá-lo, e a `fact_sales` fechou com os 1870 itens de pedidos pagos. Pelo Step Functions, a ingestão completa leva de 29 a 35 s, e a Gold, com 7 tabelas em paralelo, cerca de 8 s.
 
 ## Decisões de arquitetura
 

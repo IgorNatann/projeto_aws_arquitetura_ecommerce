@@ -20,7 +20,7 @@ Consultas para conferir, no Athena, o que a Silver entregou ([regras](../data-qu
 
 | Consulta | Pergunta | Esperado |
 |---|---|---|
-| [`silver/01_log_qualidade.sql`](silver/01_log_qualidade.sql) | O que a Silver removeu ou anulou, por tabela e etapa? | Os itens removidos (EDA-004) e os campos anulados |
+| [`silver/01_log_qualidade.sql`](silver/01_log_qualidade.sql) | O que a Silver removeu ou anulou na última execução, por tabela e etapa? | Os itens removidos (EDA-004) e os campos anulados. O log acumula todas as execuções, então a consulta filtra a mais recente |
 | [`silver/02_pedidos_pagos_sem_pagamento.sql`](silver/02_pedidos_pagos_sem_pagamento.sql) | Há pedido `PAGO` sem linha em `pagamentos`? | Sim: achado conhecido da origem, marcado em `sem_pagamento` (EDA-001) |
 | [`silver/03_unicidade_chaves.sql`](silver/03_unicidade_chaves.sql) | As chaves das 5 tabelas são únicas? | `duplicados = 0` em todas |
 | [`silver/04_emails_invalidos.sql`](silver/04_emails_invalidos.sql) | Sobrou e-mail fora do formato? | `emails_invalidos = 0`: o inválido é anulado |
