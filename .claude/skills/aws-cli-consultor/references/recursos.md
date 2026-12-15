@@ -17,7 +17,17 @@ Região: `us-east-2`. `<conta>` é o account id (`aws sts get-caller-identity --
 | Acesso à conta | Usuário `engenheiro-dados-igor` (dia a dia, `aws login`), grupo `data_aws_retail_rds`, policy `ecom-dp-free-plan-guardrail`. O root da conta e o usuário mestre `root` do RDS são só para administração | CLI, ADR 0006 ([`docs/acesso-a-conta.md`](../../../../docs/acesso-a-conta.md#identidades-em-uso)) |
 | Deploy | Role de serviço `ecom-dp-cfn-deploy` (fora do stack), via `scripts/sam_deploy.py` | ADR 0013 |
 
-A stack tem as três Lambdas (extração, Silver e Gold), as roles e os log groups da Silver e da Gold. Step Functions, SNS e alarmes ainda não existem. Não invente nomes para eles.
+A stack tem as três Lambdas (extração, Silver e Gold), as roles e os log groups da Silver e da Gold. Orquestração e observabilidade existem desde 14/12/2026, **fora da stack**, criadas pela CLI ou no console a partir dos arquivos de `infra/` (levá-las para o SAM segue na [#11](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/11) e na [#13](https://github.com/IgorNatann/projeto_aws_arquitetura_ecommerce/issues/13)):
+
+| Recurso | Nome | Fonte no repositório |
+|---|---|---|
+| Máquinas do Step Functions | `step-datalake-ingestion` (extração → Silver → Gold) e `step-datalake-sales-gold` (Map com as 7 tabelas da Gold) | [`infra/stepfunctions/`](../../../../infra/stepfunctions/README.md) |
+| Agendamento | `ecom-dp-ingestao-diaria` (EventBridge Scheduler, 00h) | [`infra/scheduler/`](../../../../infra/scheduler/README.md) |
+| Alerta de falha | Regra do EventBridge `ecom-dp-pipeline-falha` → tópico SNS `ecom-dp-alertas` (e-mail) | [`infra/alertas/`](../../../../infra/alertas/README.md) |
+| Alarmes do CloudWatch | 7 alarmes `ecom-dp-*` (erros, throttles, perto do timeout, invocação perdida do Scheduler, itens removidos na Silver), no mesmo tópico | [`infra/cloudwatch/alarmes.json`](../../../../infra/cloudwatch/alarmes.json) |
+| Dashboard | `ecom-dp-pipeline` | [`infra/cloudwatch/`](../../../../infra/cloudwatch/README.md) |
+
+Não invente outros nomes: confira nesses arquivos.
 
 Logs: `/aws/lambda/<função>`. Descubra a função no stack, não adivinhe.
 
