@@ -8,8 +8,6 @@
 
 Pipeline de dados **serverless** que leva os dados de um ERP de e-commerce (RDS PostgreSQL) até um **star schema consultável no Athena**, passando pelas camadas Bronze, Silver e Gold de um data lake no S3. Roda sozinho todo dia às 00h, avisa por e-mail quando algo falha e custa frações de centavo por execução.
 
-Projeto de portfólio de engenharia de dados, construído a partir do curso "Engenharia de Dados: Pipeline de Dados Básico na AWS" (Alura) e levado além dele: infraestrutura como código, autenticação sem senha, qualidade de dados rastreável, 234 testes automatizados e 15 decisões de arquitetura registradas ([o que mudou em relação ao curso](docs/curso-vs-projeto.md)).
-
 > **English summary:** serverless data platform on AWS. Three Lambdas move an e-commerce OLTP database (RDS PostgreSQL) through a Bronze/Silver/Gold data lake on S3 into an Athena star schema. Extraction uses an RDS IAM auth token as a read-only user (no stored password, no NAT, no interface endpoint); the Silver is config-driven, incremental and idempotent, with every removed or nulled value logged in an Athena-queryable data quality table; the Gold reconciles with the Silver row for row. Step Functions chains the layers, EventBridge Scheduler runs them nightly, and CloudWatch alarms plus an EventBridge rule send failures to SNS email. Infrastructure as code with AWS SAM, 234 tests, CI on GitHub Actions, 15 ADRs, all inside the AWS Free plan.
 
 ## Em números
@@ -22,6 +20,8 @@ Projeto de portfólio de engenharia de dados, construído a partir do curso "Eng
 | **234** | testes automatizados, com 4 jobs no CI a cada PR |
 | **15** | decisões de arquitetura (ADRs), com alternativas e consequências |
 | **~US$ 21/mês** | com o RDS ligado 24 h. O pipeline em si custa frações de centavo por execução; o resto é o banco de origem, pausado ao fim do dia |
+
+Projeto de portfólio de engenharia de dados, construído a partir do curso "Engenharia de Dados: Pipeline de Dados Básico na AWS" (Alura) e levado além dele: infraestrutura como código, autenticação sem senha, qualidade de dados rastreável, 234 testes automatizados e 15 decisões de arquitetura registradas ([o que mudou em relação ao curso](docs/curso-vs-projeto.md)).
 
 ## O problema
 
@@ -109,6 +109,23 @@ Cada mudança passa por camadas de verificação, da mais barata (no commit, sem
 | AWS | As camadas fecham entre si com dados reais | Conciliação no Athena ([teste ponta a ponta](docs/teste-ponta-a-ponta.md)) |
 
 **Validado na AWS** com +500 pedidos novos e um pedido alterado na origem: a Silver leu só os arquivos novos, ficou com 1000 pedidos e 1000 chaves, atualizou o pedido alterado sem duplicá-lo, e a `fact_sales` fechou com os 1870 itens de pedidos pagos. Pelo Step Functions, a ingestão completa leva de 29 a 35 s, e a Gold, com 7 tabelas em paralelo, cerca de 8 s.
+
+## Como usei IA neste projeto
+
+Desenvolvi com o Claude Code como par de programação e tratei o contexto do agente como parte da engenharia, versionado e revisado como o resto do código.
+
+**O que a IA fez:** escreveu e refatorou código e testes a partir das minhas especificações, consultou a documentação da AWS e montou comandos da CLI. Ela trabalha dentro de regras que eu escrevi:
+
+- **[`CLAUDE.md`](CLAUDE.md):** o que o agente não pode quebrar: a conta nunca sai do Free plan, o SAM é dono da infraestrutura, nenhuma senha aparece na tela e nenhum deploy acontece sem change set revisado.
+- **3 skills escritas para este projeto** ([`.claude/skills/`](.claude/skills/README.md)):
+  - `aws-cli-consultor` classifica cada comando da AWS por risco (leitura, operação, mutação, destrutivo) antes de rodar, e manda a mudança de infraestrutura para o template, nunca para o console;
+  - `padrao-engenharia-dados` codifica o padrão da plataforma, com o porquê de cada regra e um checklist de revisão;
+  - `relatorio-custos` gera o relatório diário de custos (FinOps) a partir do Cost Explorer.
+- **4 skills oficiais da AWS** ([Agent Toolkit for AWS](https://github.com/aws/agent-toolkit-for-aws)), fixadas num commit e com a licença Apache-2.0.
+
+**O que eu decidi:** a arquitetura e cada troca de rumo, registradas com alternativas e consequências nos [ADRs](docs/adr/README.md). Por exemplo, trocar o Secrets Manager pela autenticação IAM do RDS ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)), medindo o custo antes e depois, e anular o campo inválido em vez de apagar a linha ([regras de qualidade](docs/data-quality.md)).
+
+**Como revisei:** todo PR passa pelo CI (pre-commit, 234 testes, `sam validate --lint`); antes de cada deploy, leio o change set; depois, valido na conta, conciliando as camadas no Athena ([teste ponta a ponta](docs/teste-ponta-a-ponta.md)).
 
 ## Decisões de arquitetura
 
