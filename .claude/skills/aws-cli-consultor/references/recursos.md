@@ -93,7 +93,7 @@ Roteiro completo de teste do pipeline com dados novos: [`docs/teste-ponta-a-pont
 ```powershell
 aws cloudwatch describe-alarms --state-value ALARM --output table
 ```
-Só retorna alarmes que estejam definidos no `template.yaml`.
+Os alarmes não estão no `template.yaml`: são os 7 de [`infra/cloudwatch/alarmes.json`](../../../../infra/cloudwatch/alarmes.json), aplicados por `scripts/cloudwatch_alarmes.py` ([ADR 0015](../../../../docs/adr/0015-alertas-eventbridge-e-alarmes-cloudwatch.md)).
 
 ### RDS
 ```powershell
@@ -118,4 +118,4 @@ aws budgets describe-budgets --account-id $conta --query "Budgets[].{nome:Budget
 # Cost Explorer: cada chamada custa USD 0,01
 aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-31 --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE
 ```
-Para ver o que ainda está cobrando por hora: `aws rds describe-db-instances` e `aws ec2 describe-vpc-endpoints --query "VpcEndpoints[?VpcEndpointType=='Interface'].ServiceName"` (esperado: o do Secrets Manager, que a Lambda usa e cobra por hora e por AZ; fora o S3, que é Gateway e gratuito, qualquer outro foi criado fora do projeto).
+Para ver o que ainda está cobrando por hora: `aws rds describe-db-instances` e `aws ec2 describe-vpc-endpoints --query "VpcEndpoints[?VpcEndpointType=='Interface'].ServiceName"` (esperado: nenhum. O do Secrets Manager foi apagado em 10/12/2026, com a autenticação IAM; o do S3 é Gateway e gratuito. Qualquer Interface Endpoint que aparecer foi criado fora do projeto e cobra por hora e por AZ).
