@@ -116,14 +116,14 @@ Desenvolvi com o Claude Code como par de programação e tratei o contexto do ag
 
 **O que a IA fez:** escreveu e refatorou código e testes a partir das minhas especificações, consultou a documentação da AWS e montou comandos da CLI. Ela trabalha dentro de regras que eu escrevi:
 
-- **[`CLAUDE.md`](CLAUDE.md):** o que o agente não pode quebrar: a conta nunca sai do Free plan, o SAM é dono da infraestrutura, nenhuma senha aparece na tela e nenhum deploy acontece sem change set revisado.
+- **[`CLAUDE.md`](CLAUDE.md):** o que o agente não pode quebrar: a conta nunca sai do Free plan, o SAM é dono das Lambdas e o que fica fora da stack muda só pelos arquivos de `infra/`, nenhuma senha aparece na tela e nenhum deploy acontece sem change set revisado.
 - **3 skills escritas para este projeto** ([`.claude/skills/`](.claude/skills/README.md)):
-  - `aws-cli-consultor` classifica cada comando da AWS por risco (leitura, operação, mutação, destrutivo) antes de rodar, e manda a mudança de infraestrutura para o template, nunca para o console;
+  - `aws-cli-consultor` classifica cada comando da AWS por risco (leitura, operação, mutação, destrutivo) antes de rodar, e manda cada mudança de infraestrutura para o lugar certo: o template, para o que o SAM gerencia, ou os arquivos e scripts de `infra/`, para o que fica fora da stack;
   - `padrao-engenharia-dados` codifica o padrão da plataforma, com o porquê de cada regra e um checklist de revisão;
   - `relatorio-custos` gera o relatório diário de custos (FinOps) a partir do Cost Explorer.
 - **4 skills oficiais da AWS** ([Agent Toolkit for AWS](https://github.com/aws/agent-toolkit-for-aws)), fixadas num commit e com a licença Apache-2.0.
 
-**O que eu decidi:** a arquitetura e cada troca de rumo, registradas com alternativas e consequências nos [ADRs](docs/adr/README.md). Por exemplo, trocar o Secrets Manager pela autenticação IAM do RDS ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)), medindo o custo antes e depois, e anular o campo inválido em vez de apagar a linha ([regras de qualidade](docs/data-quality.md)).
+**O que eu decidi:** a arquitetura e cada troca de rumo, registradas com alternativas e consequências nos [ADRs](docs/adr/README.md). Por exemplo, trocar, na Lambda de extração, a senha do Secrets Manager pela autenticação IAM do RDS ([ADR 0014](docs/adr/0014-autenticacao-iam-do-rds-na-extracao.md)), medindo o custo antes e depois, e anular o campo inválido em vez de apagar a linha ([regras de qualidade](docs/data-quality.md)).
 
 **Como revisei:** todo PR passa pelo CI (pre-commit, 234 testes, `sam validate --lint`); antes de cada deploy, leio o change set; depois, valido na conta, conciliando as camadas no Athena ([teste ponta a ponta](docs/teste-ponta-a-ponta.md)).
 
