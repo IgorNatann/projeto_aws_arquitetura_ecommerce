@@ -315,6 +315,7 @@ Estimativa com preço de lista e 730 horas por mês, mantendo tudo ligado. O end
 .
 ├── README.md
 ├── CONTRIBUTING.md # setup (uv, pre-commit), fluxo git, versões e convenções
+├── SECURITY.md     # como reportar vulnerabilidades e o que o repositório expõe
 ├── CLAUDE.md       # regras para agentes de código (Free plan, recursos adotados)
 ├── LICENSE         # MIT
 ├── img/            # diagrama atual (svg editável e png) e o original do curso

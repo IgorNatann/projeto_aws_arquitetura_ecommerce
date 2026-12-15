@@ -10,7 +10,7 @@ Entregue um **relatório organizado por criticidade**, em que cada achado traga 
 
 | Item | Valor |
 |---|---|
-| Conta e região | AWS `208340744876`, `us-east-2`. Conta no **Free plan**, que nunca sai dele |
+| Conta e região | AWS (ID da conta via `aws sts get-caller-identity`), `us-east-2`. Conta no **Free plan**, que nunca sai dele |
 | Identidade | Usuário IAM `engenheiro-dados-igor` (`aws login`). Nunca usar o root |
 | Athena | Workgroup `primary`, database `bronze`, catálogo Glue `AwsDataCatalog` |
 | Resultados | O workgroup não define local. Passe `--result-configuration OutputLocation=s3://amnz-s3-datalake-ecommerce/athena-results/` em cada consulta |

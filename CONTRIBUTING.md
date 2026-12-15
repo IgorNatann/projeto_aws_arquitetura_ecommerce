@@ -34,7 +34,7 @@ Agentes de código seguem o [`CLAUDE.md`](CLAUDE.md) (regra do Free plan, recurs
 
 ## Fluxo de trabalho (trunk-based)
 
-- `main` é sempre estável e **nunca** recebe commit ou push direto: tudo entra por Pull Request. O GitHub não protege branch em repositório privado no plano gratuito, então a proteção é local: os hooks `no-commit-to-branch` (commit) e `no-push-to-main` (push) bloqueiam a `main`. Não use `--no-verify` para contorná-los.
+- `main` é sempre estável e **nunca** recebe commit ou push direto: tudo entra por Pull Request. A proteção tem duas camadas: localmente, os hooks `no-commit-to-branch` (commit) e `no-push-to-main` (push) bloqueiam a `main`; no GitHub, uma regra de proteção da `main` (disponível no plano gratuito para repositórios públicos) exige PR e o CI verde. Não use `--no-verify` para contornar os hooks.
 - Uma branch curta por entrega: `feat/<escopo>`, `fix/<escopo>`, `docs/<escopo>`, `chore/<escopo>`.
 - Integração por Pull Request, com CI verde (`pre-commit` em `--all-files`, testes e smoke test do OLTP).
 - **Merge só por rebase** (*Rebase and merge*): cada commit do PR, já validado no padrão Conventional Commits, entra na `main` como está, com histórico linear. Organize os commits antes do merge. A branch é apagada depois do merge.
