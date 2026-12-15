@@ -11,7 +11,7 @@
 - [ ] `pre-commit run --all-files` passa
 - [ ] Testes adicionados ou atualizados (quando aplicável)
 - [ ] Sem credenciais ou segredos no diff
-- [ ] Tabela de andamento do README atualizada (roadmap e "Andamento atual")
+- [ ] README e docs atualizados com o que mudou
 - [ ] Docs atualizados (quando aplicável)
 - [ ] Impacto de custo AWS considerado (quando aplicável)
 - [ ] Nada fora do Free plan nem ação que converta a conta para paga ([CLAUDE.md](../CLAUDE.md))
