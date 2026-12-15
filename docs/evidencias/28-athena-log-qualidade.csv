@@ -1,0 +1,4 @@
+"table_name","validation_step","field_name","action_taken","linhas"
+"itens_pedido","drop_null_fk","id_produto","row_removed","10"
+"pagamentos","format_validation","valor","field_nullified","1"
+"pedidos","format_validation","valor_total","field_nullified","1"
