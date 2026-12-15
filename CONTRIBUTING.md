@@ -38,7 +38,7 @@ Agentes de código seguem o [`CLAUDE.md`](CLAUDE.md) (regra do Free plan, recurs
 - Uma branch curta por entrega: `feat/<escopo>`, `fix/<escopo>`, `docs/<escopo>`, `chore/<escopo>`.
 - Integração por Pull Request, com CI verde (`pre-commit` em `--all-files`, testes e smoke test do OLTP).
 - **Merge só por rebase** (*Rebase and merge*): cada commit do PR, já validado no padrão Conventional Commits, entra na `main` como está, com histórico linear. Organize os commits antes do merge. A branch é apagada depois do merge.
-- Todo PR atualiza a tabela de andamento do README e fecha a issue correspondente (`Closes #n`).
+- Todo PR fecha a issue correspondente (`Closes #n`) e atualiza a documentação que muda com ele (README, ADR, `docs/`).
 
 ## Versões (tags)
 
@@ -48,7 +48,7 @@ A partir de `v0.1.0`, toda entrega que chega à `main` ganha uma tag anotada [Se
 |---|---|---|
 | Algum commit `feat` | minor | `v0.1.0` → `v0.2.0` |
 | Só `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore` | patch | `v0.2.0` → `v0.2.1` |
-| Mudança incompatível (`!` ou `BREAKING CHANGE`) | minor enquanto for `0.x` | `v0.2.1` → `v0.3.0` |
+| Mudança incompatível (`!` ou `BREAKING CHANGE`) | major (era minor enquanto a versão foi `0.x`) | `v1.2.0` → `v2.0.0` |
 
 ```powershell
 git switch main; git pull --ff-only
@@ -56,7 +56,7 @@ git tag -a v0.2.0 -m "feat: <título do PR> (#n)"
 git push origin v0.2.0
 ```
 
-A versão fica em `0.x` enquanto houver fase sem deploy (☁️, 🔄 ou ⬜). A `v1.0.0` marca a plataforma inteira aplicada na AWS (todas as fases ✅).
+A `v1.0.0` (15/12/2026) marca o fim do curso, com a plataforma inteira aplicada na AWS. Daí em diante vale a mesma tabela, com `feat` subindo a minor (`v1.1.0`) e mudança incompatível subindo a major.
 
 ## Commits
 
