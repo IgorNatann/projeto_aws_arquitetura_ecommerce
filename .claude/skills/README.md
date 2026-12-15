@@ -6,7 +6,7 @@ Skills que o Claude Code carrega ao trabalhar neste repositório. Cada pasta tem
 
 | Skill | Para quê |
 |---|---|
-| [`aws-cli-consultor`](aws-cli-consultor/SKILL.md) | Monta e revisa comandos `aws` para operar o ambiente: autenticação, Lambda Extractor, data lake, logs, RDS e custos. Classifica cada comando por risco e respeita o stack SAM (`template.yaml`) como dono da infraestrutura. |
+| [`aws-cli-consultor`](aws-cli-consultor/SKILL.md) | Monta e revisa comandos `aws` para operar o ambiente: autenticação, as três Lambdas, o Step Functions, o data lake e o Athena, logs, alarmes, RDS e custos. Classifica cada comando por risco e respeita o stack SAM (`template.yaml`) como dono da infraestrutura. |
 | [`padrao-engenharia-dados`](padrao-engenharia-dados/SKILL.md) | Padrão de desenvolvimento da plataforma: responsabilidade de cada camada, contratos, configuração no lugar de código, idempotência, estrutura de uma Lambda, qualidade de dados, catálogo por DDL, testes, observabilidade e checklist de revisão, com [receitas](padrao-engenharia-dados/references/receitas.md) para as mudanças comuns. |
 | [`relatorio-custos`](relatorio-custos/SKILL.md) | Gera e analisa o relatório diário de custos (FinOps) com `scripts/relatorio_custos.py`: gasto por serviço, mês e dia, créditos do Free plan, direcionadores, previsão, anomalias e recomendações, comparando com o dia anterior. Somente leitura; 3 chamadas do Cost Explorer (US$ 0,03) por execução. Explica como agendar no Agendador de Tarefas do Windows. |
 
@@ -16,10 +16,10 @@ Copiadas sem alteração de [`aws/agent-toolkit-for-aws`](https://github.com/aws
 
 | Skill | Origem | Uso no projeto |
 |---|---|---|
-| [`aws-step-functions`](aws-step-functions/SKILL.md) | `serverless-skills` | Máquina de estados do pipeline (ainda não existe na stack; ASL, Retry/Catch, testes com TestState) |
-| [`debugging-lambda-timeouts`](debugging-lambda-timeouts/SKILL.md) | `serverless-skills` | Timeouts da Lambda Extractor (VPC, memória, dependências) |
-| [`querying-data-lake`](querying-data-lake/SKILL.md) | `analytics-skills` | Consultas no Athena (ainda não existe na stack) |
-| [`exploring-data-catalog`](exploring-data-catalog/SKILL.md) | `analytics-skills` | Inventário do Glue Data Catalog (ainda não existe na stack) |
+| [`aws-step-functions`](aws-step-functions/SKILL.md) | `serverless-skills` | As máquinas `step-datalake-ingestion` e `step-datalake-sales-gold`, em produção desde 14/12/2026. Ficam **fora da stack SAM**: criadas no console e versionadas como ASL em `infra/stepfunctions/`, com `scripts/stepfunctions_export.py --check` contra o publicado. A skill ajuda em ASL, Retry/Catch e TestState |
+| [`debugging-lambda-timeouts`](debugging-lambda-timeouts/SKILL.md) | `serverless-skills` | Timeouts da Lambda de extração, a única na VPC (conexão com o RDS, memória, dependências) |
+| [`querying-data-lake`](querying-data-lake/SKILL.md) | `analytics-skills` | Consultas no Athena sobre as três camadas (databases `bronze`, `silver` e `gold`), com as DDLs em `sql/athena/` e as consultas de negócio e de qualidade em `docs/queries/`. O workgroup `primary` não tem local de resultados: pela CLI, passe `--result-configuration` |
+| [`exploring-data-catalog`](exploring-data-catalog/SKILL.md) | `analytics-skills` | Inventário do Glue Data Catalog. O catálogo é criado **por DDL** no Athena, com *partition projection*, e não por crawler (o `CreateCrawler` é negado nesta conta) |
 
 As skills gerais da AWS (`aws-iam`, `aws-serverless`, `aws-observability`, `aws-billing-and-cost-management`, `aws-sdk-python-usage`, `signing-in-to-aws` e outras) não são copiadas para cá. Elas são instaladas por usuário, de uma destas formas:
 
